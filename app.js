@@ -227,7 +227,7 @@ function setView(v){UI.view=v;UI.movLim=60;try{localStorage.setItem(LS_KEY+".vie
 
 /* ================= Render ================= */
 function render(){SUMC=new Map();if(UI.view==="transf"&&window.innerWidth<=900)UI.view="mensal";
-  document.querySelectorAll("nav.side button").forEach(b=>b.classList.toggle("on",b.dataset.view===UI.view));
+  document.querySelectorAll("nav.side button").forEach(b=>b.classList.toggle("on",b.dataset.view===UI.view));{const sb=$("#setBtn");if(sb)sb.classList.toggle("on",UI.view==="definicoes")}
   const v={mensal:vMensal,anual:vAnual,movimentos:vMovimentos,transf:vTransf,contas:vContas,plano:vPlano,definicoes:vDefinicoes}[UI.view]||vMensal;
   $("#main").innerHTML=banner()+dica()+v();bindView();renderSaveState();renderNav()}
 /* menu lateral: contadores e resumo do mês atual */
@@ -832,7 +832,7 @@ function vDefinicoes(){
       <div class="toolbar" style="margin:0"><button class="btn small" data-act="syncnow">Sincronizar agora</button><button class="btn small" data-act="syncsetup">Rever configuração</button></div>`
     :`<div>Os dados estão só neste dispositivo. Configura a sincronização para teres os mesmos dados no telemóvel e no PC.</div>
       <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="syncsetup">Configurar sincronização</button></div>`;
-  return `<h1>Definições</h1><div class="sub">Dados, regras e listas.</div><div class="settings">
+  return `<div class="h1row"><h1>Definições</h1><button class="themebtn rfbtn sm-rf" data-act="refreshapp" title="Atualizar (sincroniza e procura versão nova)" aria-label="Atualizar"><svg class="rf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button></div><div class="sub">Dados, regras e listas.</div><div class="settings">
   <div class="panel sec ${secOn("ajuda")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="ajuda">${ico("help")} Ajuda<span class="sec-s">${ajudaOn()?"Dicas ligadas":"Dicas desligadas"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="cfgAjuda" ${ajudaOn()?"checked":""}> Mostrar ajuda (dicas em cada separador e botão <b>?</b> no topo)</label>
     <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="tutopen" data-p="0">Ver o tutorial</button>${(DB.config.dicas||[]).length?`<button class="btn small" data-act="dicasrepor">Mostrar outra vez as dicas</button>`:""}</div>
@@ -1028,6 +1028,7 @@ document.addEventListener("click",async e=>{
     case"agrupar":UI.agrupar=!UI.agrupar;UI.grpOpen=null;try{localStorage.setItem("eciclo.agrupar",UI.agrupar?"1":"")}catch(_){}render();break;
     case"grpopen":UI.grpOpen=UI.grpOpen===t.dataset.c?null:t.dataset.c;render();break;
     case"depopen":UI.depOpen=!UI.depOpen;render();break;
+    case"refreshapp":refreshApp();break;
     case"tutopen":openTutorial(+t.dataset.p||0);break;
     case"tutgo":UI.tut=Math.max(0,Math.min(TUT.length-1,+t.dataset.p));drawTut();break;
     case"tutfim":tutFim();break;
@@ -1231,15 +1232,16 @@ function reloadApp(msg){if(reloading)return;
   reloading=true;const mm=document.querySelector("main");
   try{sessionStorage.setItem("eciclo.ui",JSON.stringify({view:UI.view,per:UI.per,ano:UI.ano,filtro:UI.filtro,conta:UI.conta,trf:UI.trf,movLim:UI.movLim,y:mm&&window.innerWidth<=900?mm.scrollTop:window.scrollY,msg}))}catch(_){}
   location.reload()}
-async function refreshApp(){const b=$("#refreshBtn");if(b.classList.contains("spin"))return;b.classList.add("spin");
+async function refreshApp(){const bs=[...document.querySelectorAll(".rfbtn")];if(bs.some(b=>b.classList.contains("spin")))return;bs.forEach(b=>b.classList.add("spin"));
   try{
     if(SWREG){await SWREG.update().catch(()=>{});
       if(SWREG.installing||SWREG.waiting){toast("Versão nova encontrada: a atualizar…");setTimeout(()=>reloadApp("Atualizada para a versão nova ✔"),6000);return} // recarrega quando estiver pronta (ou ao fim de 6 s)
     }else if(location.protocol!=="https:"){reloadApp("Atualizado ✔");return}
     if(SYNC&&KEY){await syncNow()}
     render();toast(!(SYNC&&KEY)?"Atualizado ✔":syncState==="idle"?"Atualizado ✔ Dados sincronizados":syncState==="offline"?"Sem ligação: estás a ver os dados deste dispositivo":"Não foi possível sincronizar: "+syncErr)
-  }finally{setTimeout(()=>b.classList.remove("spin"),400)}}
+  }finally{setTimeout(()=>document.querySelectorAll(".rfbtn").forEach(b=>b.classList.remove("spin")),400)}}
 $("#refreshBtn").addEventListener("click",refreshApp);
+$("#setBtn").addEventListener("click",()=>setView("definicoes"));
 $("#helpBtn").addEventListener("click",()=>openTutorial(TUT_VIEW[UI.view]||0));
 $("#themeBtn").addEventListener("click",()=>{setTheme(isDark()?"light":"dark");toast(isDark()?"Modo escuro":"Modo claro")});
 setTimeout(()=>setTheme(getTheme()),0);
