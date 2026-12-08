@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=38`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=39`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -17,7 +17,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - `app.js` — toda a lógica: dados, encriptação, sincronização, períodos, vistas.
 - `importer.js` — importação de extratos bancários CSV (regras `RULES` de categorização automática por descrição).
 - `xlsx.js` — exportação para Excel (.xlsx) feita à mão, com fórmulas e gráfico.
-- `app.css` — estilos (tokens claro/escuro; cores do tema com `data-cor` no `<html>`: laranja por omissão, azul, verde, roxo, rosa, grafite — usar sempre `var(--accent…)`/`rgba(var(--accent-rgb),a)`, nunca o laranja fixo). `theme.js` — aplica o tema antes de desenhar.
+- `app.css` — estilos (tokens claro/escuro; cores do tema com `data-cor` no `<html>`: laranja por omissão, azul, verde, roxo, rosa, grafite — usar sempre `var(--accent…)`/`rgba(var(--accent-rgb),a)`, nunca o laranja fixo). **Estilos completos** com `data-estilo` no `<html>` (moderno = sem atributo, rustico, minimal, neon [sempre escuro], pastel, elegante, vidro [sem backdrop-filter, por desempenho], retro [sempre claro], jornal, brutal): cada um redefine tokens (fundo, painel, letra, raios, sombras, `--btn-*`) e regras próprias no fim de `app.css`; a sua cor por omissão só vale sem `data-cor`. Ao mexer em componentes, verificar os 10 estilos. `theme.js` — aplica modo, estilo e cor antes de desenhar.
 - `config.js` — ficheiro de dados (`dados.enc.json`); `dataRepo` vazio: cada pessoa indica o seu repositório privado ao ligar (o do dono é `HiKami2/ciclo-dados`; o do pai é `ciclo-dados-second`).
 - `sw.js` — service worker mínimo **sem cache** (só `VERSAO`, `skipWaiting` e `clients.claim`), para a app detetar versões novas e recarregar sozinha. Esteve vazio desde o commit "Botão Atualizar" até à v36, o que impedia o Atualizar de encontrar versões novas. A versão antiga fazia cache offline (`eciclo-v29`). Confirmar com o utilizador antes de lhe acrescentar cache.
 
@@ -56,3 +56,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 16. `sw.js` com `VERSAO`: o botão Atualizar e a atualização automática passam a apanhar versões novas.
 17. Cores do tema em Definições → Aspeto (laranja, azul, verde, roxo, rosa, grafite), guardadas no dispositivo (`eciclo.cor`), aplicadas em `theme.js` antes de desenhar.
 18. Atualizar recarrega quando a versão nova do `sw.js` fica ativa (evento `updatefound`/`statechange`), mesmo que a página não esteja controlada pelo service worker (ex.: depois de Ctrl+Shift+R); segurança: recarrega ao fim de 6 s.
+19. Estilos completos em Definições → Aspeto → Estilo (10: Moderno, Rústico, Minimalista, Futurista, Suave, Elegante, Vidro, Retro, Jornal, Brutalista), guardados no dispositivo (`eciclo.estilo`).

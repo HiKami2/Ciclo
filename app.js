@@ -723,9 +723,12 @@ function vDefinicoes(){
   <div class="panel"><h2>🎨 Aspeto</h2><div class="body">
     <div class="seg full" id="themeSeg">${[["auto","Automático"],["light","☀️ Claro"],["dark","🌙 Escuro"]].map(([k,n])=>`<button type="button" data-theme-set="${k}" class="${getTheme()===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">"Automático" segue o modo do sistema (claro de dia, escuro à noite, conforme o telemóvel ou o PC).</div>
+    <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Estilo</div>
+    <div class="estilos">${ESTILOS.map(([k,n,d,b1,b2,b3])=>`<button type="button" class="estilo ${getEstilo()===k?"on":""}" data-estilo-set="${k}"><span class="est-pv" style="--b1:${b1};--b2:${b2};--b3:${b3}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
+    ${["neon","retro"].includes(getEstilo())?`<div class="muted" style="font-size:12px">O estilo ${getEstilo()==="neon"?"Futurista é sempre escuro":"Retro é sempre claro"}: o modo claro/escuro não se aplica.</div>`:""}
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""}" data-cor-set="${k}" style="--c1:${c1};--c2:${c2}"><i></i>${n}</button>`).join("")}</div>
-    <div class="muted" style="font-size:12px">O modo e a cor ficam guardados neste dispositivo.</div></div></div>
+    <div class="muted" style="font-size:12px">Cada estilo tem a sua cor; se escolheres uma aqui, substitui a do estilo. O modo, o estilo e a cor ficam guardados neste dispositivo.</div></div></div>
   ${(()=>{const c=trCfg();const [ty,tm]=perParts(c.desde);const cy=new Date().getFullYear();return `<div class="panel"><h2>↪️ Saldo do mês anterior</h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra do plafond para o mês seguinte, como receita</label>
     <div class="field"><label>A partir de</label><div class="two"><select id="trMes">${MESES.map((n,i)=>`<option value="${i+1}" ${i+1===tm?"selected":""}>${n}</option>`).join("")}</select>
@@ -865,6 +868,7 @@ document.addEventListener("click",async e=>{
   const rf=e.target.closest("[data-rmf]");if(rf){const k=rf.dataset.rmf,v=rf.dataset.rmv,f=UI.filtro;
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
+  const es=e.target.closest("[data-estilo-set]");if(es){setEstilo(es.dataset.estiloSet);return}
   const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
   const gl=e.target.closest("[data-goal]");if(gl&&!e.target.closest("[data-act]")){openGoal(gl.dataset.goal);return}
   if(e.target.closest("[data-gogoal]")){setView("contas");return}
@@ -997,6 +1001,14 @@ async function doSyncSetup(btn){
   closeModal();render();toast("Sincronização ativa ✔")}
 
 /* ================= Tema ================= */
+const ESTILOS=[["moderno","Moderno","O atual","#f4f3f0","#ffffff","#e8642c"],["rustico","Rústico","Papel e madeira","#ece2cc","#faf4e4","#9c4a24"],
+  ["minimal","Minimalista","Plano e limpo","#ffffff","#e7e7e7","#111111"],["neon","Futurista","Escuro e brilhante","#06070d","#141a2e","#00e5ff"],
+  ["pastel","Suave","Pastel e redondo","#fbf5fb","#ffffff","#b07cf0"],["elegante","Elegante","Marfim e dourado","#f6f1e6","#14120e","#a8842f"],
+  ["vidro","Vidro","Degradê translúcido","#7f6bff","#41b8ff","#ff86c8"],["retro","Retro","Janelas dos anos 90","#008080","#c0c0c0","#000080"],
+  ["jornal","Jornal","Papel de jornal","#f1ede3","#141414","#9e1b1b"],["brutal","Brutalista","Bordas grossas","#f3eee1","#000000","#ffd400"]];
+function getEstilo(){try{return localStorage.getItem("eciclo.estilo")||"moderno"}catch(e){return"moderno"}}
+function setEstilo(v){try{v==="moderno"?localStorage.removeItem("eciclo.estilo"):localStorage.setItem("eciclo.estilo",v)}catch(e){}
+  v==="moderno"?document.documentElement.removeAttribute("data-estilo"):document.documentElement.setAttribute("data-estilo",v);if(UI.view==="definicoes")render()}
 const CORES=[["laranja","Laranja","#e8642c","#d24a17"],["azul","Azul","#2563eb","#1d4ed8"],["verde","Verde","#16a34a","#15803d"],["roxo","Roxo","#7c3aed","#6d28d9"],["rosa","Rosa","#db2777","#be185d"],["grafite","Grafite","#3f3f46","#27272a"]];
 function getCor(){try{return localStorage.getItem("eciclo.cor")||"laranja"}catch(e){return"laranja"}}
 function setCor(c){try{c==="laranja"?localStorage.removeItem("eciclo.cor"):localStorage.setItem("eciclo.cor",c)}catch(e){}
