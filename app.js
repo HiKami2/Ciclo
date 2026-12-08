@@ -296,7 +296,14 @@ const fmtMesAno=k=>{const [y,m]=k.split("-").map(Number);return MES3[m-1]+" "+y}
 const perAdd=(k,n)=>{let [y,m]=perParts(k);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return perKey(y,m)};
 const catChipsSel=(attr,sel)=>`<div class="catchips">${DB.config.categorias.map(c=>`<button type="button" data-${attr}="${esc(c.nome)}" class="${sel.includes(c.nome)?"on":""}">${catIcon(c.nome)} ${esc(c.nome)}</button>`).join("")}</div>`;
 function perfilCfg(){let h="";
-  if(modOn("fontes"))h+=`<div class="modcfg"><h4>Rendimento por origem</h4><div class="field"><label>Origens, separadas por vírgulas</label><input type="text" id="cfgFontes" value="${esc((DB.config.fontes||[]).join(", "))}" placeholder="Ex.: Nuno, Paqui, Projetos"></div><div class="muted" style="font-size:12px">Cada origem passa a ter a sua caixa quando tocas num mês, no Plano.</div></div>`;
+  if(modOn("fontes")){const L=DB.config.fontes||[],eu=(DB.config.nome||"").trim(),euF=L.some(n=>n.toLowerCase()===eu.toLowerCase());
+    const lin=(key,nome,i)=>`<div class="fon-row">${i==null?`<span class="fon-eu">${ico("users")} ${esc(nome)} <small>(tu)</small></span>`:`<input type="text" data-fon="${i}" value="${esc(nome)}" placeholder="Nome ou origem" maxlength="24">`}
+      <label class="fon-dia">recebe a dia <input type="number" inputmode="numeric" min="1" max="31" data-fdia="${esc(key)}" value="${diaDe(key)||""}" placeholder="–"></label>
+      ${i==null?"<span></span>":`<button type="button" class="iconbtn" data-act="fondel" data-i="${i}" title="Tirar" aria-label="Tirar">✕</button>`}</div>`;
+    h+=`<div class="modcfg"><h4>Rendimento por origem</h4><label class="lbl2">Quem ou o quê traz rendimento, e o dia do mês em que recebe (sempre o mesmo)</label>
+      ${L.map((n,i)=>lin(n,n,i)).join("")}${eu&&!euF?lin("",eu,null):""}
+      <div><button type="button" class="btn small" data-act="fonadd">+ Origem</button></div>
+      <div class="muted" style="font-size:12px">No Plano, cada origem tem a sua caixa em cada mês, e vês o que já entrou e o que falta entrar.</div></div>`}
   if(modOn("partilha")){const P=DB.config.partilha||{pessoas:[],cats:[]};const ps=P.pessoas||[];const tua=100-ps.reduce((s,p)=>s+(+p.pct||0),0);
     h+=`<div class="modcfg"><h4>Despesas partilhadas</h4><label class="lbl2">Com quem e quanto paga cada um</label>
       ${ps.map((p,i)=>`<div class="part-row"><input type="text" data-pn="${i}" value="${esc(p.nome)}" placeholder="Nome" maxlength="24"><input type="number" inputmode="decimal" data-pp="${i}" value="${p.pct||""}" placeholder="0" min="0" max="100"><span>%</span><button type="button" class="iconbtn" data-act="partdel" data-i="${i}" title="Tirar" aria-label="Tirar">✕</button></div>`).join("")}
@@ -888,7 +895,7 @@ function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={p
   const fon=modOn("fontes")?(DB.config.fontes||[]):[],det=p.fontesDet||{};
   const dOf=n=>det[n]||{salario:(p.fontes||{})[n]||0,outros:0,cartao:0};
   const carF=fon.reduce((s,n)=>s+(+dOf(n).cartao||0),0),carG=Math.max(0,Math.round(((+p.cartao||0)-carF)*100)/100);
-  const diaBox=key=>{if(!fon.length)return"";const dia=diaDe(key),d=dia&&recDate(k,dia);return `<label class="plb-dia">recebe a dia <input type="number" inputmode="numeric" min="1" max="31" data-pl="dia" value="${dia||""}" placeholder="–"></label>${d?`<span class="plb-st ${d<=today0()?"ok":""}">${d<=today0()?"✓ entrou a ":"entra a "}${fmtDs(iso(d))}</span>`:""}`};
+  const diaBox=key=>{if(!fon.length)return"";const dia=diaDe(key),d=dia&&recDate(k,dia);return `${dia?`<span class="plb-dia">recebe a dia ${dia}</span>`:""}${d?`<span class="plb-st ${d<=today0()?"ok":""}">${d<=today0()?"✓ entrou a ":"entra a "}${fmtDs(iso(d))}</span>`:""}`};
   const bloco=(key,tit,v)=>`<div class="plb" data-plb="${esc(key)}">${tit?`<div class="plb-t"><span class="plb-n">${tit}</span>${diaBox(key)}</div>`:""}
     <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" data-pl="sal" value="${f2(v.salario)}" placeholder="0,00"></div>
       <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" data-pl="out" value="${f2(v.outros)}" placeholder="0,00"></div></div>
@@ -1129,7 +1136,10 @@ function bindView(){
     h.addEventListener("pointerdown",e=>{h._pt=e.pointerType});
     h.addEventListener("click",()=>{if(h._pt==="mouse"||UI.chSel===i){UI.per=perKey(UI.ano,i+1);setView("mensal")}else chTip(i)})});
   document.querySelectorAll("[data-mod]").forEach(x=>x.addEventListener("change",()=>{DB.config.modulos={...(DB.config.modulos||{}),[x.dataset.mod]:x.checked};changed();toast((x.checked?"Ligado: ":"Desligado: ")+MODS.find(m=>m[0]===x.dataset.mod)[1])}));
-  on("#cfgFontes","change",e=>{DB.config.fontes=[...new Set(e.target.value.split(/[,;]/).map(x=>x.trim().slice(0,24)).filter(Boolean))];changed()});
+  document.querySelectorAll("[data-fon]").forEach(x=>x.addEventListener("change",()=>{const L=DB.config.fontes=DB.config.fontes||[],i=+x.dataset.fon,old=L[i],nv=x.value.trim().slice(0,24);
+    if(!nv||L.some((n,j)=>j!==i&&n.toLowerCase()===nv.toLowerCase())){x.value=old||"";if(nv)toast("Já existe essa origem");return}
+    L[i]=nv;if(old&&old!==nv){const FD=DB.config.fontesDia||{};if(old in FD){FD[nv]=FD[old];delete FD[old]}for(const p of DB.plano){if(p.fontes&&old in p.fontes){p.fontes[nv]=p.fontes[old];delete p.fontes[old]}if(p.fontesDet&&old in p.fontesDet){p.fontesDet[nv]=p.fontesDet[old];delete p.fontesDet[old]}}}changed()}));
+  document.querySelectorAll("[data-fdia]").forEach(x=>x.addEventListener("change",()=>{const FD=DB.config.fontesDia=DB.config.fontesDia||{},k=x.dataset.fdia||"__eu",d=Math.round(+x.value);if(d>=1&&d<=31)FD[k]=d;else delete FD[k];changed()}));
   document.querySelectorAll("[data-pn],[data-pp]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha,i=+(x.dataset.pn??x.dataset.pp);if(x.dataset.pn!==undefined){const old=P.pessoas[i].nome,nv=x.value.trim().slice(0,24);P.pessoas[i].nome=nv;if(old&&old!==nv)for(const o of Object.values(P.pctCat||{}))if(old in o){o[nv]=o[old];delete o[old]}}else P.pessoas[i].pct=Math.max(0,Math.min(100,+x.value||0));changed()}));
   document.querySelectorAll("[data-pcc]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha;P.pctCat=P.pctCat||{};const c=x.dataset.pcc,n=x.dataset.pcp,o=P.pctCat[c]=P.pctCat[c]||{};
     if(x.value==="")delete o[n];else o[n]=Math.max(0,Math.min(100,+x.value||0));if(!Object.keys(o).length)delete P.pctCat[c];changed()}));
@@ -1189,7 +1199,6 @@ document.addEventListener("click",async e=>{
     case"plansave":{const k=editing.plan;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
       const r2=v=>v===""||v==null?0:Math.round(+v*100)/100,val=(b,k)=>{const x=b.querySelector(`[data-pl=${k}]`);return x?r2(x.value):0};let carT=0;const fo={},fd={...(p.fontesDet||{})};
       document.querySelectorAll("#planForm .plb").forEach(b=>{const key=b.dataset.plb,v={salario:val(b,"sal"),outros:val(b,"out"),cartao:b.querySelector("[data-pl=tem]").checked?val(b,"car"):0};carT+=v.cartao;
-        {const dx=b.querySelector("[data-pl=dia]");if(dx){const FD=DB.config.fontesDia=DB.config.fontesDia||{},dd=Math.round(+dx.value);if(dd>=1&&dd<=31)FD[key||"__eu"]=dd;else delete FD[key||"__eu"]}}
         if(key===""){p.salario=v.salario;p.outros=v.outros}else{if(v.salario||v.outros||v.cartao)fd[key]=v;else delete fd[key];if(v.salario+v.outros)fo[key]=Math.round((v.salario+v.outros)*100)/100}});
       if(!document.querySelector('#planForm .plb[data-plb=""]')){p.salario=0;p.outros=0}
       for(const n in p.fontes||{})if(!(n in fd)&&!document.querySelector(`#planForm .plb[data-plb="${CSS.escape(n)}"]`))fo[n]=p.fontes[n];
@@ -1214,6 +1223,8 @@ document.addEventListener("click",async e=>{
     case"bancoadd":{const L=DB.config.bancos=DB.config.bancos||[];L.push({id:uid(),nome:"",saldo:0,tipo:"ordem",data:iso(today0())});changed();setTimeout(()=>{const x=document.querySelectorAll("[data-bn]");x.length&&x[x.length-1].focus()},50);break}
     case"bancodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);changed();break}
     case"fcadd":folhaAdd();break;
+    case"fonadd":{const L=DB.config.fontes=DB.config.fontes||[];let n="Nova origem",c=2;while(L.includes(n))n="Nova origem "+c++;L.push(n);changed();setTimeout(()=>{const x=document.querySelector(`[data-fon="${L.length-1}"]`);x&&(x.focus(),x.select())},50);break}
+    case"fondel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const L=DB.config.fontes||[];const n=L.splice(+t.dataset.i,1)[0];if(DB.config.fontesDia)delete DB.config.fontesDia[n];changed();toast(`Tirada a origem ${n} (os valores já guardados mantêm-se)`);break}
     case"tutopen":openTutorial(+t.dataset.p||0);break;
     case"tutgo":UI.tut=Math.max(0,Math.min(TUT.length-1,+t.dataset.p));drawTut();break;
     case"tutfim":tutFim();break;
