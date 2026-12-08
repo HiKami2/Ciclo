@@ -877,11 +877,19 @@ function openDeposit(c,perSel){const cs=contasList();if(!cs.length){toast("Ainda
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savedep">Depositar</button></div>`;
   $("#modalBg").classList.add("open");$("#dForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=savedep]").click()});setTimeout(()=>$("#dVal").focus(),30)}
 
+/* dia em que cada origem recebe (DB.config.fontesDia; "__eu" = o próprio utilizador) */
+const diaDe=key=>{const v=(DB.config.fontesDia||{})[key||"__eu"];return v?+v:null};
+function recDate(k,dia){const [s,e]=periodRange(k);for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();if(d.getDate()===Math.min(dia,last))return new Date(d)}return null}
+function rendEstado(k){if(!modOn("fontes"))return[];const p=planOf(k);if(!p)return[];const out=[],hoje=today0();
+  const add=(key,nome,v)=>{const dia=diaDe(key);if(!v||!dia)return;const d=recDate(k,dia);if(d)out.push({nome,v,d,entrou:d<=hoje})};
+  for(const n of (DB.config.fontes||[])){const dt=(p.fontesDet||{})[n];add(n,n,dt?(+dt.salario||0)+(+dt.outros||0):(+(p.fontes||{})[n]||0))}
+  add("",(DB.config.nome||"").trim()||"Tu",(+p.salario||0)+(+p.outros||0));return out.sort((a,b)=>a.d-b.d)}
 function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={plan:k};const f2=v=>v?(+v).toFixed(2):"";
   const fon=modOn("fontes")?(DB.config.fontes||[]):[],det=p.fontesDet||{};
   const dOf=n=>det[n]||{salario:(p.fontes||{})[n]||0,outros:0,cartao:0};
   const carF=fon.reduce((s,n)=>s+(+dOf(n).cartao||0),0),carG=Math.max(0,Math.round(((+p.cartao||0)-carF)*100)/100);
-  const bloco=(key,tit,v)=>`<div class="plb" data-plb="${esc(key)}">${tit?`<div class="plb-t">${tit}</div>`:""}
+  const diaBox=key=>{if(!fon.length)return"";const dia=diaDe(key),d=dia&&recDate(k,dia);return `<label class="plb-dia">recebe a dia <input type="number" inputmode="numeric" min="1" max="31" data-pl="dia" value="${dia||""}" placeholder="–"></label>${d?`<span class="plb-st ${d<=today0()?"ok":""}">${d<=today0()?"✓ entrou a ":"entra a "}${fmtDs(iso(d))}</span>`:""}`};
+  const bloco=(key,tit,v)=>`<div class="plb" data-plb="${esc(key)}">${tit?`<div class="plb-t"><span class="plb-n">${tit}</span>${diaBox(key)}</div>`:""}
     <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" data-pl="sal" value="${f2(v.salario)}" placeholder="0,00"></div>
       <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" data-pl="out" value="${f2(v.outros)}" placeholder="0,00"></div></div>
     <label class="toggle plb-c"><input type="checkbox" data-pl="tem" ${+v.cartao?"checked":""}> Recebe cartão refeição</label>
@@ -947,7 +955,9 @@ function vPlano(){
   ${prestPanel()}
   ${credPanel()}
   <div class="panel" style="margin-bottom:16px"><h2>Rendimentos <span class="tot">${eur(MESES.reduce((t,_,i)=>t+rendOf(perKey(y,i+1)),0))}</span></h2>
-    <div class="rend-wrap"><div class="rend-g">${MESES.map((n,i)=>{const k=perKey(y,i+1);const p=planOf(k)||{};const extra=[+p.outros>0?"+ "+eur(+p.outros).replace(/,00(?=\s*€)/,"")+" extra":"",+p.cartao>0?"🍽️ "+eur(+p.cartao).replace(/,00(?=\s*€)/,""):"",p.notas?"📝":""].filter(Boolean).join(" · ");
+    ${(()=>{const k=curPeriod();if(perParts(k)[0]!==y)return"";const est=rendEstado(k);if(!est.length)return"";const ja=est.filter(x=>x.entrou),fa=est.filter(x=>!x.entrou);
+      return `<div class="rend-est">${ico("calendar")}<span>${MESES[perParts(k)[1]-1]}: já entrou <b>${eur(ja.reduce((t,x)=>t+x.v,0))}</b>${fa.length?` · falta entrar <b>${eur(fa.reduce((t,x)=>t+x.v,0))}</b> (${fa.map(x=>`${esc(x.nome)} a ${fmtDs(iso(x.d))}`).join(", ")})`:" · tudo recebido"}</span></div>`})()}
+    <div class="rend-wrap"><div class="rend-g">${MESES.map((n,i)=>{const k=perKey(y,i+1);const p=planOf(k)||{};const est=rendEstado(k),falta=est.filter(x=>!x.entrou).reduce((t,x)=>t+x.v,0);const extra=[falta&&est.some(x=>x.entrou)?"falta "+eur(falta).replace(/,00(?=\s*€)/,""):"",+p.outros>0?"+ "+eur(+p.outros).replace(/,00(?=\s*€)/,"")+" extra":"",+p.cartao>0?"🍽️ "+eur(+p.cartao).replace(/,00(?=\s*€)/,""):"",p.notas?"📝":""].filter(Boolean).join(" · ");
       return `<button type="button" class="rend-m ${k===curPeriod()?"cur":""} ${rendOf(k)?"":"vazio"}" data-planedit="${k}" title="${esc(p.notas||"Editar "+n)}"><small>${MES3[i]}</small><b>${rendOf(k)?eur(rendOf(k)).replace(/,00(?=\s*€)/,""):"–"}</b>${extra?`<span class="rend-x">${extra}</span>`:""}</button>`}).join("")}</div>
     <div class="muted" style="font-size:12px">Toca num mês para mudar o salário, outros rendimentos (subsídios, extras), o cartão refeição ou notas.</div></div></div>
   <div class="panel"><h2>Poupança do ano <span class="tot">${eur(DB.poupancas.filter(p=>perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0))}</span></h2>
@@ -1179,6 +1189,7 @@ document.addEventListener("click",async e=>{
     case"plansave":{const k=editing.plan;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
       const r2=v=>v===""||v==null?0:Math.round(+v*100)/100,val=(b,k)=>{const x=b.querySelector(`[data-pl=${k}]`);return x?r2(x.value):0};let carT=0;const fo={},fd={...(p.fontesDet||{})};
       document.querySelectorAll("#planForm .plb").forEach(b=>{const key=b.dataset.plb,v={salario:val(b,"sal"),outros:val(b,"out"),cartao:b.querySelector("[data-pl=tem]").checked?val(b,"car"):0};carT+=v.cartao;
+        {const dx=b.querySelector("[data-pl=dia]");if(dx){const FD=DB.config.fontesDia=DB.config.fontesDia||{},dd=Math.round(+dx.value);if(dd>=1&&dd<=31)FD[key||"__eu"]=dd;else delete FD[key||"__eu"]}}
         if(key===""){p.salario=v.salario;p.outros=v.outros}else{if(v.salario||v.outros||v.cartao)fd[key]=v;else delete fd[key];if(v.salario+v.outros)fo[key]=Math.round((v.salario+v.outros)*100)/100}});
       if(!document.querySelector('#planForm .plb[data-plb=""]')){p.salario=0;p.outros=0}
       for(const n in p.fontes||{})if(!(n in fd)&&!document.querySelector(`#planForm .plb[data-plb="${CSS.escape(n)}"]`))fo[n]=p.fontes[n];

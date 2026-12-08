@@ -1155,3 +1155,10 @@ table.folha tfoot td{position:static}
 .plb-t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}.plb-t svg{width:16px;height:16px;color:var(--accent)}
 .plb .two{margin:0}.plb-c{font-size:13px}
 .plb-car[hidden]{display:none!important}
+.plb-t{flex-wrap:wrap;gap:6px 10px}.plb-n{display:flex;align-items:center;gap:6px;margin-right:auto}
+.plb-dia{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted)}
+.plb-dia input{width:58px;padding:5px 8px;text-align:center}
+.plb-st{font-size:12px;font-weight:600;color:var(--amber,#b7791f)}.plb-st.ok{color:var(--green)}
+.rend-est{display:flex;align-items:flex-start;gap:8px;margin:0 18px 10px;padding:9px 12px;border-radius:var(--r-md,12px);background:var(--soft);font-size:13px}
+.rend-est svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--accent);fill:none;stroke:currentColor;stroke-width:2}
+@media (max-width:700px){.rend-est{margin:0 14px 10px}}
