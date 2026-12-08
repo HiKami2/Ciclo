@@ -318,8 +318,8 @@ function vMensal(){
       <div class="list">${list(fix)}</div>
       <div class="foot"><button class="btn small" data-act="addfixa">+ Fixa</button><button class="btn small" data-act="copyfix">↻ Copiar fixas do mês anterior</button></div></div>
     <div class="panel"><h2>Despesas variáveis <span class="count">${vari.length} itens</span><button type="button" class="btn small grp-t ${UI.agrupar?"on":""}" data-act="agrupar" title="Agrupar por categoria">${UI.agrupar?"Agrupado":"Agrupar"}</button><span class="tot">${eur(tot(vari)-S.trans)}</span></h2>
-      <div class="list">${transRow}${UI.agrupar&&vari.length?grupos(vari):vari.length||!S.trans?list(vari):""}</div>
-      <div class="foot"><button class="btn small" data-act="addvar">+ Variável</button><button class="btn small" data-act="addrec">+ Recebido</button></div></div>
+      <div class="list">${transRow}${UI.agrupar&&vari.length?grupos(vari):vari.length||!S.trans?list([...vari].reverse().slice(0,15)):""}</div>
+      ${vari.length?`<button type="button" class="ver-mais" data-act="vervar" data-per="${k}">${!UI.agrupar&&vari.length>15?`Ver as ${vari.length} variáveis em Movimentos`:"Ver em Movimentos"} ›</button>`:""}</div>
   </div>
   ${(()=>{const ds=depsOf(k);if(!ds.length&&!contasList().length)return"";
     if(!UI.depOpen)return `<button class="pline dep-line" data-act="depopen"><span>${ico("bank")} Depósitos em contas: <b>${eur(S.poup)}</b> <span class="muted">(${ds.length})</span></span><span class="muted" style="margin-left:auto">${ds.length?"ver ›":"depositar ›"}</span></button>`;
@@ -970,6 +970,7 @@ document.addEventListener("click",async e=>{
     case"chmodo":UI.chModo=t.dataset.m;UI.chSel=null;render();break;
     case"chmed":UI.chMed=UI.chMed===false;render();break;
     case"chant":UI.chAnt=!UI.chAnt;render();break;
+    case"vervar":{const [vy,vm]=perParts(t.dataset.per);UI.filtro={...UI.filtro,q:"",anos:[vy],meses:[vm],tipo:"Variável",cats:[],sit:[],dir:"",min:"",max:"",prest:false,ord:"data"};UI.movLim=60;setView("movimentos");break}
     case"presttoggle":UI.prestOpen=!UI.prestOpen;render();break;
     case"goprest":UI.prestOpen=true;UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
     case"savegoal":saveGoal();break;
