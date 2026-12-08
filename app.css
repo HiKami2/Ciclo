@@ -957,3 +957,29 @@ tr.cur .money span{color:var(--accent)}
 .grid2>.panel>.fix-res+.foot{margin-top:0;border-top:0}
 .foot.center{justify-content:center}
 .fix-nx span{text-align:left}
+/* ---------- Menu lateral (PC): grupos, contadores, resumo do mês e modo recolhido ---------- */
+.brand{cursor:pointer}
+.ngl{font-size:11px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:12px 12px 4px}
+.brand+.ngl{padding-top:0}
+.nbadge{margin-left:auto;font-size:11px;font-weight:650;padding:1px 7px;border-radius:99px;background:var(--amber-soft);color:var(--amber);white-space:nowrap}
+.nbadge:empty{display:none}
+#nb-contas{background:var(--blue-soft);color:var(--blue)}
+.nmini{display:grid;gap:3px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:12px}
+.nmini:hover{border-color:var(--accent)}
+.nmini small{color:var(--muted);font-size:11.5px}.nmini b{font-size:17px;font-variant-numeric:tabular-nums}.nmini b.neg{color:var(--red)}
+.nmini .gbar{height:5px;margin:2px 0}
+.nrail{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer;font-size:12.5px;text-decoration:none}
+.nrail:hover{background:var(--soft);color:var(--ink)}.nrail svg{width:18px;height:18px;flex:none}
+/* modo recolhido */
+@media (min-width:901px){
+  .nav-rail .app{grid-template-columns:72px minmax(0,1fr)}
+  .nav-rail nav.side{padding:18px 10px;align-items:stretch}
+  .nav-rail nav.side button{justify-content:center;padding:11px 0;position:relative}
+  .nav-rail nav.side button>span:not(.nbadge),.nav-rail .brand>span,.nav-rail .ngl,.nav-rail .nmini,.nav-rail .nrail span{display:none}
+  .nav-rail .brand{justify-content:center;padding:0 0 18px}
+  .nav-rail .nbadge{position:absolute;top:3px;right:3px;margin:0;padding:0 5px;font-size:10px;line-height:16px;min-width:16px;text-align:center;font-size:0}
+  .nav-rail .nbadge::after{content:attr(data-n);font-size:10px}
+  .nav-rail .nrail{justify-content:center;padding:8px 0}.nav-rail .nrail svg{transform:scaleX(-1)}
+  .nav-rail .save-state{padding:8px 0;text-align:center;font-size:0}.nav-rail .save-state .dot{margin:0}
+}
+@media (max-width:900px){.ngl,.nmini,.nrail,.nbadge{display:none!important}}

@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=50`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=51`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -73,3 +73,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 33. Mensal, despesas variáveis: mostra só as 15 mais recentes (mais recente em cima; no modo Agrupar mostra todas), sem os botões "+ Variável"/"+ Recebido"; ligação "Ver as N variáveis em Movimentos" abre os Movimentos filtrados por esse mês e tipo Variável.
 34. Mensal: os botões das fixas (+ Fixa, Copiar fixas) ficam no fundo do painel quando este estica até à altura das variáveis.
 35. Mensal, fixas: resumo no fundo do painel (pagas n de N com barra, próxima por pagar com atalho para editar, restantes por pagar) e botões centrados por baixo.
+36. Menu lateral (PC): grupos (Ver / Dinheiro / App), contadores ("N por pagar" no Mensal, "N a terminar" nas Contas — `renderNav`), resumo do plafond do mês atual no espaço vazio (clicar abre o mês), logótipo leva ao mês atual, e modo recolhido só com ícones (`nav-rail` no `<html>`, guardado em `eciclo.rail`, aplicado em `theme.js`). No telemóvel a barra inferior não muda.

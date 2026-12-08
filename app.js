@@ -229,7 +229,17 @@ function setView(v){UI.view=v;UI.movLim=60;try{localStorage.setItem(LS_KEY+".vie
 function render(){SUMC=new Map();if(UI.view==="transf"&&window.innerWidth<=900)UI.view="mensal";
   document.querySelectorAll("nav.side button").forEach(b=>b.classList.toggle("on",b.dataset.view===UI.view));
   const v={mensal:vMensal,anual:vAnual,movimentos:vMovimentos,transf:vTransf,contas:vContas,plano:vPlano,definicoes:vDefinicoes}[UI.view]||vMensal;
-  $("#main").innerHTML=banner()+v();bindView();renderSaveState()}
+  $("#main").innerHTML=banner()+v();bindView();renderSaveState();renderNav()}
+/* menu lateral: contadores e resumo do mês atual */
+function renderNav(){const k=curPeriod(),S=sums(k),[,m]=perParts(k),[,e]=periodRange(k);
+  const pend=movsOf(k).filter(x=>status(x).k==="pend"&&gasto(x)>0).length;
+  const nb=$("#nb-mensal");if(nb){nb.textContent=pend?(pend+" por pagar"):"";nb.dataset.n=pend||"";nb.title=pend?pend+" por pagar este mês":""}
+  const acab=contasList().map(contaInfo).filter(r=>r.ativa&&r.fim&&r.dias>=0&&r.dias<=14).length;
+  const nc=$("#nb-contas");if(nc){nc.textContent=acab?(acab+" a terminar"):"";nc.dataset.n=acab||"";nc.title=acab?acab+" conta(s) a terminar em 14 dias":""}
+  const mm=$("#navMini");if(mm){const avail=S.rend+S.rec+Math.max(0,S.trans),used=avail>0?Math.min(1,(S.fixas+S.variaveis+S.poup+Math.max(0,-S.trans))/avail):0;
+    const dias=Math.max(0,Math.round((e-today0())/864e5));
+    mm.innerHTML=`<small>${MESES[m-1]} · plafond restante</small><b class="${S.plafond<0?"neg":""}">${eur(S.plafond)}</b><span class="gbar"><i style="width:${(used*100).toFixed(0)}%"></i></span><small>até ${fmtDshort(e)} · ${dias} ${dias===1?"dia":"dias"}</small>`;mm.title="Abrir o mês atual"}}
+function setRail(on){document.documentElement.classList.toggle("nav-rail",on);try{on?localStorage.setItem("eciclo.rail","1"):localStorage.removeItem("eciclo.rail")}catch(_){}}
 function banner(){
   if(!SYNC&&UI.view!=="definicoes")return `<div class="banner info">☁️ Liga a sincronização para usares os mesmos dados no telemóvel e no PC. <button class="btn small" data-act="syncsetup">Configurar sincronização</button></div>`;
   if(syncState==="locked")return `<div class="banner">${ico("lock")} ${esc(syncErr||"Falta a palavra-passe neste dispositivo.")} <button class="btn small" data-act="syncsetup">Introduzir palavra-passe</button></div>`;
@@ -976,6 +986,8 @@ document.addEventListener("click",async e=>{
     case"chmed":UI.chMed=UI.chMed===false;render();break;
     case"chant":UI.chAnt=!UI.chAnt;render();break;
     case"vervar":{const [vy,vm]=perParts(t.dataset.per);UI.filtro={...UI.filtro,q:"",anos:[vy],meses:[vm],tipo:"Variável",cats:[],sit:[],dir:"",min:"",max:"",prest:false,ord:"data"};UI.movLim=60;setView("movimentos");break}
+    case"navrail":setRail(!document.documentElement.classList.contains("nav-rail"));break;
+    case"gohoje":UI.per=curPeriod();setView("mensal");break;
     case"presttoggle":UI.prestOpen=!UI.prestOpen;render();break;
     case"goprest":UI.prestOpen=true;UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
     case"savegoal":saveGoal();break;
