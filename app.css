@@ -1150,3 +1150,8 @@ table.quadro td.neg,table.quadro td.neg b{color:var(--red)}
   .banco select{grid-column:1;grid-row:2}.banco-v{grid-column:2;grid-row:1/3}.banco .iconbtn{grid-column:3;grid-row:1}
   .bancos-t{padding:10px 14px 14px}.folha-n{padding:8px 14px 12px}table.quadro{font-size:12px}table.quadro th,table.quadro td{padding:7px 6px}}
 table.folha tfoot td{position:static}
+/* Rendimento do mês: um bloco por origem, cartão refeição com caixa */
+.plb{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md,12px)}
+.plb-t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}.plb-t svg{width:16px;height:16px;color:var(--accent)}
+.plb .two{margin:0}.plb-c{font-size:13px}
+.plb-car[hidden]{display:none!important}

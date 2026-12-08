@@ -878,16 +878,25 @@ function openDeposit(c,perSel){const cs=contasList();if(!cs.length){toast("Ainda
   $("#modalBg").classList.add("open");$("#dForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=savedep]").click()});setTimeout(()=>$("#dVal").focus(),30)}
 
 function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={plan:k};const f2=v=>v?(+v).toFixed(2):"";
+  const fon=modOn("fontes")?(DB.config.fontes||[]):[],det=p.fontesDet||{};
+  const dOf=n=>det[n]||{salario:(p.fontes||{})[n]||0,outros:0,cartao:0};
+  const carF=fon.reduce((s,n)=>s+(+dOf(n).cartao||0),0),carG=Math.max(0,Math.round(((+p.cartao||0)-carF)*100)/100);
+  const bloco=(key,tit,v)=>`<div class="plb" data-plb="${esc(key)}">${tit?`<div class="plb-t">${tit}</div>`:""}
+    <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" data-pl="sal" value="${f2(v.salario)}" placeholder="0,00"></div>
+      <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" data-pl="out" value="${f2(v.outros)}" placeholder="0,00"></div></div>
+    <label class="toggle plb-c"><input type="checkbox" data-pl="tem" ${+v.cartao?"checked":""}> Recebe cartão refeição</label>
+    <div class="field plb-car" ${+v.cartao?"":"hidden"}><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" data-pl="car" value="${f2(v.cartao)}" placeholder="0,00"></div></div>`;
+  const geral=!fon.length||+p.salario||+p.outros||carG;
   $("#modal").innerHTML=`<header>Rendimento · ${MESES[m-1]} ${y}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="planForm" autocomplete="off">
-    <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" id="plSal" value="${f2(p.salario)}" placeholder="0,00"></div>
-      <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" id="plOut" value="${f2(p.outros)}" placeholder="0,00"></div></div>
-    ${modOn("fontes")&&(DB.config.fontes||[]).length?`<div class="two">${DB.config.fontes.map(n=>`<div class="field"><label>${esc(n)}</label><input type="number" inputmode="decimal" step="0.01" data-fonte="${esc(n)}" value="${f2((p.fontes||{})[n])}" placeholder="0,00"></div>`).join("")}</div>`:""}
-    <div class="field"><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" id="plCar" value="${f2(p.cartao)}" placeholder="0,00"></div>
+    ${fon.map(n=>bloco(n,`${ico("users")} ${esc(n)}`,dOf(n))).join("")}
+    ${geral?bloco("",fon.length?"Sem origem":"",{salario:p.salario,outros:p.outros,cartao:carG}):""}
     <div class="field"><label>Notas</label><input type="text" id="plNot" value="${esc(p.notas||"")}"></div>
-    <div class="muted" style="font-size:12px">O rendimento do mês é salário + outros${modOn("fontes")&&(DB.config.fontes||[]).length?" + "+esc(DB.config.fontes.join(" + ")):""}. O cartão refeição fica só registado.</div></form>
+    <div class="muted" style="font-size:12px">O rendimento do mês é a soma dos salários e dos outros${fon.length?" de cada origem":""}. O cartão refeição fica só registado.</div></form>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
-  $("#modalBg").classList.add("open");$("#planForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=plansave]").click()});setTimeout(()=>$("#plSal").focus(),30)}
+  $("#modalBg").classList.add("open");const F=$("#planForm");F.addEventListener("submit",e=>{e.preventDefault();$("[data-act=plansave]").click()});
+  F.querySelectorAll("[data-pl=tem]").forEach(c=>c.addEventListener("change",()=>{const b=c.closest(".plb"),f=b.querySelector(".plb-car");f.hidden=!c.checked;if(c.checked)f.querySelector("input").focus();else f.querySelector("input").value=""}));
+  setTimeout(()=>{const x=F.querySelector("[data-pl=sal]");x&&x.focus()},30)}
 function prestPanel(){if(!modOn("prest"))return"";
   const gs=prestGroups(),ativos=gs.filter(g=>g.falta>0.004),feitos=gs.length-ativos.length;
   const divida=ativos.reduce((s,g)=>s+g.falta,0);const cur=curPeriod();
@@ -1168,7 +1177,13 @@ document.addEventListener("click",async e=>{
     case"savetrans":{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔");break}
     case"delprest":{if(t.dataset.confirm){const g=editing.prest.grupo;const n=DB.movimentos.filter(x=>x.prest&&x.prest.grupo===g).length;DB.movimentos=DB.movimentos.filter(x=>!(x.prest&&x.prest.grupo===g));closeModal();changed();toast(`${n} prestações apagadas`)}else{t.dataset.confirm="1";t.textContent="Confirmar: apagar todas"}break}
     case"plansave":{const k=editing.plan;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
-      const n=id=>{const v=$(id).value;return v===""?0:Math.round(+v*100)/100};p.salario=n("#plSal");p.outros=n("#plOut");{const fo={...(p.fontes||{})};document.querySelectorAll("#planForm [data-fonte]").forEach(x=>{const v=x.value===""?0:Math.round(+x.value*100)/100;if(v)fo[x.dataset.fonte]=v;else delete fo[x.dataset.fonte]});if(Object.keys(fo).length)p.fontes=fo;else delete p.fontes}p.cartao=n("#plCar");p.notas=$("#plNot").value.trim();
+      const r2=v=>v===""||v==null?0:Math.round(+v*100)/100,val=(b,k)=>{const x=b.querySelector(`[data-pl=${k}]`);return x?r2(x.value):0};let carT=0;const fo={},fd={...(p.fontesDet||{})};
+      document.querySelectorAll("#planForm .plb").forEach(b=>{const key=b.dataset.plb,v={salario:val(b,"sal"),outros:val(b,"out"),cartao:b.querySelector("[data-pl=tem]").checked?val(b,"car"):0};carT+=v.cartao;
+        if(key===""){p.salario=v.salario;p.outros=v.outros}else{if(v.salario||v.outros||v.cartao)fd[key]=v;else delete fd[key];if(v.salario+v.outros)fo[key]=Math.round((v.salario+v.outros)*100)/100}});
+      if(!document.querySelector('#planForm .plb[data-plb=""]')){p.salario=0;p.outros=0}
+      for(const n in p.fontes||{})if(!(n in fd)&&!document.querySelector(`#planForm .plb[data-plb="${CSS.escape(n)}"]`))fo[n]=p.fontes[n];
+      if(Object.keys(fo).length)p.fontes=fo;else delete p.fontes;if(Object.keys(fd).length)p.fontesDet=fd;else delete p.fontesDet;
+      p.cartao=Math.round(carT*100)/100;p.notas=$("#plNot").value.trim();
       closeModal();changed();toast("Rendimento guardado");break}
     case"poupopen":UI.poupOpen=UI.poupOpen===t.dataset.d?null:t.dataset.d;render();break;
     case"agrupar":UI.agrupar=!UI.agrupar;UI.grpOpen=null;try{localStorage.setItem("eciclo.agrupar",UI.agrupar?"1":"")}catch(_){}render();break;
@@ -1231,7 +1246,7 @@ document.addEventListener("click",async e=>{
     case"addrec":openEditor(null,{tipo:"Variável",valor:-0.0001});setTimeout(()=>{$("#fVal").value=""},0);break;
     case"copyfix":copyFixas();break;
     case"copysal":{const j=planOf(perKey(UI.ano,1));if(!j||!(j.salario||fontesSum(j))){toast("Define primeiro o rendimento de janeiro");break}
-      for(let m=2;m<=12;m++){const k=perKey(UI.ano,m);let p=planOf(k);if(!p){p={per:k,salario:j.salario||0,outros:0,cartao:j.cartao||0,notas:""};DB.plano.push(p)}else if(!p.salario)p.salario=j.salario||0;if(j.fontes&&!fontesSum(p))p.fontes={...j.fontes}}changed();break}
+      for(let m=2;m<=12;m++){const k=perKey(UI.ano,m);let p=planOf(k);if(!p){p={per:k,salario:j.salario||0,outros:0,cartao:j.cartao||0,notas:""};DB.plano.push(p)}else if(!p.salario)p.salario=j.salario||0;if(j.fontes&&!fontesSum(p)){p.fontes={...j.fontes};if(j.fontesDet)p.fontesDet=JSON.parse(JSON.stringify(j.fontesDet))}}changed();break}
     case"addpoup":{const v=parseFloat($("#npVal").value);if(!v){toast("Indica o valor");break}
       DB.poupancas.push({id:uid(),per:perKey(UI.ano,+$("#npMes").value),destino:$("#npDest").value,valor:Math.round(v*100)/100});changed();break}
     case"syncsetup":openSyncSetup();break;
