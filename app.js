@@ -405,6 +405,23 @@ function bancosPanel(){if(!modOn("bancos"))return"";const L=DB.config.bancos||[]
     <span class="banco-v"><input type="number" inputmode="decimal" step="0.01" data-bs="${b.id}" value="${(+b.saldo||0).toFixed(2)}"><small>${b.data?"atualizado "+fmtDs(b.data):""}</small></span>
     <button type="button" class="iconbtn" data-act="bancodel" data-id="${b.id}" title="Tirar" aria-label="Tirar">✕</button></div>`).join(""):`<div class="empty">Junta cada banco ou conta (CGD, CTT, Montepio, Certificados…) e o saldo que tem.</div>`}</div>
   <div class="bancos-t"><span>À ordem (disponível) <b>${eur(tO)}</b></span><span>A prazo <b>${eur(tP)}</b></span><button type="button" class="btn small" data-act="bancoadd">+ Banco</button></div></div>`}
+/* ---------- Mudar a palavra-passe de encriptação (num dispositivo que ainda a tem guardada) ---------- */
+function openPassMudar(){if(!SYNC||!KEY){toast("Este dispositivo não está ligado com a palavra-passe");return}editing={pass:1};
+  $("#modal").innerHTML=`<header>Mudar palavra-passe<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="passForm" autocomplete="off">
+    <div class="muted" style="font-size:13px">Não precisas da antiga: este dispositivo já a tem guardada. Os dados no GitHub passam a ficar encriptados com a nova.</div>
+    <div class="field"><label>Nova palavra-passe (mínimo 10 caracteres)</label><input type="password" id="np1" autocomplete="new-password"></div>
+    <div class="field"><label>Repete a nova palavra-passe</label><input type="password" id="np2" autocomplete="new-password"></div>
+    <div class="banner info" style="margin:0;font-size:12.5px">Depois, nos outros dispositivos a app vai pedir a palavra-passe: escreve lá a nova. Guarda-a num sítio seguro: sem ela, os dados sincronizados não se recuperam.</div></form>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="passok">Mudar</button></div>`;
+  $("#modalBg").classList.add("open");$("#passForm").addEventListener("submit",e=>{e.preventDefault();passMudar()});setTimeout(()=>$("#np1").focus(),40)}
+async function passMudar(){const a=$("#np1").value,b=$("#np2").value;if(a.length<10){toast("A palavra-passe tem de ter pelo menos 10 caracteres");return}if(a!==b){toast("As palavras-passe não coincidem");return}
+  const bt=$("[data-act=passok]");bt.disabled=true;bt.textContent="A mudar…";const old=KEY;
+  try{await syncNow();if(syncState!=="idle")throw new Error(syncErr||"Não foi possível sincronizar antes de mudar");
+    const salt=crypto.getRandomValues(new Uint8Array(16));KEY={key:await deriveKey(a,salt),salt:b64e(salt)};
+    const rem=await ghRead();const w=await ghWrite(await encryptDB(DB),rem?rem.sha:null);if(w.conflict)throw new Error("Os dados mudaram noutro dispositivo. Tenta outra vez.");
+    remoteSha=w.sha;await kvSet("key",KEY);closeModal();toast("Palavra-passe mudada ✔");renderSaveState();render()}
+  catch(e){KEY=old;bt.disabled=false;bt.textContent="Mudar";toast(errMsg(e))}}
 function setRail(on){document.documentElement.classList.toggle("nav-rail",on);try{on?localStorage.setItem("eciclo.rail","1"):localStorage.removeItem("eciclo.rail")}catch(_){}}
 function banner(){
   if(!SYNC&&UI.view!=="definicoes")return `<div class="banner info">☁️ Liga a sincronização para usares os mesmos dados no telemóvel e no PC. <button class="btn small" data-act="syncsetup">Configurar sincronização</button></div>`;
@@ -984,7 +1001,7 @@ function vPlano(){
 /* ---------- Definições ---------- */
 function vDefinicoes(){
   const fs=SYNC?`<div><span class="dot" style="background:var(--green)"></span>Sincronizado com o repositório privado <b>${esc(SYNC.repo)}</b>, encriptado com a tua palavra-passe.</div>
-      <div class="toolbar" style="margin:0"><button class="btn small" data-act="syncnow">Sincronizar agora</button><button class="btn small" data-act="syncsetup">Rever configuração</button></div>`
+      <div class="toolbar" style="margin:0"><button class="btn small" data-act="syncnow">Sincronizar agora</button><button class="btn small" data-act="syncsetup">Rever configuração</button>${KEY?`<button class="btn small" data-act="passmudar">${ico("lock")} Mudar palavra-passe</button>`:""}</div>`
     :`<div>Os dados estão só neste dispositivo. Configura a sincronização para teres os mesmos dados no telemóvel e no PC.</div>
       <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="syncsetup">Configurar sincronização</button></div>`;
   return `<div class="h1row"><h1>Definições</h1><button class="themebtn rfbtn sm-rf" data-act="refreshapp" title="Atualizar (sincroniza e procura versão nova)" aria-label="Atualizar"><svg class="rf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button></div><div class="sub">Dados, regras e listas.</div><div class="settings">
@@ -1225,6 +1242,8 @@ document.addEventListener("click",async e=>{
     case"fcadd":folhaAdd();break;
     case"fonadd":{const L=DB.config.fontes=DB.config.fontes||[];let n="Nova origem",c=2;while(L.includes(n))n="Nova origem "+c++;L.push(n);changed();setTimeout(()=>{const x=document.querySelector(`[data-fon="${L.length-1}"]`);x&&(x.focus(),x.select())},50);break}
     case"fondel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const L=DB.config.fontes||[];const n=L.splice(+t.dataset.i,1)[0];if(DB.config.fontesDia)delete DB.config.fontesDia[n];changed();toast(`Tirada a origem ${n} (os valores já guardados mantêm-se)`);break}
+    case"passmudar":openPassMudar();break;
+    case"passok":passMudar();break;
     case"tutopen":openTutorial(+t.dataset.p||0);break;
     case"tutgo":UI.tut=Math.max(0,Math.min(TUT.length-1,+t.dataset.p));drawTut();break;
     case"tutfim":tutFim();break;
