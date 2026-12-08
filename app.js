@@ -338,17 +338,6 @@ function vAnual(){
   const catArr=Object.entries(cats).filter(([,v])=>v.g||v.r).sort((a,b)=>b[1].g-a[1].g);const gT=catArr.reduce((s,[,v])=>s+v.g,0);
   const nMeses=rows.filter(r=>r.S.rend>0).length||1;
   const orc=n=>{const c=DB.config.categorias.find(c=>c.nome===n);return c&&c.orcamento?+c.orcamento:null};
-  // gráfico
-  const W=760,H=150,P=34,bw=(W-P*2)/12;const mx=Math.max(1,...rows.map(r=>Math.max(r.S.fixas+r.S.variaveis,r.S.rend)));
-  const sy=v=>H-24-(v/mx)*(H-44);
-  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos por mês">`;
-  for(let i=0;i<=4;i++){const v=mx*i/4,yy=sy(v);svg+=`<line x1="${P}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".08"/><text x="${P-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".5">${Math.round(v)}</text>`}
-  rows.forEach((r,i)=>{const x=P+i*bw+bw*.18,w=bw*.64;const yf=sy(r.S.fixas),yv=sy(r.S.fixas+r.S.variaveis);
-    svg+=`<rect x="${x}" y="${yf}" width="${w}" height="${H-24-yf}" rx="3" fill="var(--accent)"><title>${MESES[r.m-1]} · fixas ${eur(r.S.fixas)}</title></rect>`;
-    svg+=`<rect x="${x}" y="${yv}" width="${w}" height="${yf-yv}" rx="3" fill="var(--accent)" fill-opacity=".45"><title>${MESES[r.m-1]} · variáveis ${eur(r.S.variaveis)}</title></rect>`;
-    if(r.S.rend)svg+=`<line x1="${x-3}" x2="${x+w+3}" y1="${sy(r.S.rend)}" y2="${sy(r.S.rend)}" stroke="var(--green)" stroke-width="2.5"><title>Rendimento ${eur(r.S.rend)}</title></line>`;
-    svg+=`<text x="${x+w/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="${r.k===cur?1:.6}" font-weight="${r.k===cur?700:400}">${MES3[r.m-1]}</text>`});
-  svg+="</svg>";
   const cls=v=>v<0?"neg":"";
   return `<h1>Controlo anual</h1><div class="sub">Visão do ano; clica num mês para ver o detalhe.</div>
   <div class="toolbar"><button class="iconbtn" data-act="yprev">‹</button><select id="selAnoA">${ys.map(a=>`<option ${a===y?"selected":""}>${a}</option>`).join("")}</select><button class="iconbtn" data-act="ynext">›</button><button class="btn small" data-act="exportxlsx" style="margin-left:auto">📊 Exportar Excel</button></div>
@@ -360,8 +349,7 @@ function vAnual(){
     <div class="card"><div class="lbl">Poupança</div><div class="val" style="color:var(--blue)">${eur(T.poup)}</div></div>
     <div class="card hero"><div class="lbl">Plafond acumulado</div><div class="val">${eur(T.plafond)}</div></div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h2>Gastos por mês</h2><div class="chart">${svg}</div>
-    <div class="legend"><span style="--c:var(--accent)">Fixas</span><span style="--c:color-mix(in srgb,var(--accent) 45%,transparent)">Variáveis</span><span style="--c:var(--green)">Rendimento</span></div></div>
+  ${anualChart(rows,y,catArr)}
   <div class="panel" style="margin-bottom:16px;overflow:auto"><table>
     <tr><th>Mês</th><th class="lg-cell">Rendimento</th><th>Fixas</th><th>Variáveis</th><th class="lg-cell">Recebido</th><th class="lg-cell">Poupança</th><th>Plafond</th><th class="lg-cell">Por pagar</th></tr>
     ${rows.map(r=>`<tr class="click ${r.k===cur?"cur":""}" data-gomes="${r.k}"><td><span class="lg-only">${MESES[r.m-1]}</span><span class="sm-only">${MES3[r.m-1]}</span></td>${r.has?`<td class="lg-cell">${eur(r.S.rend)}</td><td>${eur(r.S.fixas)}</td><td>${eur(r.S.variaveis)}</td><td class="pos lg-cell">${r.S.rec?"+ "+eur(r.S.rec):"–"}</td><td class="lg-cell">${eur(r.S.poup)}</td><td class="${cls(r.S.plafond)}"><b>${eur(r.S.plafond)}</b></td><td class="lg-cell">${r.S.pend?eur(r.S.pend):"–"}</td>`:`<td colspan="7" class="muted" style="text-align:center">sem dados</td>`}</tr>`).join("")}
@@ -380,6 +368,50 @@ function vAnual(){
         <div class="pdest-c tot"><small>Total poupado</small><b>${eur(tA)}</b><small>em ${y}</small></div></div>`})()}
   </div>`}
 
+/* ---------- Anual: gráfico interativo (3 vistas, média, ano anterior, detalhe ao passar/tocar) ---------- */
+let CH_TIPS=[],CH_GEOM={W:760,P:38,bw:60};
+function anualChart(rows,y,catArr){
+  const modo=UI.chModo||"gastos",med=UI.chMed!==false,cur=curPeriod();
+  const prev=MESES.map((_,i)=>{const S=sums(perKey(y-1,i+1));return S.fixas+S.variaveis});const temAnt=prev.some(v=>v>0);const ant=temAnt&&UI.chAnt;
+  const sm=window.innerWidth<700,W=sm?400:760,H=sm?210:150,P=sm?30:38,bw=(W-P-6)/12,base=H-22,top=8,hh=base-top;CH_GEOM={W,P,bw};
+  const X=i=>P+i*bw+bw*.2,BW=bw*.6;
+  let g="",lg="";const grid=(mx,mn=0)=>{let o="";for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,yy=base-hh*(v-mn)/(mx-mn);o+=`<line x1="${P}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity="${Math.abs(v)<1e-9?.25:.08}"/><text x="${P-6}" y="${yy+3.5}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".5">${Math.round(v)}</text>`}return o};
+  const bar=(x,y0,y1,fill,op=1,round=true)=>{const t=Math.min(y0,y1),h=Math.abs(y1-y0);if(h<.5)return"";const r=round?Math.min(3,h):0;
+    return y1<y0?`<path d="M${x},${y0}V${t+r}q0,-${r} ${r},-${r}H${x+BW-r}q${r},0 ${r},${r}V${y0}Z" fill="${fill}" fill-opacity="${op}"/>`:`<path d="M${x},${y0}V${y1-r}q0,${r} ${r},${r}H${x+BW-r}q${r},0 ${r},-${r}V${y0}Z" fill="${fill}" fill-opacity="${op}"/>`};
+  const tops=catArr.slice(0,4).map(([n])=>n);
+  const catM=rows.map(r=>{const o={};movsOf(r.k).forEach(m=>{const c=m.cat||"Sem categoria",k=tops.includes(c)?c:"Outros";o[k]=(o[k]||0)+gasto(m)});return o});
+  const catCor=n=>n==="Outros"?"var(--muted)":`hsl(${catHue(n)??220} 62% ${catL(catHue(n))}%)`;
+  if(modo==="saldo"){
+    const sv=rows.map(r=>r.has?r.S.plafondBase:0),mx=Math.max(1,...sv.map(Math.abs))*1.1,mid=top+hh/2,yy=v=>mid-(hh/2)*(v/mx);
+    for(const k of [-1,-.5,0,.5,1]){const v=mx*k;g+=`<line x1="${P}" x2="${W-6}" y1="${yy(v)}" y2="${yy(v)}" stroke="currentColor" stroke-opacity="${k?.08:.3}"/><text x="${P-6}" y="${yy(v)+3.5}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".5">${Math.round(v)}</text>`}
+    rows.forEach((r,i)=>{const v=sv[i];if(!r.has)return;g+=bar(X(i),mid,yy(v),v>=0?"var(--blue)":"var(--red)");g+=`<text x="${X(i)+BW/2}" y="${v>=0?yy(v)-3:yy(v)+10}" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity=".65">${Math.round(v)}</text>`});
+    lg=`<span style="--c:var(--blue)">Sobrou</span><span style="--c:var(--red)">Faltou</span>`;
+  }else if(modo==="cats"){
+    const tot=catM.map(o=>Object.values(o).reduce((a,b)=>a+b,0)),mx=Math.max(1,...tot)*1.06,yy=v=>base-hh*v/mx;g+=grid(mx);
+    const ord=[...tops,"Outros"];
+    rows.forEach((r,i)=>{let acc=0;const seg=ord.filter(n=>catM[i][n]>0);seg.forEach((n,j)=>{const v=catM[i][n],y0=yy(acc)-(acc?1:0),y1=yy(acc+v)+(j<seg.length-1?1:0);acc+=v;g+=bar(X(i),y0,y1,catCor(n),1,j===seg.length-1)})});
+    lg=ord.map(n=>`<span style="--c:${catCor(n)}">${esc(n)}</span>`).join("");
+  }else{
+    const mx=Math.max(1,...rows.map(r=>Math.max(r.S.fixas+r.S.variaveis,r.S.rend)),...(ant?prev:[]))*1.06,yy=v=>base-hh*v/mx;g+=grid(mx);
+    rows.forEach((r,i)=>{const yf=yy(r.S.fixas),yv=yy(r.S.fixas+r.S.variaveis);g+=bar(X(i),base,yf+(r.S.variaveis?1:0),"var(--accent)",1,!r.S.variaveis);g+=bar(X(i),yf-1,yv,"var(--accent)",.45);
+      if(r.S.rend)g+=`<line x1="${X(i)-3}" x2="${X(i)+BW+3}" y1="${yy(r.S.rend)}" y2="${yy(r.S.rend)}" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round"/>`;
+      if(ant&&prev[i])g+=`<circle cx="${X(i)+BW/2}" cy="${yy(prev[i])}" r="3.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`});
+    const com=rows.filter(r=>r.S.fixas+r.S.variaveis>0);if(med&&com.length){const a=com.reduce((t,r)=>t+r.S.fixas+r.S.variaveis,0)/com.length;
+      g+=`<line x1="${P}" x2="${W-6}" y1="${yy(a)}" y2="${yy(a)}" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="4 4"/><text x="${W-8}" y="${yy(a)-4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".7">média ${Math.round(a)} €</text>`}
+    lg=`<span style="--c:var(--accent)">Fixas</span><span style="--c:color-mix(in srgb,var(--accent) 45%,transparent)">Variáveis</span><span style="--c:var(--green)">Rendimento</span>${ant?`<span class="ring">${y-1}</span>`:""}`;
+  }
+  rows.forEach((r,i)=>{g+=`<text x="${X(i)+BW/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="${r.k===cur?1:.6}" font-weight="${r.k===cur?700:400}">${MES3[i]}</text><rect class="ch-hit" data-i="${i}" x="${P+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>`});
+  CH_TIPS=rows.map((r,i)=>{const S=r.S;let it;
+    if(modo==="cats")it=[...tops,"Outros"].filter(n=>catM[i][n]>0).map(n=>[n,catM[i][n]]);
+    else it=[["Rendimento",S.rend+S.rec],["Fixas",S.fixas],["Variáveis",S.variaveis],["Poupança",S.poup],["Sobrou",S.plafondBase]];
+    if(ant&&modo==="gastos"&&prev[i])it.push([`Gastos em ${y-1}`,prev[i]]);
+    return `<b>${MESES[i]} ${y}</b>${it.map(([n,v])=>`<div><span>${esc(n)}</span><span class="${n==="Sobrou"&&v<0?"neg":""}">${eur(v)}</span></div>`).join("")}<small>${matchMedia("(hover:hover)").matches?"Clica":"Toca outra vez"} para abrir o mês</small>`});
+  return `<div class="panel" style="margin-bottom:16px"><h2><span>Por mês</span><span class="seg ch-seg">${[["gastos","Gastos"],["saldo","Saldo"],["cats","Categorias"]].map(([k,n])=>`<button type="button" data-act="chmodo" data-m="${k}" class="${modo===k?"on":""}">${n}</button>`).join("")}</span></h2>
+    <div class="chart ch-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico por mês de ${y}">${g}</svg><div class="ch-tip" id="chTip"></div></div>
+    <div class="legend">${lg}<span class="ch-tg">${modo==="gastos"?`<button type="button" data-act="chmed" class="${med?"on":""}">Média</button>${temAnt?`<button type="button" data-act="chant" class="${ant?"on":""}">${y-1}</button>`:""}`:""}</span></div></div>`}
+function chTip(i){const t=$("#chTip"),sv=$(".ch-wrap svg");if(!t||!sv)return;UI.chSel=i;if(i==null){t.style.display="none";sv.querySelectorAll(".ch-hit").forEach(h=>h.classList.remove("on"));return}
+  t.innerHTML=CH_TIPS[i];t.style.display="block";const bw=sv.getBoundingClientRect(),wr=t.parentElement.getBoundingClientRect(),sc=bw.width/CH_GEOM.W,cx=(CH_GEOM.P+(i+.5)*CH_GEOM.bw)*sc+(bw.left-wr.left);
+  t.style.left=Math.max(4,Math.min(cx-t.offsetWidth/2,wr.width-t.offsetWidth-4))+"px";sv.querySelectorAll(".ch-hit").forEach(h=>h.classList.toggle("on",+h.dataset.i===i))}
 /* ---------- Movimentos ---------- */
 const SIT=[["pago","Pago"],["pend","Pendente"],["paus","Pausado"],["rec","Recebido"],["sem","Sem valor"]];
 function filtroAtivo(f){const out=[];
@@ -879,6 +911,10 @@ function bindView(){
   const ff=(id,key)=>on(id,id==="#fq"?"input":"change",e=>{UI.filtro[key]=e.target.value;UI.movLim=60;const pos=e.target.selectionStart;render();if(id==="#fq"){const q=$("#fq");q.focus();q.setSelectionRange(pos,pos)}});
   ff("#fq","q");ff("#ford","ord");
   if(!window.__rsz){window.__rsz=1;let wasSmall=window.innerWidth<=700,tm;window.addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>{const sm=window.innerWidth<=700;if(sm!==wasSmall){wasSmall=sm;if(!editing)render()}},150)})}
+  document.querySelectorAll(".ch-hit").forEach(h=>{const i=+h.dataset.i;
+    h.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")chTip(i)});h.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")chTip(null)});
+    h.addEventListener("pointerdown",e=>{h._pt=e.pointerType});
+    h.addEventListener("click",()=>{if(h._pt==="mouse"||UI.chSel===i){UI.per=perKey(UI.ano,i+1);setView("mensal")}else chTip(i)})});
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
   on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔")});
   on("#trAnoSel","change",e=>{UI.trf.ano=e.target.value==="todos"?"todos":+e.target.value;render()});
@@ -931,6 +967,9 @@ document.addEventListener("click",async e=>{
     case"grpopen":UI.grpOpen=UI.grpOpen===t.dataset.c?null:t.dataset.c;render();break;
     case"depopen":UI.depOpen=!UI.depOpen;render();break;
     case"secopen":{const id=t.dataset.sec;UI.defOpen=UI.defOpen||new Set();UI.defOpen.has(id)?UI.defOpen.delete(id):UI.defOpen.add(id);render();break}
+    case"chmodo":UI.chModo=t.dataset.m;UI.chSel=null;render();break;
+    case"chmed":UI.chMed=UI.chMed===false;render();break;
+    case"chant":UI.chAnt=!UI.chAnt;render();break;
     case"presttoggle":UI.prestOpen=!UI.prestOpen;render();break;
     case"goprest":UI.prestOpen=true;UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
     case"savegoal":saveGoal();break;

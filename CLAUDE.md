@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=45`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=46`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -68,3 +68,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 28. Definições em secções que abrem e fecham (`.panel.sec`, `UI.defOpen`), cada uma com resumo; tirado "Destinos de poupança" (as contas gerem-se em Contas).
 29. Contas empilhadas: 3 cartões no topo, "As tuas contas" a toda a largura, detalhe da conta selecionada por baixo (desce até ele ao escolher).
 30. Ícones próprios em vez de emojis (categorias, prestações, depósitos, títulos das Definições, cadeado, calendário); cada estilo adapta cor/traço/forma; escolha do ícone ao criar ou editar uma categoria (`categorias[].icone`); mudar o nome de uma categoria base mantém ícone e cor.
+31. Anual: gráfico interativo (`anualChart`) no mesmo espaço — vistas Gastos/Saldo/Categorias (top 4 + Outros, cores das categorias) no cabeçalho; Média e ano anterior como botões na legenda; detalhe flutuante ao passar o rato (toque no telemóvel), clique (ou 2.º toque) abre o mês; no telemóvel o gráfico usa um viewBox mais alto (400×210).
