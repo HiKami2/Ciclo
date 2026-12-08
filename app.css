@@ -361,6 +361,10 @@ tr.cur .money span{color:var(--accent)}
 
 .row.virtual{background:color-mix(in srgb,var(--green) 5%,transparent)}
 .row.virtual .d{font-style:normal}
+.row.dep{cursor:pointer;background:color-mix(in srgb,var(--blue) 5%,transparent)}
+.v.dep,td.dep{color:var(--blue)}
+.chip.dep{background:var(--blue-soft);color:var(--blue)}
+.dep-panel{margin-top:16px}
 
 /* importar extrato */
 .modal.wide{width:min(980px,100%)}
