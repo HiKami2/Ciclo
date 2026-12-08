@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=53`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=54`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -79,3 +79,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 39. Telemóvel: botão Adicionar redondo só com +.
 40. Ícones da app e do separador com o escudo sobre fundo preto (`icons/`), `theme_color` #16130f no manifesto.
 41. Barra do topo (PC): transparente no topo da página e com fundo só depois de descer (classe `scrolled` no `<html>`); no Vidro usa o mesmo gradiente fixo do fundo, sem faixa escura.
+42. Ajuda: tutorial de 11 passos (`TUT`, `openTutorial`) que abre sozinho uma vez (`config.tutVisto`, marcado ao fechar), botão ? no topo (só PC) que abre o passo do separador atual (`TUT_VIEW`), dica no topo de cada separador (`DICAS`, "Percebi" guarda em `config.dicas`); Definições → Ajuda liga/desliga tudo (`config.ajuda`, por omissão ligada), revê o tutorial e repõe as dicas.
