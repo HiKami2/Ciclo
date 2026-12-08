@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=34`) para os browsers apanharem a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=35`) para os browsers apanharem a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -52,3 +52,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 12. Botão Atualizar: sincroniza e procura versão nova; atualizações automáticas mantêm o sítio onde se estava.
 13. Depósitos em contas aparecem como linhas (só leitura, a partir de `DB.poupancas`): painel "Depósitos em contas" no Mensal e linhas "Depósito em X" nos Movimentos (só sem filtros de tipo/categoria/situação/sentido/prestações; não vão no Exportar extrato). Clicar abre a conta.
 14. Movimentos abrem filtrados pelo ano e mês atuais (período do ordenado, `curPeriod()`); "Limpar tudo" mostra tudo.
+15. Resumo dos Movimentos inclui o Rendimento do Plano dos meses filtrados (sem ano/mês: só até ao mês atual; escondido com filtros de categoria/tipo/situação/sentido/valor/prestações ou pesquisa). Saldo = Rendimento + Recebido − Gasto − Depositado.

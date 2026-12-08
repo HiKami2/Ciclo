@@ -443,11 +443,16 @@ function depPassa(p,f){const [y,mm]=perParts(p.per);
   if(f.tipo||f.cats.length||f.sit.length||f.dir||f.prest)return false;
   const a=Math.abs(+p.valor||0);if(f.min!==""&&a<+f.min)return false;if(f.max!==""&&a>+f.max)return false;
   if(f.q){const q=N0(f.q);if(!N0(depDesc(p)).includes(q)&&!N0("poupança").includes(q))return false}return true}
+// rendimento (Plano) dos meses abrangidos: só quando o filtro é por ano/mês/pesquisa vazia; sem ano/mês escolhido, só até ao mês atual
+function rendFiltrado(f){if(f.q||f.tipo||f.cats.length||f.sit.length||f.dir||f.prest||f.min!==""||f.max!=="")return null;
+  const cur=curPeriod(),livre=!f.anos.length&&!f.meses.length;
+  return DB.plano.filter(p=>{const [y,m]=perParts(p.per);return (!f.anos.length||f.anos.includes(y))&&(!f.meses.length||f.meses.includes(m))&&(!livre||p.per<=cur)})
+    .reduce((t,p)=>t+(+p.salario||0)+(+p.outros||0),0)}
 function depsFiltrados(){const f=UI.filtro;return DB.poupancas.filter(p=>depPassa(p,f)).map(p=>({...p,dep:true,desc:depDesc(p),data:iso(periodRange(p.per)[0])}))}
 function movsFiltrados(){const f=UI.filtro,ord=f.ord||"data";return DB.movimentos.filter(m=>passa(m,f)).sort(ord==="alt"?(a,b)=>(b.u||0)-(a.u||0):ord==="antigos"?(a,b)=>(a.data||"9999").localeCompare(b.data||"9999"):ord==="valor"?(a,b)=>Math.abs(+b.valor||0)-Math.abs(+a.valor||0):ord==="nome"?(a,b)=>N0(a.desc).localeCompare(N0(b.desc)):(a,b)=>(b.data||"0000").localeCompare(a.data||"0000"))}
 function vMovimentos(){
   const f=UI.filtro,ord=f.ord||"data";const movs=movsFiltrados(),deps=depsFiltrados();
-  const tg=movs.reduce((s,m)=>s+gasto(m),0),tr=movs.reduce((s,m)=>s+recebido(m),0),td=deps.reduce((s,p)=>s+(+p.valor||0),0);const act=filtroAtivo(f);
+  const tg=movs.reduce((s,m)=>s+gasto(m),0),tr=movs.reduce((s,m)=>s+recebido(m),0),td=deps.reduce((s,p)=>s+(+p.valor||0),0);const act=filtroAtivo(f);const rd=rendFiltrado(f);
   // junta os depósitos aos movimentos, pela mesma ordem (o depósito conta no 1.º dia do mês)
   const arr=deps.length?[...movs,...deps].sort(ord==="alt"?(a,b)=>(b.u||0)-(a.u||0):ord==="antigos"?(a,b)=>(a.data||"9999").localeCompare(b.data||"9999"):ord==="valor"?(a,b)=>Math.abs(+b.valor||0)-Math.abs(+a.valor||0):ord==="nome"?(a,b)=>N0(a.desc).localeCompare(N0(b.desc)):(a,b)=>(b.data||"0000").localeCompare(a.data||"0000")):movs;
   const small=window.innerWidth<=700,lim=UI.movLim||(UI.movLim=60),vis=arr.slice(0,lim);
@@ -460,7 +465,7 @@ function vMovimentos(){
     <button class="btn small" data-act="expextrato" ${movs.length?"":"disabled"} title="Exporta para Excel só os movimentos que estão filtrados (sem os depósitos em contas)">📤 Exportar extrato</button>
   </div>
   ${act.length?`<div class="fchips">${act.map(([k,v,t])=>`<button class="fchip" data-rmf="${k}" data-rmv="${esc(String(v))}">${esc(t)} <span>✕</span></button>`).join("")}<button class="fchip clear" data-act="clearfilt">Limpar tudo</button></div>`:""}
-  <div class="msum"><span><b>${arr.length}</b> registos</span><span>Gasto <b>${eur(tg)}</b></span><span>Recebido <b style="color:var(--green)">${eur(tr)}</b></span>${deps.length?`<span>Depositado <b style="color:var(--blue)">${eur(td)}</b></span>`:""}<span>Saldo <b>${eur(tr-tg-td)}</b></span></div>
+  <div class="msum"><span><b>${arr.length}</b> registos</span>${rd!=null?`<span title="Ordenado e outros rendimentos do Plano nos meses filtrados">Rendimento <b style="color:var(--green)">${eur(rd)}</b></span>`:""}<span>Gasto <b>${eur(tg)}</b></span><span>Recebido <b style="color:var(--green)">${eur(tr)}</b></span>${deps.length?`<span>Depositado <b style="color:var(--blue)">${eur(td)}</b></span>`:""}<span title="${rd!=null?"Rendimento + Recebido − Gasto − Depositado":"Recebido − Gasto − Depositado (sem rendimento, porque há filtros de categoria, tipo, situação, valor ou pesquisa)"}">Saldo <b>${eur((rd||0)+tr-tg-td)}</b></span></div>
   ${small?`<div class="panel"><div class="list">${vis.map(x=>{if(x.dep){const [yy,mm]=perParts(x.per);return depRowHTML(x,`${MES3[mm-1]} ${yy} · conta ${esc(x.destino)}${ord==="alt"?" · "+altTxt(x.u):""}`)}const p=periodOf(x);const [yy,mm]=p?perParts(p):[0,0];return rowHTML(x,`${x.data?fmtD(x.data):"sem data"} · ${p?MES3[mm-1]+" "+yy:"—"}${ord==="alt"?" · "+altTxt(x.u):""}`)}).join("")||`<div class="empty">Nada encontrado.</div>`}</div>${more}</div>`:`
   <div class="panel" style="overflow:auto"><table>
     <tr><th>Data</th><th style="text-align:left">Descrição</th><th style="text-align:left">Categoria</th><th style="text-align:left">Tipo</th><th style="text-align:left">Mês</th><th>Situação</th><th>Valor</th></tr>
