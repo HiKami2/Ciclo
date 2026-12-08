@@ -1027,7 +1027,7 @@ function vDefinicoes(){
     <div class="estilos">${ESTILOS.map(([k,n,d,b1,b2,b3])=>`<button type="button" class="estilo ${getEstilo()===k?"on":""}" data-estilo-set="${k}"><span class="est-pv" style="--b1:${b1};--b2:${b2};--b3:${b3}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div>
     ${["neon","retro"].includes(getEstilo())?`<div class="muted" style="font-size:12px">O estilo ${getEstilo()==="neon"?"Futurista é sempre escuro":"Retro é sempre claro"}: o modo claro/escuro não se aplica.</div>`:""}
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
-    <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""}" data-cor-set="${k}" style="--c1:${c1};--c2:${c2}"><i></i>${n}</button>`).join("")}</div>
+    <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""} ${k==="estilo"?"cor-est":""}" data-cor-set="${k}" ${c1?`style="--c1:${c1};--c2:${c2}"`:""} title="${k==="estilo"?"A cor própria de cada estilo":n}"><i></i>${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Cada estilo tem a sua cor; se escolheres uma aqui, substitui a do estilo. O modo, o estilo e a cor ficam guardados neste dispositivo.</div></div></div>
   ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">${ico("carry")} Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":""):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra para o mês seguinte</label>
@@ -1430,10 +1430,10 @@ function ferPanel(){const ya=UI.ferAno||(UI.ferAno=new Date().getFullYear());con
 function getEstilo(){try{return localStorage.getItem("eciclo.estilo")||"moderno"}catch(e){return"moderno"}}
 function setEstilo(v){try{v==="moderno"?localStorage.removeItem("eciclo.estilo"):localStorage.setItem("eciclo.estilo",v)}catch(e){}
   v==="moderno"?document.documentElement.removeAttribute("data-estilo"):document.documentElement.setAttribute("data-estilo",v);if(UI.view==="definicoes")render()}
-const CORES=[["laranja","Laranja","#e8642c","#d24a17"],["azul","Azul","#2563eb","#1d4ed8"],["verde","Verde","#16a34a","#15803d"],["roxo","Roxo","#7c3aed","#6d28d9"],["rosa","Rosa","#db2777","#be185d"],["grafite","Grafite","#3f3f46","#27272a"]];
-function getCor(){try{return localStorage.getItem("eciclo.cor")||"laranja"}catch(e){return"laranja"}}
-function setCor(c){try{c==="laranja"?localStorage.removeItem("eciclo.cor"):localStorage.setItem("eciclo.cor",c)}catch(e){}
-  c==="laranja"?document.documentElement.removeAttribute("data-cor"):document.documentElement.setAttribute("data-cor",c);if(UI.view==="definicoes")render()}
+const CORES=[["estilo","Do estilo","",""],["laranja","Laranja","#e8642c","#d24a17"],["amarelo","Amarelo","#f2c230","#c99400"],["azul","Azul","#2563eb","#1d4ed8"],["verde","Verde","#16a34a","#15803d"],["roxo","Roxo","#7c3aed","#6d28d9"],["rosa","Rosa","#db2777","#be185d"],["grafite","Grafite","#3f3f46","#27272a"]];
+function getCor(){try{return localStorage.getItem("eciclo.cor")||"estilo"}catch(e){return"estilo"}}
+function setCor(c){try{c==="estilo"?localStorage.removeItem("eciclo.cor"):localStorage.setItem("eciclo.cor",c)}catch(e){}
+  c==="estilo"?document.documentElement.removeAttribute("data-cor"):document.documentElement.setAttribute("data-cor",c);if(UI.view==="definicoes")render()}
 function getTheme(){try{return localStorage.getItem("eciclo.tema")||"auto"}catch(e){return"auto"}}
 function isDark(){const t=getTheme();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function setTheme(t){try{t==="auto"?localStorage.removeItem("eciclo.tema"):localStorage.setItem("eciclo.tema",t)}catch(e){}

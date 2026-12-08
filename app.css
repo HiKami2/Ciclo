@@ -1166,3 +1166,18 @@ table.folha tfoot td{position:static}
 .fon-eu{display:flex;align-items:center;gap:6px;font-weight:600;padding:0 4px}.fon-eu svg{width:16px;height:16px;color:var(--accent)}.fon-eu small{color:var(--muted);font-weight:400}
 .fon-dia{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}.fon-dia input{width:60px;padding:6px 8px;text-align:center}
 .fon-row .iconbtn{width:34px;height:34px}
+/* Cores: laranja explícito (não depende do estilo), amarelo, e "Do estilo" (sem data-cor) */
+:root[data-cor=laranja]{--accent:#e8642c;--accent2:#d24a17;--accent-soft:#fdece3;--accent-hi:#f7a06b;--accent-rgb:232,100,44;--accent2-rgb:210,74,23}
+:root[data-theme=dark][data-cor=laranja]{--accent:#f2763d;--accent2:#e0541c;--accent-soft:#3a2216;--accent-hi:#f7a06b;--accent-rgb:242,118,61;--accent2-rgb:224,84,28}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light])[data-cor=laranja]{--accent:#f2763d;--accent2:#e0541c;--accent-soft:#3a2216;--accent-hi:#f7a06b;--accent-rgb:242,118,61;--accent2-rgb:224,84,28}}
+:root[data-cor=amarelo]{--accent:#c99400;--accent2:#a87a00;--accent-soft:#fdf3c8;--accent-hi:#ffd84d;--accent-rgb:201,148,0;--accent2-rgb:168,122,0}
+:root[data-theme=dark][data-cor=amarelo]{--accent:#f2c230;--accent2:#d9a400;--accent-soft:#3a300c;--accent-hi:#ffe27a;--accent-rgb:242,194,48;--accent2-rgb:217,164,0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light])[data-cor=amarelo]{--accent:#f2c230;--accent2:#d9a400;--accent-soft:#3a300c;--accent-hi:#ffe27a;--accent-rgb:242,194,48;--accent2-rgb:217,164,0}}
+/* amarelo: letra escura onde o fundo é a própria cor (Moderno, Rústico, Suave, Minimalista, Retro) */
+:root[data-cor=amarelo]:is(:not([data-estilo]),[data-estilo=rustico],[data-estilo=pastel],[data-estilo=minimal]) :is(.btn.primary,.addbtn,.catchips button.on,.seg.kind button.on[data-k=g],.tut-dots button.on){color:#231a00}
+:root[data-cor=amarelo]:is(:not([data-estilo]),[data-estilo=rustico]) .card.hero,:root[data-cor=amarelo]:is(:not([data-estilo]),[data-estilo=rustico]) .card.hero :is(.lbl,.val,.hint,.sub,small,b,span,div){color:#231a00}
+:root[data-cor=amarelo]:is(:not([data-estilo]),[data-estilo=rustico]) .card.hero .bar{background:rgba(0,0,0,.18)}
+:root[data-cor=amarelo]:is(:not([data-estilo]),[data-estilo=rustico]) .card.hero .bar>i{background:#231a00}
+:root[data-cor=amarelo][data-estilo=retro] :is(.panel h2,nav.side button.on){color:#000}
+:root[data-cor=amarelo][data-estilo=retro] .btn.primary{color:#000!important}
+.cor-est i{background:conic-gradient(#e8642c 0 25%,#f2c230 0 50%,#2563eb 0 75%,#7c3aed 0)}
