@@ -1018,6 +1018,7 @@ setTimeout(()=>setTheme(getTheme()),0);
   DB=lsGet();DB=validData(DB)?normalize(DB):emptyDB();SNAP=snapOf(DB);lsSet();refreshFer();
   SYNC=syncGet();if(SYNC){const k=await kvGet("key");if(k&&k.key){KEY=k;syncState="idle"}else syncState="locked"}
   UI.per=curPeriod();UI.ano=perParts(UI.per)[0];
+  {const [cy,cm]=perParts(UI.per);UI.filtro.anos=[cy];UI.filtro.meses=[cm]} // Movimentos abre no mês atual (pelo ordenado)
   try{const v=localStorage.getItem(LS_KEY+".view");if(v)UI.view=v}catch(_){}
   // depois de uma atualização, volta exatamente ao sítio onde estavas
   try{const st=JSON.parse(sessionStorage.getItem("eciclo.ui")||"null");sessionStorage.removeItem("eciclo.ui");
