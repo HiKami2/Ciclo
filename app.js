@@ -297,17 +297,21 @@ function perfilCfg(){let h="";
     h+=`<div class="modcfg"><h4>Despesas partilhadas</h4><label class="lbl2">Com quem e quanto paga cada um</label>
       ${ps.map((p,i)=>`<div class="part-row"><input type="text" data-pn="${i}" value="${esc(p.nome)}" placeholder="Nome" maxlength="24"><input type="number" inputmode="decimal" data-pp="${i}" value="${p.pct||""}" placeholder="0" min="0" max="100"><span>%</span><button type="button" class="iconbtn" data-act="partdel" data-i="${i}" title="Tirar" aria-label="Tirar">✕</button></div>`).join("")}
       <div class="part-tua ${tua<0?"neg":""}">A tua parte: <b>${tua}%</b> <button type="button" class="btn small" data-act="partadd">+ Pessoa</button></div>
-      <label class="lbl2">Categorias partilhadas</label>${catChipsSel("pc",P.cats||[])}</div>`}
+      <label class="lbl2">Categorias partilhadas</label>${catChipsSel("pc",P.cats||[])}
+      ${(P.cats||[]).length&&ps.some(p=>p.nome)?`<label class="lbl2">Percentagem em cada categoria <span style="font-weight:400">(vazio = a geral de cima)</span></label>
+      <div class="pcat" style="--n:${ps.filter(p=>p.nome).length}"><div class="pcat-r pcat-h"><span></span>${ps.filter(p=>p.nome).map(p=>`<span>${esc(p.nome)}</span>`).join("")}<span>Tu</span></div>${P.cats.map(c=>{const o=(P.pctCat||{})[c]||{};const tu=100-ps.filter(p=>p.nome).reduce((s,p)=>s+partPct(c,p),0);
+        return `<div class="pcat-r"><span class="pcat-n">${catIcon(c)}<span>${esc(c)}</span></span>${ps.filter(p=>p.nome).map(p=>`<span class="pcat-i"><input type="number" inputmode="decimal" min="0" max="100" data-pcc="${esc(c)}" data-pcp="${esc(p.nome)}" value="${o[p.nome]??""}" placeholder="${p.pct||0}" aria-label="${esc(p.nome)} em ${esc(c)} (%)"><i>%</i></span>`).join("")}<b class="pcat-tu ${tu<0?"neg":""}">${tu}%</b></div>`}).join("")}</div>`:""}</div>`}
   if(modOn("fundo")){const F=DB.config.fundo||{meses:6,cats:[]};
     h+=`<div class="modcfg"><h4>Fundo de emergência</h4><div class="field" style="max-width:220px"><label>Meses de despesas a ter guardados</label><input type="number" inputmode="numeric" id="cfgFundoM" min="1" max="24" value="${F.meses||6}"></div>
       <label class="lbl2">Despesas essenciais (sem nenhuma escolhida, contam todas as fixas)</label>${catChipsSel("fc",F.cats||[])}</div>`}
   return h}
 /* créditos de longo prazo (DB.config.creditos) */
-function credInfo(c){const N=Math.max(1,mesesEntre(c.inicio,c.fim)+1),pagas=Math.max(0,Math.min(N,mesesEntre(c.inicio,curPeriod())+1));return {N,pagas,divida:Math.round((N-pagas)*(+c.prestacao||0)*100)/100,acabou:pagas>=N}}
+function credInfo(c){const N=Math.max(1,mesesEntre(c.inicio,c.fim)+1),pagas=Math.max(0,Math.min(N,mesesEntre(c.inicio,curPeriod())+1)),acabou=pagas>=N,banco=!acabou&&c.divida!=null&&c.divida!=="";
+  return {N,pagas,banco,divida:acabou?0:banco?+c.divida:Math.round((N-pagas)*(+c.prestacao||0)*100)/100,acabou}}
 function credPanel(){if(!modOn("creditos"))return"";const cs=(DB.config.creditos||[]).slice().sort((a,b)=>a.fim.localeCompare(b.fim));const inf=cs.map(c=>({c,r:credInfo(c)}));const at=inf.filter(x=>!x.r.acabou);
   return `<div class="panel cred-p" style="margin-bottom:16px"><h2>Créditos <span class="tot">${eur(at.reduce((s,x)=>s+x.r.divida,0))} por pagar</span></h2>
-  ${cs.length?`<div class="cred-l">${inf.map(({c,r})=>`<button type="button" class="cred ${r.acabou?"fim":""}" data-cred="${c.id}"><span class="cred-n"><b>${esc(c.nome)}</b><small>${eur(c.prestacao)}/mês · ${r.acabou?"já pago":"última em "+fmtMesAno(c.fim)}</small></span><span class="cred-v"><b>${r.acabou?"Pago":eur(r.divida)}</b><small>${r.pagas} de ${r.N} prestações</small></span><span class="gbar"><i style="width:${(r.pagas/r.N*100).toFixed(1)}%"></i></span></button>`).join("")}</div>
-  <div class="muted cred-m">${eur(at.reduce((s,x)=>s+(+x.c.prestacao||0),0))} por mês. "Por pagar" é a soma das prestações que faltam. A prestação continua a ser registada como despesa fixa em cada mês.</div>`
+  ${cs.length?`<div class="cred-l">${inf.map(({c,r})=>`<button type="button" class="cred ${r.acabou?"fim":""}" data-cred="${c.id}"><span class="cred-n"><b>${esc(c.nome)}</b><small>${eur(c.prestacao)}/mês · ${r.acabou?"já pago":"última em "+fmtMesAno(c.fim)}</small></span><span class="cred-v"><b>${r.acabou?"Pago":eur(r.divida)}</b><small>${r.banco?`dívida no banco${c.dividaData?" · "+fmtD(c.dividaData):""}`:`${r.pagas} de ${r.N} prestações`}</small></span><span class="gbar"><i style="width:${(r.pagas/r.N*100).toFixed(1)}%"></i></span></button>`).join("")}</div>
+  <div class="muted cred-m">${eur(at.reduce((s,x)=>s+(+x.c.prestacao||0),0))} por mês. "Por pagar" é a dívida que o banco indica, quando a escreves no crédito; sem ela, é a soma das prestações que faltam. A prestação continua a ser registada como despesa fixa em cada mês.</div>`
   :`<div class="empty">Sem créditos. Junta aqui os empréstimos de longo prazo para veres quanto falta pagar e quando acabam.</div>`}
   <div class="foot"><button class="btn small primary" data-act="credadd">+ Novo crédito</button></div></div>`}
 function openCred(id){const c=(DB.config.creditos||[]).find(x=>x.id===id)||{nome:"",prestacao:"",inicio:curPeriod(),fim:""};editing={cred:id||null};
@@ -315,13 +319,18 @@ function openCred(id){const c=(DB.config.creditos||[]).find(x=>x.id===id)||{nome
   <form class="body" id="credForm" autocomplete="off">
     <div class="field"><label>Nome</label><input type="text" id="crNome" maxlength="40" value="${esc(c.nome)}" placeholder="Ex.: Carro (Montepio)"></div>
     <div class="field"><label>Prestação mensal (€)</label><input type="number" inputmode="decimal" step="0.01" id="crPre" value="${c.prestacao}" placeholder="0,00"></div>
+    <div class="two"><div class="field"><label>Em dívida, segundo o banco (€)</label><input type="number" inputmode="decimal" step="0.01" id="crDiv" value="${c.divida??""}" placeholder="Opcional"></div><div class="field"><label>Data desse valor</label><input type="date" id="crDivD" value="${c.dividaData||""}"></div></div>
+    <div class="muted" style="font-size:12px;margin-top:-4px">Copia o capital em dívida do extrato ou da app do banco e atualiza-o de vez em quando. Vazio: a app conta as prestações que faltam.</div>
     <div class="two"><div class="field"><label>Primeira prestação (mês)</label><input type="month" id="crIni" value="${c.inicio}" placeholder="AAAA-MM"></div><div class="field"><label>Última prestação (mês)</label><input type="month" id="crFim" value="${c.fim}" placeholder="AAAA-MM"></div></div></form>
   <div class="actions">${id?`<button class="btn danger" data-act="creddel" style="margin-right:auto">Apagar</button>`:""}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="credsave">Guardar</button></div>`;
   $("#modalBg").classList.add("open");$("#credForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=credsave]").click()})}
 /* despesas partilhadas (DB.config.partilha) */
-function partLine(k){if(!modOn("partilha"))return"";const P=DB.config.partilha||{};const cats=P.cats||[],ps=(P.pessoas||[]).filter(p=>p.nome&&+p.pct>0);if(!cats.length||!ps.length)return"";
-  const tot=movsOf(k).filter(m=>cats.includes(m.cat)).reduce((s,m)=>s+gasto(m),0);if(!tot)return"";const tua=100-ps.reduce((s,p)=>s+(+p.pct),0);
-  return `<button class="pline part" data-act="partver">${ico("users")}<span>Partilhadas: <b>${eur(tot)}</b></span><span class="part-ps">${ps.map(p=>`<span>${esc(p.nome)} <b>${eur(tot*p.pct/100)}</b></span>`).join("")}<span>tu <b>${eur(tot*tua/100)}</b></span></span></button>`}
+function partLine(k){if(!modOn("partilha"))return"";const P=DB.config.partilha||{};const cats=P.cats||[],ps=(P.pessoas||[]).filter(p=>p.nome&&(+p.pct>0||Object.values(P.pctCat||{}).some(o=>+o[p.nome]>0)));if(!cats.length||!ps.length)return"";
+  const ms=movsOf(k).filter(m=>cats.includes(m.cat));const tot=ms.reduce((s,m)=>s+gasto(m),0);if(!tot)return"";
+  const parte=ps.map(p=>ms.reduce((s,m)=>s+gasto(m)*partPct(m.cat,p)/100,0));const tua=tot-parte.reduce((s,v)=>s+v,0);
+  return `<button class="pline part" data-act="partver">${ico("users")}<span>Partilhadas: <b>${eur(tot)}</b></span><span class="part-ps">${ps.map((p,i)=>`<span>${esc(p.nome)} <b>${eur(parte[i])}</b></span>`).join("")}<span>tu <b>${eur(tua)}</b></span></span></button>`}
+/* percentagem de uma pessoa numa categoria: a da categoria (pctCat) se existir, senão a geral */
+function partPct(cat,p){const o=((DB.config.partilha||{}).pctCat||{})[cat];const v=o&&o[p.nome];return v===undefined||v===null||v===""?(+p.pct||0):+v}
 /* fundo de emergência (DB.config.fundo) */
 function fundoInfo(){const F=DB.config.fundo||{};const meses=+F.meses||6,cats=F.cats||[],cur=curPeriod();const ess=m=>cats.length?cats.includes(m.cat):m.tipo==="Fixa";
   let tot=0,n=0;for(let i=1;i<=12;i++){const k=perAdd(cur,-i),ms=movsOf(k);if(!ms.length)continue;tot+=ms.filter(ess).reduce((s,m)=>s+gasto(m),0);n++}
@@ -1041,7 +1050,9 @@ function bindView(){
     h.addEventListener("click",()=>{if(h._pt==="mouse"||UI.chSel===i){UI.per=perKey(UI.ano,i+1);setView("mensal")}else chTip(i)})});
   document.querySelectorAll("[data-mod]").forEach(x=>x.addEventListener("change",()=>{DB.config.modulos={...(DB.config.modulos||{}),[x.dataset.mod]:x.checked};changed();toast((x.checked?"Ligado: ":"Desligado: ")+MODS.find(m=>m[0]===x.dataset.mod)[1])}));
   on("#cfgFontes","change",e=>{DB.config.fontes=[...new Set(e.target.value.split(/[,;]/).map(x=>x.trim().slice(0,24)).filter(Boolean))];changed()});
-  document.querySelectorAll("[data-pn],[data-pp]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha,i=+(x.dataset.pn??x.dataset.pp);if(x.dataset.pn!==undefined)P.pessoas[i].nome=x.value.trim().slice(0,24);else P.pessoas[i].pct=Math.max(0,Math.min(100,+x.value||0));changed()}));
+  document.querySelectorAll("[data-pn],[data-pp]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha,i=+(x.dataset.pn??x.dataset.pp);if(x.dataset.pn!==undefined){const old=P.pessoas[i].nome,nv=x.value.trim().slice(0,24);P.pessoas[i].nome=nv;if(old&&old!==nv)for(const o of Object.values(P.pctCat||{}))if(old in o){o[nv]=o[old];delete o[old]}}else P.pessoas[i].pct=Math.max(0,Math.min(100,+x.value||0));changed()}));
+  document.querySelectorAll("[data-pcc]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha;P.pctCat=P.pctCat||{};const c=x.dataset.pcc,n=x.dataset.pcp,o=P.pctCat[c]=P.pctCat[c]||{};
+    if(x.value==="")delete o[n];else o[n]=Math.max(0,Math.min(100,+x.value||0));if(!Object.keys(o).length)delete P.pctCat[c];changed()}));
   on("#cfgFundoM","change",e=>{const F=DB.config.fundo=DB.config.fundo||{meses:6,cats:[]};F.meses=Math.max(1,Math.min(24,Math.round(+e.target.value)||6));changed()});
   on("#cfgAjuda","change",e=>{DB.config.ajuda=e.target.checked;changed();toast(e.target.checked?"Ajuda ligada":"Ajuda desligada")});
   on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
@@ -1103,7 +1114,7 @@ document.addEventListener("click",async e=>{
     case"credsave":{const nome=$("#crNome").value.trim(),pre=Math.round(+$("#crPre").value*100)/100,ini=$("#crIni").value,fim=$("#crFim").value,ok=v=>/^\d{4}-\d{2}$/.test(v);
       if(!nome||!(pre>0)||!ok(ini)||!ok(fim)){toast("Preenche o nome, a prestação e os dois meses");break}
       if(fim<ini){toast("A última prestação tem de ser depois da primeira");break}
-      const L=DB.config.creditos=DB.config.creditos||[];let c=L.find(x=>x.id===editing.cred);if(!c){c={id:uid()};L.push(c)}Object.assign(c,{nome,prestacao:pre,inicio:ini,fim});closeModal();changed();toast("Crédito guardado");break}
+      const L=DB.config.creditos=DB.config.creditos||[];let c=L.find(x=>x.id===editing.cred);if(!c){c={id:uid()};L.push(c)}const dv=$("#crDiv").value;Object.assign(c,{nome,prestacao:pre,inicio:ini,fim,divida:dv===""?null:Math.round(+dv*100)/100,dividaData:dv===""?null:($("#crDivD").value||iso(new Date()))});closeModal();changed();toast("Crédito guardado");break}
     case"creddel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Confirmar: apagar";break}DB.config.creditos=(DB.config.creditos||[]).filter(x=>x.id!==editing.cred);closeModal();changed();toast("Crédito apagado");break}
     case"partadd":{const P=DB.config.partilha=DB.config.partilha||{pessoas:[],cats:[]};P.pessoas=P.pessoas||[];P.pessoas.push({nome:"",pct:0});changed();break}
     case"partdel":{const P=DB.config.partilha;P.pessoas.splice(+t.dataset.i,1);changed();break}
