@@ -781,3 +781,16 @@ tr.cur .money span{color:var(--accent)}
 .fer-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .fer-add input{max-width:170px}
 @media (max-width:700px){.fer-cal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* --- Categorias e orçamento (Definições) --- */
+.cat-list{display:grid;gap:2px}
+.cat-r{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) minmax(80px,2fr) auto;gap:10px;align-items:center;padding:7px 6px;border-radius:var(--r-sm)}
+.cat-r:hover{background:var(--soft)}
+.cat-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cat-bar{height:7px;background:var(--soft2);border-radius:99px;overflow:hidden}.cat-bar i{display:block;height:100%;border-radius:99px}
+.cat-v{font-variant-numeric:tabular-nums;font-size:13px;min-width:118px;text-align:right;white-space:nowrap;color:var(--muted)}.cat-v.over{color:var(--red);font-weight:700}
+.cat-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cat-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 5px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:var(--panel)}
+.cat-chip:hover{border-color:var(--accent)}.cat-chip b{font-size:12px;color:var(--green)}
+.cat-chip.nova{border-style:dashed;padding-left:10px;color:var(--muted)}
+.btn.ghostlink{align-self:flex-start;justify-self:start;width:auto}
+@media (max-width:700px){.cat-v{min-width:0}.cat-r{grid-template-columns:26px minmax(0,1fr) auto}.cat-bar{grid-column:2/4;grid-row:2}}

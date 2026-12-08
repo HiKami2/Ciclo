@@ -738,10 +738,7 @@ function vDefinicoes(){
     <div class="muted" style="font-size:12px">Se calhar ao fim de semana ou feriado, conta o dia útil seguinte. O mês vai desse dia até à véspera do ordenado seguinte.</div>
     <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>
     ${ferPanel()}</div></div>
-  <div class="panel inline-table"><h2>🏷️ Categorias e orçamento mensal</h2><table>
-    <tr><th>Categoria</th><th>Orçamento/mês</th><th class="act"></th></tr>
-    ${DB.config.categorias.map((c,i)=>`<tr><td>${esc(c.nome)}</td><td><input type="number" step="0.01" data-orc="${i}" value="${c.orcamento??""}" placeholder="–"></td><td class="act"><button class="delbtn" title="Remover" aria-label="Remover" data-delcat="${i}">${TRASH}</button></td></tr>`).join("")}
-  </table><div class="foot"><input type="text" id="newCat" placeholder="Nova categoria"><button class="btn small" data-act="addcat">+ Adicionar</button></div></div>
+  ${catPanel()}
   <div class="panel"><h2>🐷 Destinos de poupança</h2><div class="body"><div class="muted" style="font-size:12.5px">Para definir valor e prazo de cada um, usa <b>Plano → Objetivos de poupança</b>.</div>
     <div>${DB.config.destinos.map((d,i)=>`<span class="chip paus" style="margin:0 6px 6px 0;display:inline-block">${esc(d)} <a href="#" data-deldest="${i}" style="color:inherit">✕</a></span>`).join("")}</div>
     <div class="toolbar" style="margin:0"><input type="text" id="newDest" placeholder="Novo destino"><button class="btn small" data-act="adddest">+ Adicionar</button></div></div></div>
@@ -861,12 +858,12 @@ function bindView(){
   document.querySelectorAll("[data-plan]").forEach(inp=>inp.addEventListener("change",e=>{
     const k=e.target.dataset.plan,f=e.target.dataset.f;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
     p[f]=f==="notas"?e.target.value:(e.target.value===""?0:+e.target.value);changed()}));
-  document.querySelectorAll("[data-orc]").forEach(inp=>inp.addEventListener("change",e=>{DB.config.categorias[+e.target.dataset.orc].orcamento=e.target.value===""?null:+e.target.value;changed()}));
 }
 document.addEventListener("click",async e=>{
   const rf=e.target.closest("[data-rmf]");if(rf){const k=rf.dataset.rmf,v=rf.dataset.rmv,f=UI.filtro;
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
+  const ce2=e.target.closest("[data-catedit]");if(ce2){openCat(+ce2.dataset.catedit);return}
   const fd=e.target.closest("[data-fer]");if(fd){UI.ferSel=UI.ferSel===fd.dataset.fer?null:fd.dataset.fer;render();return}
   const es=e.target.closest("[data-estilo-set]");if(es){setEstilo(es.dataset.estiloSet);return}
   const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
@@ -936,6 +933,17 @@ document.addEventListener("click",async e=>{
     case"importjson":$("#importInput").click();break;
     case"savecfg":{const d=parseInt($("#cfgDia").value,10);if(!(d>=1&&d<=31)){toast("Dia inválido");break}
       DB.config.diaOrdenado=d;changed();toast("Dia do ordenado guardado");break}
+    case"catall":UI.catAll=!UI.catAll;render();break;
+    case"catnova":openCat(null);break;
+    case"catsave":{const i=editing.i,nome=$("#catNome").value.trim(),ov=$("#catOrc").value,orc=ov===""||+ov<=0?null:Math.round(+ov*100)/100;
+      if(!nome){toast("Indica o nome");break}
+      if(DB.config.categorias.some((c,j)=>j!==i&&N0(c.nome)===N0(nome))){toast("Já existe uma categoria com esse nome");break}
+      if(i==null)DB.config.categorias.push({nome,orcamento:orc});
+      else{const old=DB.config.categorias[i].nome;DB.config.categorias[i]={...DB.config.categorias[i],nome,orcamento:orc};
+        if(old!==nome){DB.movimentos.forEach(m=>{if(m.cat===old)m.cat=nome});DB.contaMovs.forEach(m=>{if(m.cat===old)m.cat=nome})}}
+      closeModal();changed();toast("Categoria guardada");break}
+    case"catdel":{const c=DB.config.categorias[editing.i];if(DB.movimentos.some(m=>m.cat===c.nome)||DB.contaMovs.some(m=>m.cat===c.nome)){toast("Há movimentos com esta categoria: muda-os primeiro");break}
+      if(t.dataset.confirm){DB.config.categorias.splice(editing.i,1);closeModal();changed();toast("Categoria apagada")}else{t.dataset.confirm="1";t.textContent="Confirmar apagar"}break}
     case"ferprev":case"fernext":UI.ferAno=(UI.ferAno||new Date().getFullYear())+(t.dataset.act==="ferprev"?-1:1);UI.ferSel=null;render();break;
     case"ferdel":if(UI.ferSel){DB.config.feriados=DB.config.feriados.filter(f=>f!==UI.ferSel);UI.ferSel=null;refreshFer();changed();toast("Feriado removido")}break;
     case"feradd":{const v=$("#ferNovo").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast("Escolhe a data");break}
@@ -1012,6 +1020,27 @@ const ESTILOS=[["moderno","Moderno","O atual","#f4f3f0","#ffffff","#e8642c"],["r
   ["pastel","Suave","Pastel e redondo","#fbf5fb","#ffffff","#b07cf0"],["elegante","Elegante","Marfim e dourado","#f6f1e6","#14120e","#a8842f"],
   ["vidro","Vidro","Degradê translúcido","#7f6bff","#41b8ff","#ff86c8"],["retro","Retro","Janelas dos anos 90","#008080","#c0c0c0","#000080"],
   ["jornal","Jornal","Papel de jornal","#f1ede3","#141414","#9e1b1b"],["brutal","Brutalista","Bordas grossas","#f3eee1","#000000","#ffd400"]];
+/* --- Categorias e orçamento (Definições): só as com orçamento, com o gasto do mês atual; as outras em etiquetas --- */
+function catGastoMes(n){return movsOf(curPeriod()).filter(m=>m.cat===n).reduce((t,m)=>t+gasto(m),0)}
+function catPanel(){const cs=DB.config.categorias,com=cs.map((c,i)=>({c,i})).filter(x=>+x.c.orcamento>0),sem=cs.length-com.length;const k=curPeriod();const [y,m]=perParts(k);
+  const aberto=UI.catAll||!com.length;
+  const rows=com.map(({c,i})=>{const g=catGastoMes(c.nome),o=+c.orcamento,p=g/o;const cl=p>1?"red":p>=.8?"amber":"green";
+    return `<button type="button" class="cat-r" data-catedit="${i}" title="Editar ${esc(c.nome)}">${avatarMini(c.nome)}<span class="cat-n">${esc(c.nome)}</span>
+      <span class="cat-bar"><i style="width:${Math.min(100,p*100).toFixed(0)}%;background:var(--${cl})"></i></span><span class="cat-v ${p>1?"over":""}">${eur(g).replace(/,00(?=\s*€)/,"")} / ${eur(o).replace(/,00(?=\s*€)/,"")}</span></button>`}).join("");
+  return `<div class="panel"><h2>🏷️ Categorias e orçamento mensal <span class="count">${MES3[m-1]} ${y}</span></h2><div class="body">
+    ${rows?`<div class="cat-list">${rows}</div>`:`<div class="muted" style="font-size:12.5px">Ainda nenhuma categoria tem orçamento. Toca numa para definir quanto queres gastar por mês.</div>`}
+    ${com.length?`<button type="button" class="btn small ghostlink" data-act="catall">${aberto?"Esconder":"Ver todas"} · ${sem} sem orçamento</button>`:""}
+    ${aberto?`<div class="cat-chips">${cs.map((c,i)=>`<button type="button" class="cat-chip" data-catedit="${i}">${avatarMini(c.nome)}${esc(c.nome)}${+c.orcamento>0?` <b>${eur(+c.orcamento).replace(/,00(?=\s*€)/,"")}</b>`:""}</button>`).join("")}<button type="button" class="cat-chip nova" data-act="catnova">+ Nova</button></div>`:""}
+  </div></div>`}
+function openCat(i){const isNew=i==null;const c=isNew?{nome:"",orcamento:null}:DB.config.categorias[i];editing={cat:true,i};
+  const usos=isNew?0:DB.movimentos.filter(m=>m.cat===c.nome).length;
+  $("#modal").innerHTML=`<header>${isNew?"Nova categoria":"Editar categoria"}<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="catForm" autocomplete="off">
+    <div class="field"><label>Nome</label><input type="text" id="catNome" value="${esc(c.nome)}" placeholder="Ex.: Animais"></div>
+    <div class="field"><label>Orçamento por mês (opcional)</label><input type="number" inputmode="decimal" step="0.01" min="0" id="catOrc" value="${c.orcamento??""}" placeholder="Sem orçamento"></div>
+    ${isNew?"":`<div class="muted" style="font-size:12px">${usos} ${usos===1?"movimento usa":"movimentos usam"} esta categoria${usos?"; se mudares o nome, eles acompanham":""}.</div>`}</form>
+  <div class="actions">${isNew?"":`<button class="btn danger" data-act="catdel" style="margin-right:auto">Apagar</button>`}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="catsave">Guardar</button></div>`;
+  $("#modalBg").classList.add("open");$("#catForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=catsave]").click()});setTimeout(()=>$("#catNome").focus(),30)}
 /* --- Feriados: mini calendário do ano nas Definições --- */
 const FER_FIX={"01-01":"Ano Novo","04-25":"Dia da Liberdade","05-01":"Dia do Trabalhador","06-10":"Dia de Portugal","08-15":"Assunção de Nossa Senhora","10-05":"Implantação da República","11-01":"Dia de Todos os Santos","12-01":"Restauração da Independência","12-08":"Imaculada Conceição","12-25":"Natal"};
 const DOW=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
