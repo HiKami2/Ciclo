@@ -948,3 +948,12 @@ tr.cur .money span{color:var(--accent)}
 .grid2>.panel{display:flex;flex-direction:column}
 .grid2>.panel>.list{flex:1}
 .grid2>.panel>.foot{margin-top:auto}
+/* --- Mensal: resumo das fixas por baixo da lista --- */
+.fix-res{margin-top:auto;padding:12px 18px 4px;display:grid;gap:8px;border-top:1px solid var(--line)}
+.fix-res-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;flex-wrap:wrap}
+.fix-res .gbar{height:7px}
+.fix-nx{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 10px;border-radius:var(--r-sm);background:var(--soft)}
+.fix-nx:hover{background:var(--soft2)}.fix-nx span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fix-nx>b{font-variant-numeric:tabular-nums}
+.grid2>.panel>.fix-res+.foot{margin-top:0;border-top:0}
+.foot.center{justify-content:center}
+.fix-nx span{text-align:left}

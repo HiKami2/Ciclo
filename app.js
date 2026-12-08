@@ -316,7 +316,12 @@ function vMensal(){
   <div class="grid2">
     <div class="panel"><h2>Despesas fixas <span class="count">${fix.length} itens</span><span class="tot">${eur(tot(fix))}</span></h2>
       <div class="list">${list(fix)}</div>
-      <div class="foot"><button class="btn small" data-act="addfixa">+ Fixa</button><button class="btn small" data-act="copyfix">↻ Copiar fixas do mês anterior</button></div></div>
+      ${(()=>{if(!fix.length)return"";const pg=fix.filter(x=>status(x).k==="pago"),tg=fix.reduce((t,x)=>t+gasto(x),0),vp=pg.reduce((t,x)=>t+gasto(x),0);
+        const pend=fix.filter(x=>status(x).k==="pend").sort((a,b)=>(a.data||"9").localeCompare(b.data||"9"));const nx=pend[0];
+        return `<div class="fix-res"><div class="fix-res-l"><span>Pagas <b>${pg.length} de ${fix.length}</b></span><span class="muted">${eur(vp)} de ${eur(tg)}</span></div>
+          <div class="gbar"><i style="width:${tg?(vp/tg*100).toFixed(0):0}%;background:var(--green)"></i></div>
+          ${nx?`<button type="button" class="fix-nx" data-edit="${nx.id}">${stIcon(status(nx))}<span>Próxima: <b>${esc(nx.desc)}</b> · ${fmtDs(nx.data)}</span><b>${eur(gasto(nx))}</b></button>${pend.length>1?`<div class="muted" style="font-size:12px">+ ${pend.length-1} por pagar · ${eur(pend.slice(1).reduce((t,x)=>t+gasto(x),0))}</div>`:""}`:`<div class="muted" style="font-size:12.5px">Todas as fixas deste mês estão pagas.</div>`}</div>`})()}
+      <div class="foot center"><button class="btn small" data-act="addfixa">+ Fixa</button><button class="btn small" data-act="copyfix">↻ Copiar fixas do mês anterior</button></div></div>
     <div class="panel"><h2>Despesas variáveis <span class="count">${vari.length} itens</span><button type="button" class="btn small grp-t ${UI.agrupar?"on":""}" data-act="agrupar" title="Agrupar por categoria">${UI.agrupar?"Agrupado":"Agrupar"}</button><span class="tot">${eur(tot(vari)-S.trans)}</span></h2>
       <div class="list">${transRow}${UI.agrupar&&vari.length?grupos(vari):vari.length||!S.trans?list([...vari].reverse().slice(0,15)):""}</div>
       ${vari.length?`<button type="button" class="ver-mais" data-act="vervar" data-per="${k}">${!UI.agrupar&&vari.length>15?`Ver as ${vari.length} variáveis em Movimentos`:"Ver em Movimentos"} ›</button>`:""}</div>
