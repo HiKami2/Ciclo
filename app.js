@@ -182,7 +182,8 @@ function exportCSV(){
 /* ================= Regras ================= */
 let ferSet=new Set();
 function refreshFer(){ferSet=new Set(DB.config.feriados)}
-function payday(y,m){ // m 1..12 → dia do ordenado ou, se não for útil, o dia útil seguinte
+function payday(y,m){ // m 1..12 → dia do ordenado ou, se não for útil, o dia útil seguinte (mês de calendário: sempre o dia 1)
+  if(DB.config.mesCalendario)return new Date(y,m-1,1);
   const last=new Date(y,m,0).getDate();let d=new Date(y,m-1,Math.min(DB.config.diaOrdenado,last));
   while(d.getDay()===0||d.getDay()===6||ferSet.has(iso(d)))d.setDate(d.getDate()+1);return d}
 function periodOfDate(d){const y=d.getFullYear(),m=d.getMonth()+1;return d>=payday(y,m)?perKey(y,m):addMonths(perKey(y,m),-1)}
@@ -239,7 +240,7 @@ function renderNav(){document.documentElement.classList.toggle("sem-ajuda",!ajud
   const nc=$("#nb-contas");if(nc){nc.textContent=acab?(acab+" a terminar"):"";nc.dataset.n=acab||"";nc.title=acab?acab+" conta(s) a terminar em 14 dias":""}
   {const hr=new Date().getHours(),sd=hr<6?"Boa noite":hr<12?"Bom dia":hr<20?"Boa tarde":"Boa noite",nome=(DB.config.nome||"").trim();
    const prox=new Date(e);prox.setDate(prox.getDate()+1);const fal=Math.max(0,Math.round((prox-today0())/864e5));
-   const sub=fal===0?"Hoje é dia de ordenado":fal===1?"Ordenado amanhã":`Ordenado em ${fal} dias`;
+   const sub=DB.config.mesCalendario?(fal<=1?"Último dia do mês":`Fim do mês em ${fal} dias`):fal===0?"Hoje é dia de ordenado":fal===1?"Ordenado amanhã":`Ordenado em ${fal} dias`;
    const nh=$("#navHello");if(nh)nh.innerHTML=`<b>${esc(sd)}${nome?", "+esc(nome):""}</b><small>${sub}</small>`;
    const bh=$("#barHello");if(bh)bh.innerHTML=`<b>${nome?"Olá, "+esc(nome):esc(sd)}</b><small>${sub}</small>`}
   const mm=$("#navMini");if(mm){const avail=S.rend+S.rec+Math.max(0,S.trans),used=avail>0?Math.min(1,(S.fixas+S.variaveis+S.poup+Math.max(0,-S.trans))/avail):0;
@@ -271,7 +272,7 @@ const DICAS={
 function dica(){if(!ajudaOn())return"";const v=UI.view,t=DICAS[v];if(!t||(DB.config.dicas||[]).includes(v))return"";
   return `<div class="dica">${ico("help")}<div class="dica-t">${t}</div><div class="dica-b"><button class="btn small" data-act="tutopen" data-p="${TUT_VIEW[v]||0}">Ver guia</button><button class="btn small primary" data-act="dicaok" data-v="${v}">Percebi</button></div></div>`}
 function openTutorial(i){UI.tut=Math.max(0,Math.min(TUT.length-1,i||0));editing={tut:1};drawTut();$("#modalBg").classList.add("open")}
-function drawTut(){const i=UI.tut,[ic,t,x]=TUT[i],last=i===TUT.length-1;
+function drawTut(){const i=UI.tut,last=i===TUT.length-1;let [ic,t,x]=TUT[i];if(i===1&&DB.config.mesCalendario){t="Cada mês vai do dia 1 ao último dia";x="Os teus meses são os do calendário: “Janeiro” vai de 1 a 31 de janeiro, como no Excel.<br><br>Se um dia preferires contar de ordenado a ordenado, muda em <b>Definições → Mês e ordenado</b>."}
   $("#modal").innerHTML=`<header>Como funciona<button class="iconbtn x" data-act="tutfim">✕</button></header>
   <div class="body tut"><div class="tut-ic">${ico(ic)}</div><div class="tut-n">${i+1} de ${TUT.length}</div><h3>${t}</h3><p>${x}</p>
   <div class="tut-dots">${TUT.map((_,k)=>`<button type="button" class="${k===i?"on":""}" data-act="tutgo" data-p="${k}" aria-label="Passo ${k+1}"></button>`).join("")}</div></div>
@@ -285,7 +286,10 @@ const MODS=[["transf","Transferências por pessoa","Quem te deve e a quem deves,
  ["creditos","Créditos","Empréstimos de longo prazo (casa, carro…): prestação, quanto falta pagar e quando acabam. Aparece no Plano.",false],
  ["fontes","Rendimento por origem","Separar o rendimento de cada mês por pessoa ou origem (ex.: Nuno, Paqui, Projetos). Aparece no Plano.",false],
  ["partilha","Despesas partilhadas","Dividir algumas categorias com outras pessoas, em percentagem. Aparece no Mensal.",false],
- ["fundo","Fundo de emergência","Quantos meses de despesas essenciais tens guardados. Aparece nas Contas.",false]];
+ ["fundo","Fundo de emergência","Quantos meses de despesas essenciais tens guardados. Aparece nas Contas.",false],
+ ["folha","Folha diária","No Mensal, uma grelha como no Excel: um dia por linha, uma categoria por coluna. Toca numa casa para registar.",false],
+ ["quadro","Quadro do ano","No Anual, receita, despesas fixas e variáveis com percentagens, média diária, balanço e médias por trimestre.",false],
+ ["bancos","Saldos dos bancos","Nas Contas, o saldo de cada banco (à ordem e a prazo), que atualizas de vez em quando.",false]];
 function modOn(k){const v=(DB.config.modulos||{})[k];if(v!==undefined)return !!v;const m=MODS.find(x=>x[0]===k);return m?m[3]:true}
 const mesesEntre=(a,b)=>{const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return (y2-y1)*12+(m2-m1)};
 const fmtMesAno=k=>{const [y,m]=k.split("-").map(Number);return MES3[m-1]+" "+y};
@@ -335,13 +339,65 @@ function partPct(cat,p){const o=((DB.config.partilha||{}).pctCat||{})[cat];const
 function fundoInfo(){const F=DB.config.fundo||{};const meses=+F.meses||6,cats=F.cats||[],cur=curPeriod();const ess=m=>cats.length?cats.includes(m.cat):m.tipo==="Fixa";
   let tot=0,n=0;for(let i=1;i<=12;i++){const k=perAdd(cur,-i),ms=movsOf(k);if(!ms.length)continue;tot+=ms.filter(ess).reduce((s,m)=>s+gasto(m),0);n++}
   if(!n){tot=movsOf(cur).filter(ess).reduce((s,m)=>s+gasto(m),0);n=1}
-  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0);
+  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0)+(modOn("bancos")?(DB.config.bancos||[]).filter(b=>b.tipo==="prazo").reduce((s,b)=>s+(+b.saldo||0),0):0);
   return {meses,cats,n,base,obj:Math.round(base*meses*100)/100,tem}}
 function fundoPanel(){if(!modOn("fundo"))return"";const f=fundoInfo(),cob=f.base?f.tem/f.base:0;
   return `<div class="panel fundo-p"><h2>${ico("heart")} Fundo de emergência <span class="tot">${f.base?cob.toFixed(1).replace(".",",")+" de "+f.meses+" meses":""}</span></h2><div class="fundo-b">
     <div class="fundo-v"><b>${eur(f.tem)}</b><span class="muted">de ${eur(f.obj)}</span></div>
     <span class="gbar big"><i style="width:${f.obj?Math.min(100,f.tem/f.obj*100).toFixed(1):0}%"></i></span>
-    <div class="muted" style="font-size:12px">${f.obj&&f.tem>=f.obj?"Objetivo atingido.":"Faltam "+eur(Math.max(0,f.obj-f.tem))+"."} Despesas essenciais de ${eur(f.base)} por mês (${f.cats.length?esc(f.cats.join(", ")):"todas as fixas"}, média dos últimos ${f.n} ${f.n===1?"mês":"meses"}). Conta o saldo das contas só para guardar.</div></div></div>`}
+    <div class="muted" style="font-size:12px">${f.obj&&f.tem>=f.obj?"Objetivo atingido.":"Faltam "+eur(Math.max(0,f.obj-f.tem))+"."} Despesas essenciais de ${eur(f.base)} por mês (${f.cats.length?esc(f.cats.join(", ")):"todas as fixas"}, média dos últimos ${f.n} ${f.n===1?"mês":"meses"}). Conta o saldo das contas só para guardar${modOn("bancos")?" e dos bancos a prazo":""}.</div></div></div>`}
+/* ---------- Folha diária (como no Excel): dias × categorias ---------- */
+const DIAS_S=["dom","seg","ter","qua","qui","sex","sáb"];
+function folhaCats(k){const usadas=new Set();for(let i=0;i<=3;i++)movsOf(perAdd(k,-i)).forEach(m=>{if(m.tipo!=="Fixa"&&gasto(m)>0&&m.cat)usadas.add(m.cat)});
+  const fix=new Set(DB.movimentos.filter(m=>m.tipo==="Fixa").map(m=>m.cat));
+  const base=DB.config.categorias.map(c=>c.nome).filter(n=>!["Entradas","Transferências","Ajustes"].includes(n));
+  const L=usadas.size?base.filter(n=>usadas.has(n)||!fix.has(n)):base.filter(n=>!fix.has(n));return L.length?L:base}
+function folhaHTML(k){const [s,e]=periodRange(k);const cats=folhaCats(k);const vs=movsOf(k).filter(m=>m.tipo!=="Fixa"&&gasto(m)>0);
+  const cell={},porCat={},porDia={};vs.forEach(m=>{const kk=m.data+"|"+m.cat;cell[kk]=(cell[kk]||0)+gasto(m);porCat[m.cat]=(porCat[m.cat]||0)+gasto(m);porDia[m.data]=(porDia[m.data]||0)+gasto(m)});
+  const outras=Object.keys(porCat).filter(c=>!cats.includes(c));const cols=[...cats,...outras];const hoje=iso(today0());
+  const dias=[];for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1))dias.push(new Date(d));
+  const tot=vs.reduce((t,m)=>t+gasto(m),0),nd=dias.length,passados=dias.filter(d=>iso(d)<=hoje).length||nd;
+  const f=v=>v?eur(v).replace(/\s*€/,""):"";
+  return `<div class="panel folha-p"><h2>Folha diária <span class="count">despesas variáveis</span><span class="tot">${eur(tot)}</span></h2>
+  <div class="folha-w"><table class="folha"><thead><tr><th class="fd">Dia</th>${cols.map(c=>`<th title="${esc(c)}"><span>${catIcon(c)}</span><small>${esc(c)}</small></th>`).join("")}<th class="ft">Total</th></tr></thead><tbody>
+  ${dias.map(d=>{const di=iso(d),fds=d.getDay()===0||d.getDay()===6||ferSet.has(di);return `<tr class="${di===hoje?"hoje":""} ${fds?"fds":""}"><td class="fd"><b>${d.getDate()}</b> <small>${DIAS_S[d.getDay()]}</small></td>${cols.map(c=>`<td data-fcell="${di}" data-fcat="${esc(c)}" class="${cell[di+"|"+c]?"v":""}">${f(cell[di+"|"+c])}</td>`).join("")}<td class="ft">${f(porDia[di])}</td></tr>`}).join("")}
+  </tbody><tfoot><tr><td class="fd">Total</td>${cols.map(c=>`<td>${f(porCat[c])}</td>`).join("")}<td class="ft">${f(tot)}</td></tr>
+  <tr class="fm"><td class="fd">Média/dia</td>${cols.map(c=>`<td>${porCat[c]?f(porCat[c]/passados):""}</td>`).join("")}<td class="ft">${f(tot/passados)}</td></tr></tfoot></table></div>
+  <div class="muted folha-n">Toca numa casa para registar ou ver as despesas desse dia nessa categoria. Média por dia até hoje (${passados} de ${nd} dias). As fixas ficam na vista Lista.</div></div>`}
+function openFolhaCell(di,cat){const its=DB.movimentos.filter(m=>m.data===di&&m.cat===cat&&m.tipo!=="Fixa");const d=parseISO(di);editing={folha:{di,cat}};
+  $("#modal").innerHTML=`<header>${catIcon(cat)} ${esc(cat)} · ${d.getDate()} ${MES3[d.getMonth()]}<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="fcForm" autocomplete="off">
+    ${its.length?`<div class="fc-l">${its.map(m=>`<button type="button" class="fc-i" data-fcedit="${m.id}"><span>${esc(m.desc||cat)}</span><b>${eur(gasto(m)||-recebido(m))}</b></button>`).join("")}</div>`:""}
+    <div class="two"><div class="field"><label>Valor (€)</label><input type="number" inputmode="decimal" step="0.01" id="fcVal" placeholder="0,00" required></div>
+    <div class="field"><label>Descrição</label><input type="text" id="fcDesc" maxlength="60" placeholder="${esc(cat)}"></div></div></form>
+  <div class="actions"><button class="btn" data-act="close">Fechar</button><button class="btn primary" data-act="fcadd">+ Registar</button></div>`;
+  $("#modalBg").classList.add("open");setTimeout(()=>$("#fcVal").focus(),60);
+  $("#fcForm").addEventListener("submit",e=>e.preventDefault());$("#fcForm").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();folhaAdd()}});
+  $("#modal").querySelectorAll("[data-fcedit]").forEach(b=>b.addEventListener("click",()=>{const m=DB.movimentos.find(x=>x.id===b.dataset.fcedit);closeModal();if(m)openEditor(m)}))}
+function folhaAdd(){const {di,cat}=editing.folha;const v=Math.round(+$("#fcVal").value*100)/100;if(!(v>0)){toast("Escreve o valor");return}
+  DB.movimentos.push({id:uid(),data:di,desc:$("#fcDesc").value.trim()||cat,valor:v,cat,tipo:"Variável",pausado:false,ajuste:null,nota:""});closeModal();changed();toast(`${eur(v)} em ${cat} ✔`)}
+/* ---------- Quadro do ano (como no Excel) ---------- */
+function quadroAno(y){const pc=(a,b)=>b>0?Math.round(a/b*100)+"%":"–";const L=[];
+  for(let m=1;m<=12;m++){const k=perKey(y,m),S=sums(k),[s,e]=periodRange(k),d=Math.round((e-s)/864e5)+1,R=S.rend+S.rec,DG=S.fixas+S.variaveis;L.push({m,k,d,R,DF:S.fixas,DV:S.variaveis,DG,B:R-DG,has:S.n||S.rend})}
+  const sm=(a,f)=>a.reduce((t,x)=>t+x[f],0),usa=L.filter(x=>x.has),nU=usa.length||1;
+  const linha=(nome,x,cls="",click="")=>`<tr class="${cls}" ${click}><td>${nome}</td><td>${eur(x.R)}</td><td>${eur(x.DF)}</td><td class="q-p">${pc(x.DF,x.R)}</td><td>${eur(x.DV)}</td><td class="q-p">${pc(x.DV,x.R)}</td><td class="lg-cell">${eur(x.DV/x.d)}</td><td>${eur(x.DG)}</td><td class="q-p">${pc(x.DG,x.R)}</td><td class="${x.B<0?"neg":""}"><b>${eur(x.B)}</b></td></tr>`;
+  const agg=a=>({R:sm(a,"R"),DF:sm(a,"DF"),DV:sm(a,"DV"),DG:sm(a,"DG"),B:sm(a,"B"),d:sm(a,"d")||1});
+  const med=(a)=>{const n=a.filter(x=>x.has).length||1,g=agg(a.filter(x=>x.has));return {R:g.R/n,DF:g.DF/n,DV:g.DV/n,DG:g.DG/n,B:g.B/n,d:(g.d||n*30)/n}};
+  const cur=curPeriod();
+  return `<div class="panel quadro-p" style="margin-bottom:16px"><h2>Quadro do ano ${y}</h2><div class="quadro-w"><table class="quadro">
+  <thead><tr><th>Mês</th><th>Receita</th><th>Fixas</th><th class="q-p">% R</th><th>Variáveis</th><th class="q-p">% R</th><th class="lg-cell">Média/dia (DV)</th><th>Globais</th><th class="q-p">% R</th><th>Balanço</th></tr></thead><tbody>
+  ${L.map(x=>x.has?linha(`<span class="lg-only">${MESES[x.m-1]}</span><span class="sm-only">${MES3[x.m-1]}</span>`,x,"click "+(x.k===cur?"cur":""),`data-gomes="${x.k}"`):`<tr class="vazio"><td><span class="lg-only">${MESES[x.m-1]}</span><span class="sm-only">${MES3[x.m-1]}</span></td><td colspan="9" class="muted">–</td></tr>`).join("")}</tbody>
+  <tfoot>${linha("Total",agg(usa),"total")}${linha("Média mensal",med(L),"q-med")}
+  ${[0,1,2,3].map(t=>linha(`${t+1}.º trimestre`,med(L.slice(t*3,t*3+3)),"q-tri")).join("")}</tfoot></table></div>
+  <div class="muted folha-n">Receita = rendimento do Plano + recebido. Globais = fixas + variáveis. % R = parte da receita. As médias contam só os meses com registos.</div></div>`}
+/* ---------- Saldos dos bancos (DB.config.bancos) ---------- */
+function bancosPanel(){if(!modOn("bancos"))return"";const L=DB.config.bancos||[];const t=k=>L.filter(b=>b.tipo===k).reduce((s,b)=>s+(+b.saldo||0),0);const tO=t("ordem"),tP=t("prazo");
+  return `<div class="panel bancos-p" style="margin-bottom:16px"><h2>${ico("bank")} Saldos dos bancos <span class="tot">${eur(tO+tP)}</span></h2>
+  <div class="bancos-l">${L.length?L.map(b=>`<div class="banco"><input type="text" data-bn="${b.id}" value="${esc(b.nome)}" placeholder="Banco ou conta" maxlength="30">
+    <select data-bt="${b.id}"><option value="ordem" ${b.tipo!=="prazo"?"selected":""}>À ordem</option><option value="prazo" ${b.tipo==="prazo"?"selected":""}>A prazo / poupança</option></select>
+    <span class="banco-v"><input type="number" inputmode="decimal" step="0.01" data-bs="${b.id}" value="${(+b.saldo||0).toFixed(2)}"><small>${b.data?"atualizado "+fmtDs(b.data):""}</small></span>
+    <button type="button" class="iconbtn" data-act="bancodel" data-id="${b.id}" title="Tirar" aria-label="Tirar">✕</button></div>`).join(""):`<div class="empty">Junta cada banco ou conta (CGD, CTT, Montepio, Certificados…) e o saldo que tem.</div>`}</div>
+  <div class="bancos-t"><span>À ordem (disponível) <b>${eur(tO)}</b></span><span>A prazo <b>${eur(tP)}</b></span><button type="button" class="btn small" data-act="bancoadd">+ Banco</button></div></div>`}
 function setRail(on){document.documentElement.classList.toggle("nav-rail",on);try{on?localStorage.setItem("eciclo.rail","1"):localStorage.removeItem("eciclo.rail")}catch(_){}}
 function banner(){
   if(!SYNC&&UI.view!=="definicoes")return `<div class="banner info">☁️ Liga a sincronização para usares os mesmos dados no telemóvel e no PC. <button class="btn small" data-act="syncsetup">Configurar sincronização</button></div>`;
@@ -406,7 +462,7 @@ function vMensal(){
   return `<div class="mhead">
     <div class="mnav"><button class="iconbtn" data-act="prev" title="Mês anterior">‹</button>
       <div class="mtitle"><div class="eyebrow">Controlo mensal</div><h1>${MESES[m-1]} ${y}</h1>
-        <div class="sub" title="O mês começa no dia do ordenado (${DB.config.diaOrdenado}, ou dia útil seguinte).">Ordenado a ${fmtDshort(s)} · até ${fmtDshort(e)}</div></div>
+        ${DB.config.mesCalendario?`<div class="sub">De ${fmtDshort(s)} a ${fmtDshort(e)} · ${Math.round((e-s)/864e5)+1} dias</div>`:`<div class="sub" title="O mês começa no dia do ordenado (${DB.config.diaOrdenado}, ou dia útil seguinte).">Ordenado a ${fmtDshort(s)} · até ${fmtDshort(e)}</div>`}</div>
       <button class="iconbtn" data-act="next" title="Mês seguinte">›</button></div>
     <div class="mpick">
       <select id="selAno" aria-label="Ano">${ys.map(a=>`<option ${a===y?"selected":""}>${a}</option>`).join("")}</select>
@@ -427,7 +483,9 @@ function vMensal(){
     return `<button class="pline" data-act="goprest">${ico("card")} Prestações neste mês: <b>${eur(v)}</b> <span class="muted">(${pm.length})</span><span class="muted" style="margin-left:auto">ver todas ›</span></button>`})()}
   ${partLine(k)}
   ${S.rend===0?`<div class="banner info">Ainda não tens rendimento definido para ${MESES[m-1]} ${y}. <button class="btn small" data-act="goplano">Definir no Plano</button></div>`:""}
-  <div class="grid2">
+  ${modOn("folha")?`<div class="seg folha-seg"><button type="button" class="${UI.folha?"":"on"}" data-act="folhaoff">Lista</button><button type="button" class="${UI.folha?"on":""}" data-act="folhaon">${ico("calendar")} Folha diária</button></div>`:""}
+  ${modOn("folha")&&UI.folha?folhaHTML(k):""}
+  <div class="grid2" ${modOn("folha")&&UI.folha?'style="display:none"':""}>
     <div class="panel"><h2>Despesas fixas <span class="count">${fix.length} itens</span><span class="tot">${eur(tot(fix))}</span></h2>
       <div class="list">${list(fix)}</div>
       ${(()=>{if(!fix.length)return"";const pg=fix.filter(x=>status(x).k==="pago"),tg=fix.reduce((t,x)=>t+gasto(x),0),vp=pg.reduce((t,x)=>t+gasto(x),0);
@@ -469,7 +527,8 @@ function vAnual(){
     <div class="card hero"><div class="lbl">Plafond acumulado</div><div class="val">${eur(T.plafond)}</div></div>
   </div>
   ${anualChart(rows,y,catArr)}
-  <div class="panel" style="margin-bottom:16px;overflow:auto"><table>
+  ${modOn("quadro")?quadroAno(y):""}
+  <div class="panel" style="margin-bottom:16px;overflow:auto" ${modOn("quadro")?'hidden':""}><table>
     <tr><th>Mês</th><th class="lg-cell">Rendimento</th><th>Fixas</th><th>Variáveis</th><th class="lg-cell">Recebido</th><th class="lg-cell">Poupança</th><th>Plafond</th><th class="lg-cell">Por pagar</th></tr>
     ${rows.map(r=>`<tr class="click ${r.k===cur?"cur":""}" data-gomes="${r.k}"><td><span class="lg-only">${MESES[r.m-1]}</span><span class="sm-only">${MES3[r.m-1]}</span></td>${r.has?`<td class="lg-cell">${eur(r.S.rend)}</td><td>${eur(r.S.fixas)}</td><td>${eur(r.S.variaveis)}</td><td class="pos lg-cell">${r.S.rec?"+ "+eur(r.S.rec):"–"}</td><td class="lg-cell">${eur(r.S.poup)}</td><td class="${cls(r.S.plafond)}"><b>${eur(r.S.plafond)}</b></td><td class="lg-cell">${r.S.pend?eur(r.S.pend):"–"}</td>`:`<td colspan="7" class="muted" style="text-align:center">sem dados</td>`}</tr>`).join("")}
     <tr class="total"><td>Total</td><td class="lg-cell">${eur(T.rend)}</td><td>${eur(T.fixas)}</td><td>${eur(T.variaveis)}</td><td class="lg-cell">+ ${eur(T.rec)}</td><td class="lg-cell">${eur(T.poup)}</td><td class="${cls(T.plafond)}">${eur(T.plafond)}</td><td class="lg-cell">${eur(T.pend)}</td></tr>
@@ -744,12 +803,13 @@ function vContas(){
   if(!UI.conta&&cs.length){const inf=cs.map(c=>({c,r:contaInfo(c)}));const pick=inf.filter(x=>x.r.fim&&x.r.dias>=0).sort((a,b)=>a.r.dias-b.r.dias)[0]||inf.sort((a,b)=>b.r.saldo-a.r.saldo)[0];UI.conta=pick.c}
   const all=cs.map(contaInfo);const tot=k=>all.reduce((s,r)=>s+(r[k]||0),0);
   const head=`<h1>Gerir contas</h1><div class="sub">Contas secundárias: o dinheiro que pões de parte e o que gastas com ele. Os gastos daqui não contam no plafond do mês.</div>`;
-  if(!cs.length)return head+fundoPanel()+`<div class="panel"><div class="empty">Ainda não tens contas. Cria uma para cada objetivo (ex.: Itália, Carro, Fundo de emergência).<br><br><button class="btn primary" data-act="newgoal">+ Nova conta</button></div></div>`;
+  if(!cs.length)return head+bancosPanel()+fundoPanel()+`<div class="panel"><div class="empty">Ainda não tens contas. Cria uma para cada objetivo (ex.: Itália, Carro, Fundo de emergência).<br><br><button class="btn primary" data-act="newgoal">+ Nova conta</button></div></div>`;
   return head+`<div class="cards">
     <div class="card hero"><div class="lbl">Saldo nas contas</div><div class="val">${eur(tot("saldo"))}</div><div class="hint">${ico("lock")} ${eur(all.filter(r=>r.g.guardar).reduce((s,r)=>s+r.saldo,0))} guardados · ${eur(all.filter(r=>!r.g.guardar).reduce((s,r)=>s+r.saldo,0))} para gastar</div></div>
     <div class="card"><div class="lbl">Entrou</div><div class="val" style="color:var(--blue)">${eur(tot("entrou"))}</div><div class="hint">depósitos até hoje</div></div>
     <div class="card"><div class="lbl">Gasto das contas</div><div class="val">${eur(tot("gasto"))}</div><div class="hint">fora do plafond do mês</div></div>
   </div>
+  ${bancosPanel()}
   ${fundoPanel()}
   <div class="contas-wrap"><div class="panel"><h2>As tuas contas <button class="btn small" data-act="newgoal" style="margin-left:auto">+ Nova conta</button></h2><div class="contas">${cs.map(contaCard).join("")}</div></div>
   ${contaDetail(UI.conta)}</div>`}
@@ -930,10 +990,11 @@ function vDefinicoes(){
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra para o mês seguinte</label>
     <label class="toggle"><input type="checkbox" id="trNeg" ${c.negativo?"checked":""} ${c.ativo?"":"disabled"}> Se fechar em negativo, descontar no seguinte</label>
     <div class="muted" style="font-size:12px">Aparece no Mensal como “Saldo de …”. Grava logo ao marcar.</div></div></div>`})()}
-  <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">${ico("calendar")} Mês e ordenado<span class="sec-s">${"Dia "+DB.config.diaOrdenado+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
-    <div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
+  <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">${ico("calendar")} Mês e ordenado<span class="sec-s">${(DB.config.mesCalendario?"Mês de calendário":"Dia "+DB.config.diaOrdenado)+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
+    <label class="toggle"><input type="checkbox" id="cfgCal" ${DB.config.mesCalendario?"checked":""}> Usar o mês de calendário (do dia 1 ao último dia do mês)</label>
+    ${DB.config.mesCalendario?`<div class="muted" style="font-size:12px">Cada mês vai de 1 a 31 (ou 28, 29, 30), como numa folha de Excel. Desliga para contar de ordenado a ordenado.</div>`:`<div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
     <div class="muted" style="font-size:12px">Se calhar ao fim de semana ou feriado, conta o dia útil seguinte. O mês vai desse dia até à véspera do ordenado seguinte.</div>
-    <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>
+    <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>`}
     ${ferPanel()}</div></div>
   ${catPanel()}
   <div class="panel sec ${secOn("disp")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="disp">${ico("door")} Este dispositivo<span class="sec-s">${"Terminar sessão"}</span><span class="sec-c">›</span></h2><div class="body"><div class="muted">Termina a sessão: apaga deste dispositivo os dados, o token e a chave. Os dados sincronizados continuam no repositório.</div><div><button class="btn small danger" data-act="wipe">Terminar sessão neste dispositivo</button></div></div></div>
@@ -1054,6 +1115,9 @@ function bindView(){
   document.querySelectorAll("[data-pcc]").forEach(x=>x.addEventListener("change",()=>{const P=DB.config.partilha;P.pctCat=P.pctCat||{};const c=x.dataset.pcc,n=x.dataset.pcp,o=P.pctCat[c]=P.pctCat[c]||{};
     if(x.value==="")delete o[n];else o[n]=Math.max(0,Math.min(100,+x.value||0));if(!Object.keys(o).length)delete P.pctCat[c];changed()}));
   on("#cfgFundoM","change",e=>{const F=DB.config.fundo=DB.config.fundo||{meses:6,cats:[]};F.meses=Math.max(1,Math.min(24,Math.round(+e.target.value)||6));changed()});
+  document.querySelectorAll("[data-bn],[data-bs],[data-bt]").forEach(x=>x.addEventListener("change",()=>{const b=(DB.config.bancos||[]).find(z=>z.id===(x.dataset.bn||x.dataset.bs||x.dataset.bt));if(!b)return;
+    if(x.dataset.bn)b.nome=x.value.trim().slice(0,30);else if(x.dataset.bt)b.tipo=x.value;else{b.saldo=Math.round(+x.value*100)/100||0;b.data=iso(today0())}changed()}));
+  on("#cfgCal","change",e=>{DB.config.mesCalendario=e.target.checked;UI.per=curPeriod();UI.ano=perParts(UI.per)[0];changed();toast(e.target.checked?"Meses de 1 ao fim do mês":"Meses de ordenado a ordenado")});
   on("#cfgAjuda","change",e=>{DB.config.ajuda=e.target.checked;changed();toast(e.target.checked?"Ajuda ligada":"Ajuda desligada")});
   on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
@@ -1070,6 +1134,7 @@ document.addEventListener("click",async e=>{
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
   const pe=e.target.closest("[data-planedit]");if(pe){openPlanMes(pe.dataset.planedit);return}
+  const fc=e.target.closest("[data-fcell]");if(fc){openFolhaCell(fc.dataset.fcell,fc.dataset.fcat);return}
   const crd=e.target.closest("[data-cred]");if(crd){openCred(crd.dataset.cred);return}
   const tg=e.target.closest("[data-pc],[data-fc]");if(tg){const isP=!!tg.dataset.pc,o=isP?(DB.config.partilha=DB.config.partilha||{pessoas:[],cats:[]}):(DB.config.fundo=DB.config.fundo||{meses:6,cats:[]});o.cats=o.cats||[];const c=isP?tg.dataset.pc:tg.dataset.fc;o.cats=o.cats.includes(c)?o.cats.filter(x=>x!==c):[...o.cats,c];changed();return}
   const ce2=e.target.closest("[data-catedit]");if(ce2){openCat(+ce2.dataset.catedit);return}
@@ -1119,6 +1184,10 @@ document.addEventListener("click",async e=>{
     case"partadd":{const P=DB.config.partilha=DB.config.partilha||{pessoas:[],cats:[]};P.pessoas=P.pessoas||[];P.pessoas.push({nome:"",pct:0});changed();break}
     case"partdel":{const P=DB.config.partilha;P.pessoas.splice(+t.dataset.i,1);changed();break}
     case"partver":{const [y,m]=perParts(UI.per);UI.filtro={...UI.filtro,q:"",anos:[y],meses:[m],tipo:"",cats:[...((DB.config.partilha||{}).cats||[])],sit:[],dir:"",min:"",max:"",prest:false};setView("movimentos");break}
+    case"folhaon":case"folhaoff":UI.folha=t.dataset.act==="folhaon";try{localStorage.setItem("eciclo.folha",UI.folha?"1":"")}catch(_){}render();break;
+    case"bancoadd":{const L=DB.config.bancos=DB.config.bancos||[];L.push({id:uid(),nome:"",saldo:0,tipo:"ordem",data:iso(today0())});changed();setTimeout(()=>{const x=document.querySelectorAll("[data-bn]");x.length&&x[x.length-1].focus()},50);break}
+    case"bancodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);changed();break}
+    case"fcadd":folhaAdd();break;
     case"tutopen":openTutorial(+t.dataset.p||0);break;
     case"tutgo":UI.tut=Math.max(0,Math.min(TUT.length-1,+t.dataset.p));drawTut();break;
     case"tutfim":tutFim();break;
@@ -1340,7 +1409,7 @@ setTimeout(()=>setTheme(getTheme()),0);
 (async function init(){
   DB=lsGet();DB=validData(DB)?normalize(DB):emptyDB();SNAP=snapOf(DB);lsSet();refreshFer();
   SYNC=syncGet();if(SYNC){const k=await kvGet("key");if(k&&k.key){KEY=k;syncState="idle"}else syncState="locked"}
-  UI.per=curPeriod();UI.ano=perParts(UI.per)[0];try{UI.agrupar=!!localStorage.getItem("eciclo.agrupar")}catch(_){}
+  UI.per=curPeriod();UI.ano=perParts(UI.per)[0];try{UI.agrupar=!!localStorage.getItem("eciclo.agrupar");UI.folha=!!localStorage.getItem("eciclo.folha")}catch(_){}
   {const [cy,cm]=perParts(UI.per);UI.filtro.anos=[cy];UI.filtro.meses=[cm]} // Movimentos abre no mês atual (pelo ordenado)
   try{const v=localStorage.getItem(LS_KEY+".view");if(v)UI.view=v}catch(_){}
   // depois de uma atualização, volta exatamente ao sítio onde estavas

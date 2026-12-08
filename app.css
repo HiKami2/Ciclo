@@ -1105,3 +1105,48 @@ html.sem-transf nav.side button[data-view=transf]{display:none!important}
 .pcat-i input{-moz-appearance:textfield;appearance:textfield}
 .cred-v{max-width:55%}.cred-v small{white-space:nowrap}
 @media (max-width:600px){.pcat-i input{padding:6px 16px 6px 4px}.pcat-i i{right:5px}}
+/* Folha diária, quadro do ano e saldos dos bancos */
+.folha-seg{margin:0 0 12px;width:max-content;max-width:100%}
+.folha-seg button svg{width:15px;height:15px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2}
+.folha-p{margin-bottom:16px}
+.folha-w,.quadro-w{overflow:auto;max-height:70vh;margin:0 0 4px;-webkit-overflow-scrolling:touch}
+.quadro-w{max-height:none}
+table.folha{border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:100%}
+table.folha th,table.folha td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;min-width:64px}
+table.folha thead th{position:sticky;top:0;z-index:2;background:var(--panel);vertical-align:bottom;font-weight:600}
+table.folha thead th small{display:block;font-size:10.5px;color:var(--muted);max-width:84px;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+table.folha thead th span .av,table.folha thead th span svg{width:20px;height:20px}
+table.folha .fd{position:sticky;left:0;z-index:1;background:var(--panel);text-align:left;min-width:62px}
+table.folha thead .fd{z-index:3}
+table.folha .fd small{color:var(--muted)}
+table.folha tbody td[data-fcell]{cursor:pointer}
+table.folha tbody td[data-fcell]:hover{background:rgba(var(--accent-rgb),.10)}
+table.folha tbody td.v{font-weight:600}
+table.folha tr.fds td{background:var(--soft)}table.folha tr.fds .fd{background:var(--soft)}
+table.folha tr.hoje td,table.folha tr.hoje .fd{background:rgba(var(--accent-rgb),.12)}
+table.folha .ft{font-weight:700;background:var(--soft);border-left:1px solid var(--line)}
+table.folha tfoot td{position:sticky;bottom:0;background:var(--panel);font-weight:700;border-top:2px solid var(--line)}
+table.folha tfoot tr.fm td{font-weight:500;color:var(--muted);bottom:0}
+table.folha tfoot tr:first-child td{bottom:31px}
+.folha-n{font-size:12px;padding:8px 18px 14px}
+.fc-l{display:grid;gap:6px}.fc-i{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:var(--r-md,12px);background:var(--soft)}.fc-i:hover{background:var(--soft2)}
+table.quadro{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+table.quadro th,table.quadro td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.quadro th:first-child,table.quadro td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+table.quadro th{font-size:11.5px;color:var(--muted);font-weight:600}
+table.quadro .q-p{color:var(--muted);font-size:12px}
+table.quadro tr.click{cursor:pointer}table.quadro tr.click:hover td{background:var(--soft)}
+table.quadro tr.cur td{background:rgba(var(--accent-rgb),.08)}
+table.quadro tr.vazio td{color:var(--muted)}
+table.quadro tfoot tr.total td{font-weight:700;border-top:2px solid var(--line)}
+table.quadro tfoot tr.q-med td,table.quadro tfoot tr.q-tri td{color:var(--muted)}
+table.quadro td.neg,table.quadro td.neg b{color:var(--red)}
+.bancos-l{display:grid;gap:8px;padding:4px 18px}
+.banco{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 36px;gap:8px;align-items:center}
+.banco-v{display:grid;gap:2px}.banco-v input{text-align:right}.banco-v small{font-size:11px;color:var(--muted);text-align:right}
+.banco .iconbtn{width:34px;height:34px}
+.bancos-t{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 18px 16px;font-size:13px;color:var(--muted)}.bancos-t b{color:var(--ink)}.bancos-t .btn{margin-left:auto}
+@media (max-width:700px){.bancos-l{padding:4px 14px}.banco{grid-template-columns:minmax(0,1fr) 112px 34px;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .banco select{grid-column:1;grid-row:2}.banco-v{grid-column:2;grid-row:1/3}.banco .iconbtn{grid-column:3;grid-row:1}
+  .bancos-t{padding:10px 14px 14px}.folha-n{padding:8px 14px 12px}table.quadro{font-size:12px}table.quadro th,table.quadro td{padding:7px 6px}}
+table.folha tfoot td{position:static}
