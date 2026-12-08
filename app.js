@@ -886,11 +886,11 @@ function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={p
       <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" data-pl="out" value="${f2(v.outros)}" placeholder="0,00"></div></div>
     <label class="toggle plb-c"><input type="checkbox" data-pl="tem" ${+v.cartao?"checked":""}> Recebe cartão refeição</label>
     <div class="field plb-car" ${+v.cartao?"":"hidden"}><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" data-pl="car" value="${f2(v.cartao)}" placeholder="0,00"></div></div>`;
-  const geral=!fon.length||+p.salario||+p.outros||carG;
+  const eu=(DB.config.nome||"").trim(),euFonte=fon.some(n=>n.toLowerCase()===eu.toLowerCase()),geral=!fon.length||+p.salario||+p.outros||carG||(eu&&!euFonte);
   $("#modal").innerHTML=`<header>Rendimento · ${MESES[m-1]} ${y}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="planForm" autocomplete="off">
     ${fon.map(n=>bloco(n,`${ico("users")} ${esc(n)}`,dOf(n))).join("")}
-    ${geral?bloco("",fon.length?"Sem origem":"",{salario:p.salario,outros:p.outros,cartao:carG}):""}
+    ${geral?bloco("",fon.length?(eu&&!euFonte?`${ico("users")} ${esc(eu)}`:"Sem origem"):"",{salario:p.salario,outros:p.outros,cartao:carG}):""}
     <div class="field"><label>Notas</label><input type="text" id="plNot" value="${esc(p.notas||"")}"></div>
     <div class="muted" style="font-size:12px">O rendimento do mês é a soma dos salários e dos outros${fon.length?" de cada origem":""}. O cartão refeição fica só registado.</div></form>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
