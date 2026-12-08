@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=36`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=37`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -17,7 +17,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - `app.js` — toda a lógica: dados, encriptação, sincronização, períodos, vistas.
 - `importer.js` — importação de extratos bancários CSV (regras `RULES` de categorização automática por descrição).
 - `xlsx.js` — exportação para Excel (.xlsx) feita à mão, com fórmulas e gráfico.
-- `app.css` — estilos (tokens claro/escuro). `theme.js` — aplica o tema antes de desenhar.
+- `app.css` — estilos (tokens claro/escuro; cores do tema com `data-cor` no `<html>`: laranja por omissão, azul, verde, roxo, rosa, grafite — usar sempre `var(--accent…)`/`rgba(var(--accent-rgb),a)`, nunca o laranja fixo). `theme.js` — aplica o tema antes de desenhar.
 - `config.js` — ficheiro de dados (`dados.enc.json`); `dataRepo` vazio: cada pessoa indica o seu repositório privado ao ligar (o do dono é `HiKami2/ciclo-dados`; o do pai é `ciclo-dados-second`).
 - `sw.js` — service worker mínimo **sem cache** (só `VERSAO`, `skipWaiting` e `clients.claim`), para a app detetar versões novas e recarregar sozinha. Esteve vazio desde o commit "Botão Atualizar" até à v36, o que impedia o Atualizar de encontrar versões novas. A versão antiga fazia cache offline (`eciclo-v29`). Confirmar com o utilizador antes de lhe acrescentar cache.
 
@@ -54,3 +54,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 14. Movimentos abrem filtrados pelo ano e mês atuais (período do ordenado, `curPeriod()`); "Limpar tudo" mostra tudo.
 15. Resumo dos Movimentos inclui o Rendimento do Plano dos meses filtrados (sem ano/mês: só até ao mês atual; escondido com filtros de categoria/tipo/situação/sentido/valor/prestações ou pesquisa). Saldo = Rendimento + Recebido − Gasto − Depositado.
 16. `sw.js` com `VERSAO`: o botão Atualizar e a atualização automática passam a apanhar versões novas.
+17. Cores do tema em Definições → Aspeto (laranja, azul, verde, roxo, rosa, grafite), guardadas no dispositivo (`eciclo.cor`), aplicadas em `theme.js` antes de desenhar.

@@ -722,7 +722,10 @@ function vDefinicoes(){
     <div class="muted" style="font-size:12px">Os dados são encriptados neste dispositivo antes de saírem. No GitHub só fica um ficheiro ilegível sem a tua palavra-passe. A cópia de segurança exportada não é encriptada: guarda-a em local seguro.</div></div></div>
   <div class="panel"><h2>🎨 Aspeto</h2><div class="body">
     <div class="seg full" id="themeSeg">${[["auto","Automático"],["light","☀️ Claro"],["dark","🌙 Escuro"]].map(([k,n])=>`<button type="button" data-theme-set="${k}" class="${getTheme()===k?"on":""}">${n}</button>`).join("")}</div>
-    <div class="muted" style="font-size:12px">"Automático" segue o modo do sistema (claro de dia, escuro à noite, conforme o telemóvel ou o PC). A escolha fica guardada neste dispositivo.</div></div></div>
+    <div class="muted" style="font-size:12px">"Automático" segue o modo do sistema (claro de dia, escuro à noite, conforme o telemóvel ou o PC).</div>
+    <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
+    <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""}" data-cor-set="${k}" style="--c1:${c1};--c2:${c2}"><i></i>${n}</button>`).join("")}</div>
+    <div class="muted" style="font-size:12px">O modo e a cor ficam guardados neste dispositivo.</div></div></div>
   ${(()=>{const c=trCfg();const [ty,tm]=perParts(c.desde);const cy=new Date().getFullYear();return `<div class="panel"><h2>↪️ Saldo do mês anterior</h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra do plafond para o mês seguinte, como receita</label>
     <div class="field"><label>A partir de</label><div class="two"><select id="trMes">${MESES.map((n,i)=>`<option value="${i+1}" ${i+1===tm?"selected":""}>${n}</option>`).join("")}</select>
@@ -862,6 +865,7 @@ document.addEventListener("click",async e=>{
   const rf=e.target.closest("[data-rmf]");if(rf){const k=rf.dataset.rmf,v=rf.dataset.rmv,f=UI.filtro;
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
+  const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
   const gl=e.target.closest("[data-goal]");if(gl&&!e.target.closest("[data-act]")){openGoal(gl.dataset.goal);return}
   if(e.target.closest("[data-gogoal]")){setView("contas");return}
   const ts=e.target.closest("[data-trsel]");if(ts){UI.trf.sel=ts.dataset.trsel;render();return}
@@ -993,6 +997,10 @@ async function doSyncSetup(btn){
   closeModal();render();toast("Sincronização ativa ✔")}
 
 /* ================= Tema ================= */
+const CORES=[["laranja","Laranja","#e8642c","#d24a17"],["azul","Azul","#2563eb","#1d4ed8"],["verde","Verde","#16a34a","#15803d"],["roxo","Roxo","#7c3aed","#6d28d9"],["rosa","Rosa","#db2777","#be185d"],["grafite","Grafite","#3f3f46","#27272a"]];
+function getCor(){try{return localStorage.getItem("eciclo.cor")||"laranja"}catch(e){return"laranja"}}
+function setCor(c){try{c==="laranja"?localStorage.removeItem("eciclo.cor"):localStorage.setItem("eciclo.cor",c)}catch(e){}
+  c==="laranja"?document.documentElement.removeAttribute("data-cor"):document.documentElement.setAttribute("data-cor",c);if(UI.view==="definicoes")render()}
 function getTheme(){try{return localStorage.getItem("eciclo.tema")||"auto"}catch(e){return"auto"}}
 function isDark(){const t=getTheme();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function setTheme(t){try{t==="auto"?localStorage.removeItem("eciclo.tema"):localStorage.setItem("eciclo.tema",t)}catch(e){}
