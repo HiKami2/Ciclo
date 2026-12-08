@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=40`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=41`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -58,3 +58,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 18. Atualizar recarrega quando a versão nova do `sw.js` fica ativa (evento `updatefound`/`statechange`), mesmo que a página não esteja controlada pelo service worker (ex.: depois de Ctrl+Shift+R); segurança: recarrega ao fim de 6 s.
 19. Estilos completos em Definições → Aspeto → Estilo (10: Moderno, Rústico, Minimalista, Futurista, Suave, Elegante, Vidro, Retro, Jornal, Brutalista), guardados no dispositivo (`eciclo.estilo`).
 20. Feriados nas Definições como mini calendário do ano (‹ ano ›, 12 meses com os dias marcados, nome calculado em `ferNome`, tocar para ver/remover, adicionar data, repor nacionais); alterações aos feriados gravam logo, "Guardar dia" só para o dia do ordenado.
+21. Saldo do mês anterior nas Definições só com 2 caixas (ligar; descontar se negativo), gravam ao marcar; `transitar.desde` mantém-se mas já não se mostra.
