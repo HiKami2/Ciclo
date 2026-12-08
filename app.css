@@ -1060,3 +1060,13 @@ html.sem-ajuda #helpBtn{display:none}
   [data-estilo=vidro] nav.side button.on{background:transparent;color:#fff}
   [data-estilo=vidro] nav.side button.on svg{background:rgba(255,255,255,.22)}
 }
+/* Retro: textos diretamente sobre o fundo verde-azulado ficam brancos */
+[data-estilo=retro] .appbar-hello b,[data-estilo=retro] .h1row h1{color:#fff;text-shadow:1px 1px 0 #000}
+[data-estilo=retro] .appbar-hello small{color:#d8f0f0}
+[data-estilo=retro] .dica{background:var(--panel);border:0;border-radius:0;box-shadow:var(--out)}
+[data-estilo=retro] .dica>svg{color:var(--accent)}
+[data-estilo=retro] .sec-h .sec-s,[data-estilo=retro] .sec-h .sec-c{color:#dfe6ff}
+[data-estilo=retro] .fchip.clear{color:#fff}
+[data-estilo=retro] .sec-h svg.ico{color:#fff}
+[data-estilo=retro] .themebtn{border-radius:0;background:#c0c0c0;box-shadow:var(--out);color:#000}
+[data-estilo=retro] .themebtn:active,[data-estilo=retro] #setBtn.on{box-shadow:var(--in);background:#fff;color:var(--accent)}
