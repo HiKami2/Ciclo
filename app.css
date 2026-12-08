@@ -143,7 +143,7 @@ td.neg{color:var(--red)}td.pos{color:var(--green)}
 .appbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:35;justify-content:flex-end;
   margin:-30px calc(-1 * clamp(20px,3vw,48px)) 6px;padding:14px clamp(20px,3vw,48px);
   background:var(--bg)}
-.appbar img,.appbar b,.syncmini{display:none}
+.appbar img,.appbar-logo,.appbar b,.syncmini{display:none}
 .addbtn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;min-height:42px;border-radius:12px;
   font-weight:650;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px rgba(var(--accent-rgb),.3);white-space:nowrap;transition:transform .1s,filter .15s}
 .addbtn:hover{filter:brightness(1.05)}.addbtn:active{transform:scale(.97)}
@@ -195,7 +195,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:6
   nav.side button.on{background:transparent}
   nav.side button.on svg{background:var(--accent-soft);border-radius:99px;padding:3px 14px;width:50px;height:28px;box-sizing:border-box}
   .appbar{justify-content:flex-start;margin:0 -14px 10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
-  .appbar img,.appbar b{display:block}
+  .appbar img,.appbar-logo,.appbar b{display:block}
   .syncmini{display:block}
   .addbtn{padding:9px 14px;min-height:40px;border-radius:99px;font-size:14px}
   .appbar img{width:30px;height:30px;border-radius:9px}
@@ -983,3 +983,47 @@ tr.cur .money span{color:var(--accent)}
   .nav-rail .save-state{padding:8px 0;text-align:center;font-size:0}.nav-rail .save-state .dot{margin:0}
 }
 @media (max-width:900px){.ngl,.nmini,.nrail,.nbadge{display:none!important}}
+/* ---------- Logótipo (SVG, acompanha a cor e o estilo) ---------- */
+svg.logo{width:36px;height:36px;flex:none;display:block;border-radius:11px;box-shadow:0 4px 12px rgba(var(--accent-rgb),.35);overflow:visible}
+.appbar-logo{cursor:pointer}.appbar-logo svg.logo{width:30px;height:30px;border-radius:9px;box-shadow:none}
+svg.logo .lg-s1{stop-color:var(--accent-hi)}svg.logo .lg-s2{stop-color:var(--accent)}svg.logo .lg-s3{stop-color:var(--accent2)}
+svg.logo .lg-fg{stroke:var(--lg-fg,#fff)}
+svg.logo .lg-bg{stroke:var(--lg-bd,none);stroke-width:var(--lg-bw,0)}
+[data-estilo=minimal] svg.logo{box-shadow:none;--lg-fg:var(--ink);--lg-bd:var(--ink);--lg-bw:1.6}[data-estilo=minimal] svg.logo .lg-bg{fill:transparent}
+[data-estilo=neon] svg.logo{box-shadow:0 0 14px rgba(var(--accent-rgb),.45);--lg-fg:var(--accent);--lg-bd:var(--accent);--lg-bw:1.4;border-radius:4px}[data-estilo=neon] svg.logo .lg-bg{fill:rgba(var(--accent-rgb),.08);rx:4px}[data-estilo=neon] svg.logo .lg-fg{filter:drop-shadow(0 0 2px currentColor)}
+[data-estilo=elegante] svg.logo{box-shadow:none;--lg-fg:var(--accent-hi);--lg-bd:var(--accent);--lg-bw:1.2;border-radius:50%}[data-estilo=elegante] svg.logo .lg-bg{fill:#14120e;rx:23px}
+[data-estilo=retro] svg.logo{box-shadow:none;border-radius:0}[data-estilo=retro] svg.logo .lg-bg{fill:var(--accent);rx:0}
+[data-estilo=jornal] svg.logo{box-shadow:none;border-radius:0;--lg-fg:var(--panel)}[data-estilo=jornal] svg.logo .lg-bg{fill:var(--ink);rx:0}
+[data-estilo=brutal] svg.logo{box-shadow:3px 3px 0 var(--ink);border-radius:0;--lg-fg:#000;--lg-bd:#000;--lg-bw:2.5}[data-estilo=brutal] svg.logo .lg-bg{fill:var(--accent);rx:0}
+[data-estilo=vidro] svg.logo{box-shadow:0 4px 14px rgba(40,30,120,.25);--lg-fg:var(--accent);--lg-bd:rgba(255,255,255,.9);--lg-bw:1}[data-estilo=vidro] svg.logo .lg-bg{fill:rgba(255,255,255,.7)}
+[data-estilo=pastel] svg.logo{border-radius:50%;box-shadow:0 6px 16px rgba(180,130,230,.35)}[data-estilo=pastel] svg.logo .lg-bg{rx:23px}[data-estilo=pastel] svg.logo .lg-s1{stop-color:#ffb3d6}[data-estilo=pastel] svg.logo .lg-s2{stop-color:#c7a6ff}[data-estilo=pastel] svg.logo .lg-s3{stop-color:#9fd4ff}
+[data-estilo=rustico] svg.logo{box-shadow:0 2px 0 rgba(60,30,10,.35);--lg-fg:#fbf3e4}
+/* logótipo P3 (escudo serrilhado preto e dourado): igual em todos os estilos */
+svg.logo.p3{box-shadow:none!important;border-radius:0!important;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.appbar-logo svg.logo.p3{border-radius:9px!important}
+svg.logo.p3{width:34px;height:42px;margin-left:4px}.appbar-logo svg.logo.p3{width:27px;height:33px;margin-left:2px}
+.brand{padding-bottom:18px}
+/* --- saudação ao lado do logótipo --- */
+.brand{gap:12px;align-items:center}
+.hello{display:grid;gap:1px;min-width:0;line-height:1.2}
+.hello b{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hello small{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-rail .hello{display:none}
+.appbar-hello{display:none}
+@media (max-width:900px){.appbar-hello{display:grid;gap:0;line-height:1.15;min-width:0;margin-right:auto;margin-left:8px}.appbar-hello b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.appbar-hello small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:900px){.addbtn .sm-only{display:none!important}.addbtn{width:42px;height:42px;min-height:42px;padding:0!important;border-radius:50%!important;flex:none}.addbtn::before{width:16px;height:16px;background-size:16px 2.4px,2.4px 16px}}
+/* --- escudo adaptado aos estilos onde o dourado destoa --- */
+[data-estilo=minimal] svg.logo.p3,[data-estilo=jornal] svg.logo.p3{filter:none}
+[data-estilo=minimal] svg.logo.p3 .s-out,[data-estilo=jornal] svg.logo.p3 .s-out{fill:var(--ink)}
+[data-estilo=minimal] svg.logo.p3 .s-ser,[data-estilo=jornal] svg.logo.p3 .s-ser{stroke:var(--panel);stroke-opacity:.55}
+[data-estilo=minimal] svg.logo.p3 .s-in,[data-estilo=jornal] svg.logo.p3 .s-in{fill:var(--panel)}
+[data-estilo=minimal] svg.logo.p3 .s-eur,[data-estilo=jornal] svg.logo.p3 .s-eur{stroke:var(--ink)}
+[data-estilo=minimal] svg.logo.p3 .s-sh,[data-estilo=jornal] svg.logo.p3 .s-sh,[data-estilo=neon] svg.logo.p3 .s-sh{display:none}
+[data-estilo=pastel] svg.logo.p3{filter:drop-shadow(0 4px 8px rgba(180,130,230,.35))}
+[data-estilo=pastel] svg.logo.p3 .s-out{fill:#efd9a0}[data-estilo=pastel] svg.logo.p3 .s-ser{stroke:#c9a55a;stroke-opacity:.5}
+[data-estilo=pastel] svg.logo.p3 .s-in{fill:#4a3f63}[data-estilo=pastel] svg.logo.p3 .s-eur{stroke:#f6e6b8}
+[data-estilo=neon] svg.logo.p3{filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.7))}
+[data-estilo=neon] svg.logo.p3 .s-out{fill:none;stroke:var(--accent);stroke-width:1.4}
+[data-estilo=neon] svg.logo.p3 .s-ser{stroke:var(--accent);stroke-opacity:.5}
+[data-estilo=neon] svg.logo.p3 .s-in{fill:rgba(var(--accent-rgb),.1)}[data-estilo=neon] svg.logo.p3 .s-eur{stroke:var(--accent)}
+[data-estilo=vidro] svg.logo.p3 .s-in{fill:rgba(20,16,50,.45)}

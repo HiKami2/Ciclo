@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=51`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=52`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -74,3 +74,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 34. Mensal: os botões das fixas (+ Fixa, Copiar fixas) ficam no fundo do painel quando este estica até à altura das variáveis.
 35. Mensal, fixas: resumo no fundo do painel (pagas n de N com barra, próxima por pagar com atalho para editar, restantes por pagar) e botões centrados por baixo.
 36. Menu lateral (PC): grupos (Ver / Dinheiro / App), contadores ("N por pagar" no Mensal, "N a terminar" nas Contas — `renderNav`), resumo do plafond do mês atual no espaço vazio (clicar abre o mês), logótipo leva ao mês atual, e modo recolhido só com ícones (`nav-rail` no `<html>`, guardado em `eciclo.rail`, aplicado em `theme.js`). No telemóvel a barra inferior não muda.
+37. Logótipo: escudo preto e dourado com € e serrilha (SVG inline, sem fundo, classes `s-out`/`s-ser`/`s-in`/`s-eur`/`s-sh`), sem o texto "€iclo"; adaptado por estilo no fim de `app.css` (Minimalista/Jornal a preto e branco, Suave champanhe, Futurista contorno néon, Vidro centro translúcido).
+38. Saudação ao lado do logótipo ("Boa tarde, Paulo" no menu, "Olá, Nuno" no telemóvel) com "Ordenado em N dias"; nome em `DB.config.nome` (opcional, por utilizador), definido em Definições → O teu nome.
+39. Telemóvel: botão Adicionar redondo só com +.
+40. Ícones da app e do separador com o escudo sobre fundo preto (`icons/`), `theme_color` #16130f no manifesto.

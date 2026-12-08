@@ -236,6 +236,11 @@ function renderNav(){const k=curPeriod(),S=sums(k),[,m]=perParts(k),[,e]=periodR
   const nb=$("#nb-mensal");if(nb){nb.textContent=pend?(pend+" por pagar"):"";nb.dataset.n=pend||"";nb.title=pend?pend+" por pagar este mês":""}
   const acab=contasList().map(contaInfo).filter(r=>r.ativa&&r.fim&&r.dias>=0&&r.dias<=14).length;
   const nc=$("#nb-contas");if(nc){nc.textContent=acab?(acab+" a terminar"):"";nc.dataset.n=acab||"";nc.title=acab?acab+" conta(s) a terminar em 14 dias":""}
+  {const hr=new Date().getHours(),sd=hr<6?"Boa noite":hr<12?"Bom dia":hr<20?"Boa tarde":"Boa noite",nome=(DB.config.nome||"").trim();
+   const prox=new Date(e);prox.setDate(prox.getDate()+1);const fal=Math.max(0,Math.round((prox-today0())/864e5));
+   const sub=fal===0?"Hoje é dia de ordenado":fal===1?"Ordenado amanhã":`Ordenado em ${fal} dias`;
+   const nh=$("#navHello");if(nh)nh.innerHTML=`<b>${esc(sd)}${nome?", "+esc(nome):""}</b><small>${sub}</small>`;
+   const bh=$("#barHello");if(bh)bh.innerHTML=`<b>${nome?"Olá, "+esc(nome):esc(sd)}</b><small>${sub}</small>`}
   const mm=$("#navMini");if(mm){const avail=S.rend+S.rec+Math.max(0,S.trans),used=avail>0?Math.min(1,(S.fixas+S.variaveis+S.poup+Math.max(0,-S.trans))/avail):0;
     const dias=Math.max(0,Math.round((e-today0())/864e5));
     mm.innerHTML=`<small>${MESES[m-1]} · plafond restante</small><b class="${S.plafond<0?"neg":""}">${eur(S.plafond)}</b><span class="gbar"><i style="width:${(used*100).toFixed(0)}%"></i></span><small>até ${fmtDshort(e)} · ${dias} ${dias===1?"dia":"dias"}</small>`;mm.title="Abrir o mês atual"}}
@@ -795,6 +800,9 @@ function vDefinicoes(){
     :`<div>Os dados estão só neste dispositivo. Configura a sincronização para teres os mesmos dados no telemóvel e no PC.</div>
       <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="syncsetup">Configurar sincronização</button></div>`;
   return `<h1>Definições</h1><div class="sub">Dados, regras e listas.</div><div class="settings">
+  <div class="panel sec ${secOn("nome")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="nome">${ico("users")} O teu nome<span class="sec-s">${DB.config.nome?esc(DB.config.nome):"Sem nome"}</span><span class="sec-c">›</span></h2><div class="body">
+    <div class="field" style="max-width:320px"><label>Como te devemos tratar?</label><input type="text" id="cfgNome" maxlength="24" value="${esc(DB.config.nome||"")}" placeholder="Ex.: Paulo"></div>
+    <div class="muted" style="font-size:12px">Aparece na saudação ao lado do logótipo ("Boa tarde, Paulo"). Fica guardado com os teus dados, por isso cada pessoa vê o seu nome em todos os dispositivos.</div></div></div>
   <div class="panel sec ${secOn("dados")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="dados">${ico("lock")} Os teus dados<span class="sec-s">${SYNC?"Sincronizado · "+esc(SYNC.repo):"Só neste dispositivo"}</span><span class="sec-c">›</span></h2><div class="body">${fs}
     <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="impextrato">${ico("bank")} Importar extrato do banco (CSV)</button></div>
     <div class="toolbar" style="margin:0"><button class="btn small" data-act="exportxlsx">📊 Exportar para Excel</button><button class="btn small" data-act="exportcsv">CSV simples</button><button class="btn small" data-act="exportjson">Exportar cópia de segurança</button><button class="btn small" data-act="importjson">Importar cópia…</button></div>
@@ -930,6 +938,7 @@ function bindView(){
     h.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")chTip(i)});h.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")chTip(null)});
     h.addEventListener("pointerdown",e=>{h._pt=e.pointerType});
     h.addEventListener("click",()=>{if(h._pt==="mouse"||UI.chSel===i){UI.per=perKey(UI.ano,i+1);setView("mensal")}else chTip(i)})});
+  on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
   on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔")});
   on("#trAnoSel","change",e=>{UI.trf.ano=e.target.value==="todos"?"todos":+e.target.value;render()});
