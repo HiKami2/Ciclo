@@ -252,9 +252,13 @@ const CAT_HUE={"Subscrições":265,"Carro":215,"Combustível":30,"Casa":160,"Res
 const catIcon=c=>CAT_ICON[c]||CAT_ICON[Object.keys(CAT_ICON).find(k=>N0(k)===N0(c))]||"🏷️";
 function avatar(c){const h=CAT_HUE[c];return `<div class="av" ${h!=null?`style="background:hsl(${h} 80% 50% / .13)"`:""}>${catIcon(c)}</div>`}
 function avatarMini(c){return `<span class="avm">${catIcon(c)}</span>`}
-function rowHTML(x,meta){if(x.prest)meta=`<span class="pbadge">💳 ${x.prest.n}/${x.prest.total}</span> `+meta;return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}">${avatar(x.cat)}
+function rowHTML(x,meta){if(x.prest)meta=`<span class="pbadge">💳 ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
-  <div class="rt"><div class="v ${x.valor<0?"in":""}">${x.valor==null?"—":(x.valor<0?"+ "+eur(-x.valor):eur(x.valor))}</div>${chip(x)}</div></div>`}
+  <div class="rt"><div class="v ${x.valor<0?"in":""}">${x.valor==null?"—":(x.valor<0?"+ "+eur(-x.valor):eur(x.valor))}</div>${stIcon(s)}</div></div>`}
+/* estado em ícone (linhas compactas) */
+const ST_SVG={pago:'<path d="M5 12.5l4.2 4.2L19 7"/>',rec:'<path d="M12 5v14M5 12l7 7 7-7"/>',pend:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',paus:'<path d="M9 6v12M15 6v12"/>',sem:'<path d="M6 12h12"/>'};
+function stIcon(s){return `<span class="st ${s.k}" aria-label="${s.txt}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ST_SVG[s.k]||ST_SVG.sem}</svg></span>`}
+const fmtDs=s=>{if(!s)return"sem data";const d=parseISO(s);return `${d.getDate()} ${MES3[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?" "+String(d.getFullYear()).slice(2):""}`};
 function chip(m){const s=status(m);return `<span class="chip ${s.k}">${s.txt}</span>`}
 
 /* ---------- Mensal ---------- */
@@ -268,7 +272,7 @@ function vMensal(){
   const ys=yearsAvail();
   const ms=movsOf(k).sort((a,b)=>(a.data||"9999").localeCompare(b.data||"9999"));
   const fix=ms.filter(x=>x.tipo==="Fixa"),vari=ms.filter(x=>x.tipo!=="Fixa");
-  const list=(arr)=>arr.length?arr.map(x=>rowHTML(x,`${x.data?fmtD(x.data):"sem data"} · ${esc(x.cat||"Sem categoria")}${x.ajuste?" · ajustado":""}`)).join(""):`<div class="empty">Ainda nada neste mês.</div>`;
+  const list=(arr)=>arr.length?arr.map(x=>rowHTML(x,`${fmtDs(x.data)}${x.ajuste?" · ajustado":""}`)).join(""):`<div class="empty">Ainda nada neste mês.</div>`;
   const tot=arr=>arr.reduce((t,x)=>t+gasto(x)-recebido(x),0);
   const isNow=k===periodOfDate(today0());
   return `<div class="mhead">
@@ -282,7 +286,7 @@ function vMensal(){
       <button class="btn small${isNow?" ghost":""}" data-act="hoje" ${isNow?"disabled":""}>Mês atual</button>
     </div>
   </div>
-  <div class="cards">
+  <div class="cards strip">
     <div class="card hero"><div class="lbl">Plafond restante</div><div class="val">${eur(S.plafond)}</div><div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="hint">${(used*100).toFixed(0)}% do rendimento já comprometido</div></div>
     <div class="card"><div class="lbl">Rendimento</div><div class="val">${eur(S.rend)}</div><div class="hint">${[S.trans>0?"+ "+eur(S.trans)+" do mês anterior":S.trans<0?"− "+eur(-S.trans)+" do mês anterior":"",S.rec?"+ "+eur(S.rec)+" recebido":""].filter(Boolean).join("<br>")||"&nbsp;"}</div></div>
     <div class="card"><div class="lbl">Despesas fixas</div><div class="val">${eur(S.fixas)}</div></div>
@@ -304,7 +308,7 @@ function vMensal(){
   </div>
   ${(()=>{const ds=depsOf(k);if(!ds.length&&!contasList().length)return"";
     return `<div class="panel dep-panel"><h2>Depósitos em contas <span class="count">${ds.length} ${ds.length===1?"item":"itens"}</span><span class="tot" style="color:var(--blue)">${eur(S.poup)}</span></h2>
-      <div class="list">${ds.map(p=>depRowHTML(p,`${esc(fmtPer(p.per))} · sai do plafond do mês`)).join("")||`<div class="empty">Sem depósitos neste mês.</div>`}</div>
+      <div class="list">${ds.map(p=>depRowHTML(p,`sai do plafond`)).join("")||`<div class="empty">Sem depósitos neste mês.</div>`}</div>
       ${contasList().length?`<div class="foot"><button class="btn small" data-act="depconta" data-per="${k}">🏦 Depositar</button></div>`:""}</div>`})()}`}
 
 /* ---------- Anual ---------- */
@@ -347,11 +351,12 @@ function vAnual(){
     ${rows.map(r=>`<tr class="click ${r.k===cur?"cur":""}" data-gomes="${r.k}"><td><span class="lg-only">${MESES[r.m-1]}</span><span class="sm-only">${MES3[r.m-1]}</span></td>${r.has?`<td class="lg-cell">${eur(r.S.rend)}</td><td>${eur(r.S.fixas)}</td><td>${eur(r.S.variaveis)}</td><td class="pos lg-cell">${r.S.rec?"+ "+eur(r.S.rec):"–"}</td><td class="lg-cell">${eur(r.S.poup)}</td><td class="${cls(r.S.plafond)}"><b>${eur(r.S.plafond)}</b></td><td class="lg-cell">${r.S.pend?eur(r.S.pend):"–"}</td>`:`<td colspan="7" class="muted" style="text-align:center">sem dados</td>`}</tr>`).join("")}
     <tr class="total"><td>Total</td><td class="lg-cell">${eur(T.rend)}</td><td>${eur(T.fixas)}</td><td>${eur(T.variaveis)}</td><td class="lg-cell">+ ${eur(T.rec)}</td><td class="lg-cell">${eur(T.poup)}</td><td class="${cls(T.plafond)}">${eur(T.plafond)}</td><td class="lg-cell">${eur(T.pend)}</td></tr>
   </table></div>
-  <div class="grid2">
-    <div class="panel" style="overflow:auto"><h2>Por categoria</h2><table>
-      <tr><th>Categoria</th><th>Gasto</th><th>Média/mês</th><th class="lg-cell">Orçamento</th><th class="lg-cell" style="width:30%">Peso</th></tr>
-      ${catArr.map(([n,v])=>{const md=v.g/nMeses,o=orc(n);return `<tr><td class="wrap">${avatarMini(n)}${esc(n)}${v.r?`<div class="muted" style="font-size:11.5px">recebido +${eur(v.r)}</div>`:""}</td><td>${eur(v.g)}</td><td class="${o&&md>o?"neg":""}">${eur(md)}</td><td class="lg-cell">${o?eur(o):"–"}</td><td class="lg-cell"><div class="catbar"><i style="width:${gT?(v.g/gT*100).toFixed(1):0}%"></i></div></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">Sem dados</td></tr>`}
-    </table></div>
+  ${(()=>{const mx=catArr.length?Math.max(...catArr.map(([,v])=>v.g)):1;return `<div class="panel" style="margin-bottom:16px"><h2>Por categoria <span class="tot">${eur(gT)}</span></h2>
+    <div class="acat">${catArr.map(([n,v])=>{const md=v.g/nMeses,o=orc(n);
+      return `<button type="button" class="acat-r" data-gocat="${esc(n)}" title="${esc(n)} · média ${eur(md)}/mês${o?" · orçamento "+eur(o):""}${v.r?" · recebido +"+eur(v.r):""} · ver movimentos">${avatarMini(n)}<span class="acat-n">${esc(n)}</span>
+        <span class="acat-b"><i style="width:${(v.g/mx*100).toFixed(1)}%"></i></span><span class="acat-v">${eur(v.g)}</span><span class="acat-m ${o&&md>o?"over":""}">${eur(md).replace(/,\d\d(?=\s*€)/,"")}/mês</span></button>`}).join("")||`<div class="empty">Sem dados</div>`}</div>
+    <div class="muted" style="font-size:12px;padding:0 18px 12px">Toca numa categoria para ver os movimentos dela neste ano.</div></div>`})()}
+  <div>
     <div class="panel" style="overflow:auto"><h2>Poupança por destino</h2><table>
       <tr><th>Destino</th><th>No ano</th><th>Acumulado</th><th class="lg-cell">Objetivo</th></tr>
       ${DB.config.destinos.map(d=>{const a=DB.poupancas.filter(p=>p.destino===d&&perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0);
@@ -466,7 +471,7 @@ function vMovimentos(){
   </div>
   ${act.length?`<div class="fchips">${act.map(([k,v,t])=>`<button class="fchip" data-rmf="${k}" data-rmv="${esc(String(v))}">${esc(t)} <span>✕</span></button>`).join("")}<button class="fchip clear" data-act="clearfilt">Limpar tudo</button></div>`:""}
   <div class="msum"><span><b>${arr.length}</b> registos</span>${rd!=null?`<span title="Ordenado e outros rendimentos do Plano nos meses filtrados">Rendimento <b style="color:var(--green)">${eur(rd)}</b></span>`:""}<span>Gasto <b>${eur(tg)}</b></span><span>Recebido <b style="color:var(--green)">${eur(tr)}</b></span>${deps.length?`<span>Depositado <b style="color:var(--blue)">${eur(td)}</b></span>`:""}<span title="${rd!=null?"Rendimento + Recebido − Gasto − Depositado":"Recebido − Gasto − Depositado (sem rendimento, porque há filtros de categoria, tipo, situação, valor ou pesquisa)"}">Saldo <b>${eur((rd||0)+tr-tg-td)}</b></span></div>
-  ${small?`<div class="panel"><div class="list">${vis.map(x=>{if(x.dep){const [yy,mm]=perParts(x.per);return depRowHTML(x,`${MES3[mm-1]} ${yy} · conta ${esc(x.destino)}${ord==="alt"?" · "+altTxt(x.u):""}`)}const p=periodOf(x);const [yy,mm]=p?perParts(p):[0,0];return rowHTML(x,`${x.data?fmtD(x.data):"sem data"} · ${p?MES3[mm-1]+" "+yy:"—"}${ord==="alt"?" · "+altTxt(x.u):""}`)}).join("")||`<div class="empty">Nada encontrado.</div>`}</div>${more}</div>`:`
+  ${small?`<div class="panel"><div class="list">${vis.map(x=>{if(x.dep){const [yy,mm]=perParts(x.per);return depRowHTML(x,`${MES3[mm-1]} ${yy} · conta ${esc(x.destino)}${ord==="alt"?" · "+altTxt(x.u):""}`)}const p=periodOf(x);const [yy,mm]=p?perParts(p):[0,0];return rowHTML(x,`${fmtDs(x.data)}${p&&x.data&&+x.data.slice(5,7)!==mm?" → "+MES3[mm-1]:""}${ord==="alt"?" · "+altTxt(x.u):""}`)}).join("")||`<div class="empty">Nada encontrado.</div>`}</div>${more}</div>`:`
   <div class="panel" style="overflow:auto"><table>
     <tr><th>Data</th><th style="text-align:left">Descrição</th><th style="text-align:left">Categoria</th><th style="text-align:left">Tipo</th><th style="text-align:left">Mês</th><th>Situação</th><th>Valor</th></tr>
     ${vis.map(m=>{if(m.dep){const [y,mm]=perParts(m.per);return `<tr class="click dep" data-godep="${esc(m.destino)}" title="Abrir a conta ${esc(m.destino)}"><td class="muted">—</td><td style="text-align:left">🏦 ${esc(m.desc)}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">Conta ${esc(m.destino)}</td><td style="text-align:left">Depósito</td><td style="text-align:left">${MES3[mm-1]+" "+y}</td><td><span class="chip dep">Depositado</span></td><td class="dep"><b>${eur(+m.valor||0)}</b></td></tr>`}const p=periodOf(m);const [y,mm]=p?perParts(p):[0,0];return `<tr class="click" data-edit="${m.id}"><td>${m.data?fmtD(m.data):"—"}</td><td style="text-align:left">${esc(m.desc)}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">${esc(m.cat||"")}</td><td style="text-align:left">${m.tipo}</td><td style="text-align:left">${p?MES3[mm-1]+" "+y:"—"}</td><td>${chip(m)}</td><td class="${m.valor<0?"pos":""}"><b>${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)}</b></td></tr>`}).join("")}
@@ -644,11 +649,23 @@ function openDeposit(c,perSel){const cs=contasList();if(!cs.length){toast("Ainda
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savedep">Depositar</button></div>`;
   $("#modalBg").classList.add("open");$("#dForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=savedep]").click()});setTimeout(()=>$("#dVal").focus(),30)}
 
+function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={plan:k};const f2=v=>v?(+v).toFixed(2):"";
+  $("#modal").innerHTML=`<header>Rendimento · ${MESES[m-1]} ${y}<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="planForm" autocomplete="off">
+    <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" id="plSal" value="${f2(p.salario)}" placeholder="0,00"></div>
+      <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" id="plOut" value="${f2(p.outros)}" placeholder="0,00"></div></div>
+    <div class="field"><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" id="plCar" value="${f2(p.cartao)}" placeholder="0,00"></div>
+    <div class="field"><label>Notas</label><input type="text" id="plNot" value="${esc(p.notas||"")}"></div>
+    <div class="muted" style="font-size:12px">O rendimento do mês é salário + outros. O cartão refeição fica só registado.</div></form>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
+  $("#modalBg").classList.add("open");$("#planForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=plansave]").click()});setTimeout(()=>$("#plSal").focus(),30)}
 function prestPanel(){
   const gs=prestGroups(),ativos=gs.filter(g=>g.falta>0.004),feitos=gs.length-ativos.length;
   const divida=ativos.reduce((s,g)=>s+g.falta,0);const cur=curPeriod();
   const prox=[0,1,2,3].map(i=>{const k=addMonths(cur,i);return{k,v:DB.movimentos.filter(m=>m.prest&&periodOf(m)===k&&status(m).k==="pend").reduce((s,m)=>s+gasto(m),0)}});
-  return `<div class="panel" id="prestPanel" style="margin-bottom:16px"><h2>💳 Prestações em curso <span class="tot">${ativos.length?eur(divida)+" <span class=\"muted\" style=\"font-weight:500;font-size:12px\">em dívida</span>":""}</span></h2>
+  if(!UI.prestOpen){const pr=ativos.map(g=>g.prox).filter(Boolean).sort((a,b)=>(a.data||"").localeCompare(b.data||""))[0];
+    return `<button class="pline" id="prestPanel" data-act="presttoggle"><span>💳 ${ativos.length?`Prestações em curso: <b>${ativos.length}</b> · ${eur(divida)} em dívida${pr?` · próxima ${fmtDs(pr.data)}`:""}`:"Sem prestações em curso"}</span><span class="muted" style="margin-left:auto">ver ›</span></button>`}
+  return `<div class="panel" id="prestPanel" style="margin-bottom:16px"><h2>💳 Prestações em curso <span class="tot">${ativos.length?eur(divida)+" <span class=\"muted\" style=\"font-weight:500;font-size:12px\">em dívida</span>":""}</span><button class="btn small" data-act="presttoggle">Fechar</button></h2>
     ${ativos.length?`<div class="pnext">${prox.map(p=>`<div><span class="muted">${MES3[perParts(p.k)[1]-1]}</span><b>${p.v?eur(p.v):"–"}</b></div>`).join("")}</div>
     <div class="goals">${ativos.map(g=>`<div class="goal" data-edit="${g.prox?g.prox.id:g.items[0].id}">
       <div class="goal-h"><div class="goal-n">${catIcon(g.cat)} ${esc(g.nome)}</div><span class="chip pend">${g.feitas}/${g.n} pagas</span></div>
@@ -689,20 +706,19 @@ function vPlano(){
   return `<h1>Plano</h1><div class="sub">Rendimento e poupança de cada mês de ${y}.</div>
   <div class="toolbar"><button class="iconbtn" data-act="yprev">‹</button><select id="selAnoA">${ys.map(a=>`<option ${a===y?"selected":""}>${a}</option>`).join("")}</select><button class="iconbtn" data-act="ynext">›</button>
     <button class="btn small" data-act="copysal">Repetir salário de janeiro</button></div>
-  <button class="pline" data-act="gocontas">🎯 Objetivos e saldos das poupanças: agora em <b>Contas</b><span class="muted" style="margin-left:auto">abrir ›</span></button>
   ${prestPanel()}
-  <div class="panel inline-table" style="overflow:auto;margin-bottom:16px"><h2>Rendimentos <span class="tot">${eur(MESES.reduce((t,_,i)=>t+rendOf(perKey(y,i+1)),0))}</span></h2><table>
-    <tr><th>Mês</th><th>Salário</th><th>Outros <span class="lg-only" style="text-transform:none;font-weight:500">(subsídios, extras)</span></th><th class="lg-cell">Cartão refeição</th><th class="lg-cell" style="text-align:left">Notas</th></tr>
-    ${MESES.map((n,i)=>{const k=perKey(y,i+1);const p=planOf(k)||{};const f2=v=>v?(+v).toFixed(2):"";return `<tr class="${k===curPeriod()?"cur":""}"><td>${n}</td>
-      <td><label class="money"><input type="number" inputmode="decimal" step="0.01" data-plan="${k}" data-f="salario" value="${f2(p.salario)}" placeholder="0,00"><span>€</span></label></td>
-      <td><label class="money"><input type="number" inputmode="decimal" step="0.01" data-plan="${k}" data-f="outros" value="${f2(p.outros)}" placeholder="0,00"><span>€</span></label></td>
-      <td class="lg-cell"><label class="money"><input type="number" inputmode="decimal" step="0.01" data-plan="${k}" data-f="cartao" value="${f2(p.cartao)}" placeholder="0,00"><span>€</span></label></td>
-      <td class="lg-cell" style="text-align:left"><input class="wide" type="text" data-plan="${k}" data-f="notas" value="${esc(p.notas||"")}"></td></tr>`}).join("")}
-  </table></div>
-  <div class="panel inline-table" style="overflow:auto"><h2>Poupança do ano <span class="tot">${eur(DB.poupancas.filter(p=>perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0))}</span></h2><table>
-    <tr><th>Mês</th><th style="text-align:left">Destino</th><th>Valor</th><th class="act"></th></tr>
-    ${DB.poupancas.filter(p=>perParts(p.per)[0]===y).sort((a,b)=>a.per.localeCompare(b.per)).map(p=>`<tr><td><span class="lg-only">${MESES[perParts(p.per)[1]-1]}</span><span class="sm-only">${MES3[perParts(p.per)[1]-1]}</span></td><td class="wrap" style="text-align:left">${esc(p.destino)}</td><td>${eur(p.valor)}</td><td class="act"><button class="delbtn" title="Remover" aria-label="Remover" data-delpoup="${p.id}">${TRASH}</button></td></tr>`).join("")||`<tr><td colspan="4" class="muted">Sem poupanças neste ano.</td></tr>`}
-  </table>
+  <div class="panel" style="margin-bottom:16px"><h2>Rendimentos <span class="tot">${eur(MESES.reduce((t,_,i)=>t+rendOf(perKey(y,i+1)),0))}</span></h2>
+    <div class="rend-wrap"><div class="rend-g">${MESES.map((n,i)=>{const k=perKey(y,i+1);const p=planOf(k)||{};const extra=[+p.outros>0?"+ "+eur(+p.outros).replace(/,00(?=\s*€)/,"")+" extra":"",+p.cartao>0?"🍽️ "+eur(+p.cartao).replace(/,00(?=\s*€)/,""):"",p.notas?"📝":""].filter(Boolean).join(" · ");
+      return `<button type="button" class="rend-m ${k===curPeriod()?"cur":""} ${rendOf(k)?"":"vazio"}" data-planedit="${k}" title="${esc(p.notas||"Editar "+n)}"><small>${MES3[i]}</small><b>${rendOf(k)?eur(rendOf(k)).replace(/,00(?=\s*€)/,""):"–"}</b>${extra?`<span class="rend-x">${extra}</span>`:""}</button>`}).join("")}</div>
+    <div class="muted" style="font-size:12px">Toca num mês para mudar o salário, outros rendimentos (subsídios, extras), o cartão refeição ou notas.</div></div></div>
+  <div class="panel"><h2>Poupança do ano <span class="tot">${eur(DB.poupancas.filter(p=>perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0))}</span></h2>
+    <div class="poup-l">${(()=>{const ps=DB.poupancas.filter(p=>perParts(p.per)[0]===y);const ds=[...new Set(ps.map(p=>p.destino))];
+      if(!ds.length)return `<div class="empty">Sem poupanças neste ano.</div>`;
+      return ds.map(d=>{const it=ps.filter(p=>p.destino===d).sort((a,b)=>a.per.localeCompare(b.per));const tot=it.reduce((s,p)=>s+(+p.valor||0),0);
+        const vals=[...new Set(it.map(p=>+p.valor))];const ms=new Set(it.map(p=>perParts(p.per)[1]));const open=UI.poupOpen===d;
+        return `<div class="poup-d ${open?"open":""}"><button type="button" class="poup-h" data-act="poupopen" data-d="${esc(d)}"><span class="poup-n">${esc(d)} <span class="muted">· ${vals.length===1&&it.length>1?eur(vals[0]).replace(/,00(?=\s*€)/,"")+"/mês × "+it.length:it.length+(it.length===1?" depósito":" depósitos")}</span></span><b>${eur(tot)}</b>
+          <span class="poup-ms">${MES3.map((n,i)=>`<i class="${ms.has(i+1)?"on":""}" title="${MESES[i]}">${n.charAt(0)}</i>`).join("")}</span></button>
+          ${open?`<div class="poup-it">${it.map(p=>`<div><span>${MESES[perParts(p.per)[1]-1]}</span><span>${eur(p.valor)}</span><button class="delbtn" title="Remover" aria-label="Remover" data-delpoup="${p.id}">${TRASH}</button></div>`).join("")}</div>`:""}</div>`}).join("")})()}</div>
   <div class="foot" style="flex-wrap:wrap;align-items:center">
     <select id="npMes">${MESES.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("")}</select>
     <select id="npDest">${DB.config.destinos.map(d=>`<option>${esc(d)}</option>`).join("")}</select>
@@ -863,12 +879,14 @@ document.addEventListener("click",async e=>{
   const rf=e.target.closest("[data-rmf]");if(rf){const k=rf.dataset.rmf,v=rf.dataset.rmv,f=UI.filtro;
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
+  const pe=e.target.closest("[data-planedit]");if(pe){openPlanMes(pe.dataset.planedit);return}
   const ce2=e.target.closest("[data-catedit]");if(ce2){openCat(+ce2.dataset.catedit);return}
   const fd=e.target.closest("[data-fer]");if(fd){UI.ferSel=UI.ferSel===fd.dataset.fer?null:fd.dataset.fer;render();return}
   const es=e.target.closest("[data-estilo-set]");if(es){setEstilo(es.dataset.estiloSet);return}
   const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
   const gl=e.target.closest("[data-goal]");if(gl&&!e.target.closest("[data-act]")){openGoal(gl.dataset.goal);return}
   if(e.target.closest("[data-gogoal]")){setView("contas");return}
+  const gc=e.target.closest("[data-gocat]");if(gc){UI.filtro={...UI.filtro,q:"",anos:[UI.ano],meses:[],tipo:"",cats:[gc.dataset.gocat],sit:[],dir:"",min:"",max:"",prest:false};setView("movimentos");return}
   const ts=e.target.closest("[data-trsel]");if(ts){UI.trf.sel=ts.dataset.trsel;render();return}
   const cs=e.target.closest("[data-conta]");if(cs&&!e.target.closest("[data-act]")){UI.conta=cs.dataset.conta;render();if(window.innerWidth<900){const el=$("#contaDet");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
   const gd=e.target.closest("[data-godep]");if(gd){UI.conta=gd.dataset.godep;setView("contas");return}
@@ -892,7 +910,12 @@ document.addEventListener("click",async e=>{
     case"transinfo":{const S=sums(UI.per);toast(S.trans>0?`Sobraram ${eur(S.trans)} no mês anterior: entram aqui como receita.`:`O mês anterior fechou em negativo: ${eur(-S.trans)} descontados aqui.`);break}
     case"savetrans":{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔");break}
     case"delprest":{if(t.dataset.confirm){const g=editing.prest.grupo;const n=DB.movimentos.filter(x=>x.prest&&x.prest.grupo===g).length;DB.movimentos=DB.movimentos.filter(x=>!(x.prest&&x.prest.grupo===g));closeModal();changed();toast(`${n} prestações apagadas`)}else{t.dataset.confirm="1";t.textContent="Confirmar: apagar todas"}break}
-    case"goprest":UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
+    case"plansave":{const k=editing.plan;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
+      const n=id=>{const v=$(id).value;return v===""?0:Math.round(+v*100)/100};p.salario=n("#plSal");p.outros=n("#plOut");p.cartao=n("#plCar");p.notas=$("#plNot").value.trim();
+      closeModal();changed();toast("Rendimento guardado");break}
+    case"poupopen":UI.poupOpen=UI.poupOpen===t.dataset.d?null:t.dataset.d;render();break;
+    case"presttoggle":UI.prestOpen=!UI.prestOpen;render();break;
+    case"goprest":UI.prestOpen=true;UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
     case"savegoal":saveGoal();break;
     case"gocontas":setView("contas");break;
     case"movmore":{const y=(document.querySelector("main")||document.documentElement).scrollTop;UI.movLim+=120;render();const mm=document.querySelector("main");if(mm&&window.innerWidth<=900)mm.scrollTop=y;else window.scrollTo(0,window.scrollY);break}

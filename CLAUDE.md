@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=42`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=43`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -60,3 +60,6 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 20. Feriados nas Definições como mini calendário do ano (‹ ano ›, 12 meses com os dias marcados, nome calculado em `ferNome`, tocar para ver/remover, adicionar data, repor nacionais); alterações aos feriados gravam logo, "Guardar dia" só para o dia do ordenado.
 21. Saldo do mês anterior nas Definições só com 2 caixas (ligar; descontar se negativo), gravam ao marcar; `transitar.desde` mantém-se mas já não se mostra.
 22. Categorias nas Definições: só as com orçamento aparecem, com barra do gasto do mês atual (verde/âmbar ≥80%/vermelho >100%); as restantes em etiquetas ("Ver todas"); tocar abre janela para nome/orçamento/apagar; mudar o nome atualiza os movimentos.
+23. Espaço: Mensal com cartões em faixa (`.cards.strip`: 7 numa linha ≥1200px, 4 colunas 901–1199, plafond + 3 colunas no telemóvel); linhas compactas em todas as listas `.row` (uma linha, data curta `fmtDs`, estado em ícone `stIcon`, etiquetas `.chip` escondidas nas linhas).
+24. Plano: rendimentos em grelha de 12 meses (tocar abre `openPlanMes`); poupança do ano agrupada por destino com meses marcados (tocar mostra/apaga depósitos); sem o aviso "Objetivos… agora em Contas"; prestações numa linha que abre o quadro (`UI.prestOpen`).
+25. Anual: "Por categoria" em largura total, barras em 2 colunas com total e média/mês (vermelho se passar o orçamento); tocar abre Movimentos filtrados pela categoria e ano.
