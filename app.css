@@ -1027,3 +1027,9 @@ svg.logo.p3{width:34px;height:42px;margin-left:4px}.appbar-logo svg.logo.p3{widt
 [data-estilo=neon] svg.logo.p3 .s-ser{stroke:var(--accent);stroke-opacity:.5}
 [data-estilo=neon] svg.logo.p3 .s-in{fill:rgba(var(--accent-rgb),.1)}[data-estilo=neon] svg.logo.p3 .s-eur{stroke:var(--accent)}
 [data-estilo=vidro] svg.logo.p3 .s-in{fill:rgba(20,16,50,.45)}
+/* Barra do topo (PC): transparente no topo da página; ganha fundo só ao descer */
+@media (min-width:901px){
+  .appbar{background:transparent;transition:background-color .15s,box-shadow .15s}
+  html.scrolled .appbar{background:var(--bg);box-shadow:0 1px 0 var(--line),0 6px 16px -10px rgba(0,0,0,.35)}
+  html.scrolled[data-estilo=vidro] .appbar{background:var(--grad) fixed}
+}

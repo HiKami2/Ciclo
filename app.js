@@ -1224,3 +1224,6 @@ setTimeout(()=>setTheme(getTheme()),0);
       document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})});
       setInterval(()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})},5*60e3)}).catch(()=>{})}
 })();
+
+/* Barra do topo: fundo só depois de descer a página (PC) */
+(()=>{let on=false;const f=()=>{const s=window.scrollY>4;if(s!==on){on=s;document.documentElement.classList.toggle("scrolled",s)}};window.addEventListener("scroll",f,{passive:true});f()})();
