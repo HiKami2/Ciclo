@@ -1017,7 +1017,7 @@ function reloadApp(msg){if(reloading)return;
 async function refreshApp(){const b=$("#refreshBtn");if(b.classList.contains("spin"))return;b.classList.add("spin");
   try{
     if(SWREG){await SWREG.update().catch(()=>{});
-      if(SWREG.installing||SWREG.waiting){toast("Versão nova encontrada: a atualizar…");return} // recarrega sozinha quando estiver pronta
+      if(SWREG.installing||SWREG.waiting){toast("Versão nova encontrada: a atualizar…");setTimeout(()=>reloadApp("Atualizada para a versão nova ✔"),6000);return} // recarrega quando estiver pronta (ou ao fim de 6 s)
     }else if(location.protocol!=="https:"){reloadApp("Atualizado ✔");return}
     if(SYNC&&KEY){await syncNow()}
     render();toast(!(SYNC&&KEY)?"Atualizado ✔":syncState==="idle"?"Atualizado ✔ Dados sincronizados":syncState==="offline"?"Sem ligação: estás a ver os dados deste dispositivo":"Não foi possível sincronizar: "+syncErr)
@@ -1042,7 +1042,11 @@ setTimeout(()=>setTheme(getTheme()),0);
   if("serviceWorker" in navigator&&location.protocol==="https:"){
     const had=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)reloadApp("Atualizada para a versão nova ✔")});
-    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{SWREG=r;r.update().catch(()=>{});
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{SWREG=r;
+      // recarrega quando uma versão nova fica ativa, mesmo que esta página não esteja a ser controlada (ex.: depois de Ctrl+Shift+R)
+      const watch=w=>{if(w)w.addEventListener("statechange",()=>{if(w.state==="activated")reloadApp("Atualizada para a versão nova ✔")})};
+      r.addEventListener("updatefound",()=>{if(r.active)watch(r.installing)});if(r.active)watch(r.installing||r.waiting);
+      r.update().catch(()=>{});
       document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})});
       setInterval(()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})},5*60e3)}).catch(()=>{})}
 })();
