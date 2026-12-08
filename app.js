@@ -205,7 +205,7 @@ function poupOf(k){return DB.poupancas.filter(p=>p.per===k).reduce((s,p)=>s+(+p.
 /* --- depósitos em contas mostrados como linhas (só leitura; os dados continuam em DB.poupancas) --- */
 function depsOf(k){return DB.poupancas.filter(p=>p.per===k)}
 const depDesc=p=>"Depósito em "+p.destino;
-function depRowHTML(p,meta){return `<div class="row dep" data-godep="${esc(p.destino)}" title="Abrir a conta ${esc(p.destino)}"><div class="av" style="background:var(--blue-soft)">🏦</div>
+function depRowHTML(p,meta){return `<div class="row dep" data-godep="${esc(p.destino)}" title="Abrir a conta ${esc(p.destino)}"><div class="av ci" style="--ch:222;--cl:50%">${ico("bank")}</div>
   <div class="txt"><div class="d">${esc(depDesc(p))}</div><div class="m">${meta}</div></div>
   <div class="rt"><div class="v dep">${eur(+p.valor||0)}</div><span class="chip dep">Depositado</span></div></div>`}
 /* --- saldo transitado do mês anterior --- */
@@ -232,7 +232,7 @@ function render(){SUMC=new Map();if(UI.view==="transf"&&window.innerWidth<=900)U
   $("#main").innerHTML=banner()+v();bindView();renderSaveState()}
 function banner(){
   if(!SYNC&&UI.view!=="definicoes")return `<div class="banner info">☁️ Liga a sincronização para usares os mesmos dados no telemóvel e no PC. <button class="btn small" data-act="syncsetup">Configurar sincronização</button></div>`;
-  if(syncState==="locked")return `<div class="banner">🔒 ${esc(syncErr||"Falta a palavra-passe neste dispositivo.")} <button class="btn small" data-act="syncsetup">Introduzir palavra-passe</button></div>`;
+  if(syncState==="locked")return `<div class="banner">${ico("lock")} ${esc(syncErr||"Falta a palavra-passe neste dispositivo.")} <button class="btn small" data-act="syncsetup">Introduzir palavra-passe</button></div>`;
   if(syncState==="error")return `<div class="banner">⚠️ ${esc(syncErr)} <button class="btn small" data-act="syncnow">Tentar de novo</button> <button class="btn small" data-act="syncsetup">Rever configuração</button></div>`;
   return ""}
 function renderSaveState(){
@@ -241,18 +241,29 @@ function renderSaveState(){
   else if(syncState==="syncing")h=`<span class="dot" style="background:var(--blue)"></span><b>A sincronizar…</b>`;
   else if(syncState==="offline")h=`<span class="dot" style="background:var(--amber)"></span><b>Sem internet</b><br>Guardado no dispositivo; sincroniza depois`;
   else if(syncState==="error"||syncState==="locked")h=`<span class="dot" style="background:var(--red)"></span><b>Por sincronizar</b><br>${esc(syncErr)}`;
-  else h=`<span class="dot" style="background:var(--green)"></span><b>${pending?"Por sincronizar…":"Sincronizado"}</b><br>${lastSync?"às "+hm(lastSync):""} · 🔒 encriptado`;
+  else h=`<span class="dot" style="background:var(--green)"></span><b>${pending?"Por sincronizar…":"Sincronizado"}</b><br>${lastSync?"às "+hm(lastSync):""} · ${ico("lock")} encriptado`;
   e.innerHTML=h;const m=$("#syncMini");if(m){const t=h.split("<br>")[0];m.innerHTML=t.replace(/<b>/,"<span class=\"sm-txt\">").replace(/<\/b>/,"</span>");m.title=t.replace(/<[^>]+>/g,"")}}
 
 function yearsAvail(){const ys=new Set([new Date().getFullYear()]);
   DB.movimentos.forEach(m=>{const p=periodOf(m);if(p)ys.add(perParts(p)[0])});DB.plano.forEach(p=>ys.add(perParts(p.per)[0]));
   const a=[...ys].sort();a.push(a[a.length-1]+1);return a}
+/* ---------- Ícones (traço, desenhados à mão; sem dependências) ---------- */
+const ICO={"tv": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 3l4 4 4-4\"/>", "car": "<path d=\"M5 17H3v-5l2-5h10l4 5h1a1 1 0 0 1 1 1v4h-2\"/><circle cx=\"7.5\" cy=\"17\" r=\"2\"/><circle cx=\"16.5\" cy=\"17\" r=\"2\"/><path d=\"M9.5 17h5M3 12h16\"/>", "fuel": "<path d=\"M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M4 11h10\"/><path d=\"M14 10h1.5a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 0 3 0V8l-3-3\"/>", "home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9\"/>", "food": "<path d=\"M5 3v7a2.5 2.5 0 0 0 5 0V3M7.5 3v18\"/><path d=\"M18 21V3c-2 1-3.5 3.5-3.5 7v3H18\"/>", "bag": "<path d=\"M5.5 8h13l-1.2 11.2a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8z\"/><path d=\"M9 11V6.5a3 3 0 0 1 6 0V11\"/>", "plane": "<path d=\"M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z\"/>", "ticket": "<path d=\"M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2z\"/><path d=\"M15 5v2M15 11v2M15 17v2\"/>", "gift": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5\"/>", "dice": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"3\"/><circle cx=\"8.5\" cy=\"8.5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"15.5\" cy=\"15.5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\".9\" fill=\"currentColor\"/><circle cx=\"15.5\" cy=\"8.5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"15.5\" r=\".9\" fill=\"currentColor\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1\"/><path d=\"M16 4.3a3.5 3.5 0 0 1 0 7M21 20v-1a5 5 0 0 0-3-4.6\"/>", "heart": "<path d=\"M19.5 12.6L12 20l-7.5-7.4A4.8 4.8 0 1 1 12 6.1a4.8 4.8 0 1 1 7.5 6.5z\"/><path d=\"M5 12.5h3l1.5-2.5 3 5 1.5-2.5h5\"/>", "bank": "<path d=\"M3 21h18M3 10h18M5 6l7-3 7 3M5 10v11M19 10v11M9 14v3M12 14v3M15 14v3\"/>", "coffee": "<path d=\"M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z\"/><path d=\"M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3M3 21h14\"/>", "cash": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M6 12h.01M18 12h.01\"/>", "scale": "<path d=\"M12 4v16M7 20h10M5 8h14\"/><path d=\"M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z\"/>", "box": "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9z\"/><path d=\"M4 7.5l8 4.5 8-4.5M12 12v9\"/>", "cart": "<circle cx=\"7\" cy=\"19\" r=\"1.7\"/><circle cx=\"17\" cy=\"19\" r=\"1.7\"/><path d=\"M3 3h2l2 12h11\"/><path d=\"M6 6h14l-1.5 6H7\"/>", "swap": "<path d=\"M4 9h15l-4-4M20 15H5l4 4\"/>", "school": "<path d=\"M22 9L12 5 2 9l10 4 10-4v6\"/><path d=\"M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4\"/>", "tag": "<path d=\"M3 5v6.2a2 2 0 0 0 .6 1.4l8 8a2 2 0 0 0 2.8 0l6-6a2 2 0 0 0 0-2.8l-8-8A2 2 0 0 0 11 3H5a2 2 0 0 0-2 2z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.2\" fill=\"currentColor\"/>", "card": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.5\"/><path d=\"M3 10h18M7 15h2M12 15h3\"/>", "carry": "<path d=\"M9 14l-5-5 5-5\"/><path d=\"M4 9h10a6 6 0 0 1 0 12h-2\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "palette": "<path d=\"M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"7\" r=\"1\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"7.5\" r=\"1\" fill=\"currentColor\"/>", "calendar": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"16\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/>", "door": "<path d=\"M14 12v.01M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "wallet": "<path d=\"M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6\"/><path d=\"M20 12v4h-4a2 2 0 0 1 0-4z\"/>", "cloud": "<path d=\"M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z\"/>", "paw": "<circle cx=\"6.5\" cy=\"10\" r=\"1.7\"/><circle cx=\"10\" cy=\"6\" r=\"1.7\"/><circle cx=\"14.5\" cy=\"6\" r=\"1.7\"/><circle cx=\"18\" cy=\"10\" r=\"1.7\"/><path d=\"M8 17c0-2.6 1.9-4.8 4-4.8s4 2.2 4 4.8c0 1.5-1.1 2.3-2.4 2.3-.7 0-1-.4-1.6-.4s-.9.4-1.6.4C9.1 19.3 8 18.5 8 17z\"/>", "phone": "<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"2\"/><path d=\"M11 18h2\"/>", "wifi": "<path d=\"M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 15.8a4.6 4.6 0 0 1 6.4 0\"/><circle cx=\"12\" cy=\"19\" r=\".9\" fill=\"currentColor\"/>", "bolt": "<path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/>", "drop": "<path d=\"M12 3.5c3 3.8 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.7 6-10.5z\"/>", "pill": "<path d=\"M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7z\"/><path d=\"M7 10l7 7\"/>", "game": "<path d=\"M6.5 8h11A4.5 4.5 0 0 1 22 12.5v.5a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-.5A4.5 4.5 0 0 1 6.5 8z\"/><path d=\"M7 10.5v3M5.5 12h3\"/><circle cx=\"16\" cy=\"11\" r=\".9\" fill=\"currentColor\"/><circle cx=\"18\" cy=\"13\" r=\".9\" fill=\"currentColor\"/>", "book": "<path d=\"M5 19.5V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12\"/>", "shirt": "<path d=\"M8.5 3L3 6l2 4.5 3-1V21h8V9.5l3 1L21 6l-5.5-3a3.5 3.5 0 0 1-7 0z\"/>", "bus": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 11h16M7.5 21v-3M16.5 21v-3\"/><circle cx=\"8\" cy=\"14.5\" r=\".9\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"14.5\" r=\".9\" fill=\"currentColor\"/>", "bike": "<circle cx=\"6\" cy=\"16.5\" r=\"3.5\"/><circle cx=\"18\" cy=\"16.5\" r=\"3.5\"/><path d=\"M6 16.5L9.5 9h6l2.5 7.5M9.5 9L8 6H5.5M15 6h2.5\"/>", "wrench": "<path d=\"M15 3.5a5 5 0 0 0-4.6 6.9L4 16.8a2 2 0 0 0 2.8 2.8l6.4-6.4A5 5 0 0 0 20.5 9L17.5 12 14.5 11l-1-3z\"/>", "music": "<path d=\"M9 18V5.5l11-2V16\"/><circle cx=\"6.5\" cy=\"18\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"16\" r=\"2.5\"/>", "plant": "<path d=\"M12 21v-9\"/><path d=\"M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14.5c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z\"/>", "dumbbell": "<path d=\"M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11\"/>", "scissors": "<circle cx=\"6\" cy=\"6.5\" r=\"2.8\"/><circle cx=\"6\" cy=\"17.5\" r=\"2.8\"/><path d=\"M8.4 8.2L20 19M8.4 15.8L20 5\"/>", "star": "<path d=\"M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.4l-5.5 3 1-6.3L3 9.7l6.2-.9z\"/>", "heartp": "<path d=\"M19.5 12.6L12 20l-7.5-7.4A4.8 4.8 0 1 1 12 6.1a4.8 4.8 0 1 1 7.5 6.5z\"/>"};
+const CAT_ICO={"Subscrições": "tv", "Carro": "car", "Combustível": "fuel", "Casa": "home", "Restauração": "food", "Compras": "bag", "Viagens": "plane", "Lazer": "ticket", "Prendas": "gift", "Apostas": "dice", "Família e amigos": "users", "Saúde e desporto": "heart", "Banco e taxas": "bank", "Dia a dia": "coffee", "Entradas": "cash", "Ajustes": "scale", "Outros": "box", "Supermercado": "cart", "Transferências": "swap", "Educação": "school"};
+function ico(n,cls=""){return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||ICO.tag}</svg>`}
+const catKey=c=>CAT_ICO[c]?c:Object.keys(CAT_ICO).find(k=>N0(k)===N0(c));
+const ICO_PICK=["tv","car","fuel","home","food","bag","plane","ticket","gift","dice","users","heart","bank","coffee","cash","scale","box","cart","swap","school","paw","phone","wifi","bolt","drop","pill","game","book","shirt","bus","bike","wrench","music","plant","dumbbell","scissors","star","heartp","card","wallet","tag"];
+const hashHue=c=>{let h=0;for(const ch of N0(c))h=(h*31+ch.charCodeAt(0))%360;return h};
+function catCfg(c){return (DB&&DB.config.categorias||[]).find(x=>N0(x.nome)===N0(c))}
+function catIco(c){const g=catCfg(c);if(g&&g.icone&&ICO[g.icone])return g.icone;const k=catKey(c);return k?CAT_ICO[k]:"tag"}
+function catHue(c){if(!c)return null;const g=catCfg(c);if(g&&g.hue!=null)return g.hue;const k=catKey(c);return k?CAT_HUE[k]:hashHue(c)}
 const CAT_ICON={"Subscrições":"📺","Carro":"🚗","Combustível":"⛽","Casa":"🏠","Restauração":"🍽️","Compras":"🛍️","Viagens":"✈️","Lazer":"🎭","Prendas":"🎁","Apostas":"🎲","Família e amigos":"👨‍👩‍👧","Saúde e desporto":"💪","Banco e taxas":"🏦","Dia a dia":"☕","Entradas":"💶","Ajustes":"⚖️","Outros":"📦","Supermercado":"🛒","Transferências":"↔️","Educação":"🎓"};
 const CAT_HUE={"Subscrições":265,"Carro":215,"Combustível":30,"Casa":160,"Restauração":12,"Compras":330,"Viagens":195,"Lazer":285,"Prendas":350,"Apostas":45,"Família e amigos":140,"Saúde e desporto":100,"Banco e taxas":225,"Dia a dia":25,"Entradas":145,"Ajustes":0,"Outros":40,"Supermercado":120,"Transferências":210,"Educação":250};
-const catIcon=c=>CAT_ICON[c]||CAT_ICON[Object.keys(CAT_ICON).find(k=>N0(k)===N0(c))]||"🏷️";
-function avatar(c){const h=CAT_HUE[c];return `<div class="av" ${h!=null?`style="background:hsl(${h} 80% 50% / .13)"`:""}>${catIcon(c)}</div>`}
-function avatarMini(c){return `<span class="avm">${catIcon(c)}</span>`}
-function rowHTML(x,meta){if(x.prest)meta=`<span class="pbadge">💳 ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
+const catL=h=>h==null?50:(h>=35&&h<=175?39:50);
+const catIcon=c=>{const h=catHue(c);return `<span class="avm ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</span>`};
+function avatar(c){const h=catHue(c);return `<div class="av ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</div>`}
+function avatarMini(c){return catIcon(c)}
+function rowHTML(x,meta){if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
   <div class="rt"><div class="v ${x.valor<0?"in":""}">${x.valor==null?"—":(x.valor<0?"+ "+eur(-x.valor):eur(x.valor))}</div>${stIcon(s)}</div></div>`}
 /* estado em ícone (linhas compactas) */
@@ -266,7 +277,7 @@ function vMensal(){
   const k=UI.per;const [y,m]=perParts(k);const [s,e]=periodRange(k);const S=sums(k);
   const avail=S.rend+S.rec+Math.max(0,S.trans),used=avail>0?Math.min(1,(S.fixas+S.variaveis+S.poup+Math.max(0,-S.trans))/avail):0;
   const prevName=MESES[perParts(addMonths(k,-1))[1]-1].toLowerCase();
-  const transRow=S.trans?`<div class="row virtual" data-act="transinfo"><div class="av" style="background:hsl(145 70% 45% / .14)">↪️</div>
+  const transRow=S.trans?`<div class="row virtual" data-act="transinfo"><div class="av ci" style="--ch:145;--cl:39%">${ico("carry")}</div>
     <div class="txt"><div class="d">Saldo de ${prevName}</div><div class="m">Automático · sobra do plafond do mês anterior</div></div>
     <div class="rt"><div class="v ${S.trans>0?"in":""}">${S.trans>0?"+ "+eur(S.trans):"− "+eur(-S.trans)}</div><span class="chip ${S.trans>0?"rec":"sem"}">${S.trans>0?"Transitado":"Em falta"}</span></div></div>`:"";
   const ys=yearsAvail();
@@ -300,7 +311,7 @@ function vMensal(){
     <div class="card"><div class="lbl">Por pagar</div><div class="val" style="color:var(--amber)">${eur(S.pend)}</div></div>
   </div>
   ${(()=>{const pm=movsOf(k).filter(x=>x.prest);if(!pm.length)return"";const v=pm.reduce((t,x)=>t+gasto(x),0);
-    return `<button class="pline" data-act="goprest">💳 Prestações neste mês: <b>${eur(v)}</b> <span class="muted">(${pm.length})</span><span class="muted" style="margin-left:auto">ver todas ›</span></button>`})()}
+    return `<button class="pline" data-act="goprest">${ico("card")} Prestações neste mês: <b>${eur(v)}</b> <span class="muted">(${pm.length})</span><span class="muted" style="margin-left:auto">ver todas ›</span></button>`})()}
   ${S.rend===0?`<div class="banner info">Ainda não tens rendimento definido para ${MESES[m-1]} ${y}. <button class="btn small" data-act="goplano">Definir no Plano</button></div>`:""}
   <div class="grid2">
     <div class="panel"><h2>Despesas fixas <span class="count">${fix.length} itens</span><span class="tot">${eur(tot(fix))}</span></h2>
@@ -311,10 +322,10 @@ function vMensal(){
       <div class="foot"><button class="btn small" data-act="addvar">+ Variável</button><button class="btn small" data-act="addrec">+ Recebido</button></div></div>
   </div>
   ${(()=>{const ds=depsOf(k);if(!ds.length&&!contasList().length)return"";
-    if(!UI.depOpen)return `<button class="pline dep-line" data-act="depopen"><span>🏦 Depósitos em contas: <b>${eur(S.poup)}</b> <span class="muted">(${ds.length})</span></span><span class="muted" style="margin-left:auto">${ds.length?"ver ›":"depositar ›"}</span></button>`;
+    if(!UI.depOpen)return `<button class="pline dep-line" data-act="depopen"><span>${ico("bank")} Depósitos em contas: <b>${eur(S.poup)}</b> <span class="muted">(${ds.length})</span></span><span class="muted" style="margin-left:auto">${ds.length?"ver ›":"depositar ›"}</span></button>`;
     return `<div class="panel dep-panel"><h2>Depósitos em contas <span class="count">${ds.length} ${ds.length===1?"item":"itens"}</span><span class="tot" style="color:var(--blue)">${eur(S.poup)}</span><button class="btn small" data-act="depopen">Fechar</button></h2>
       <div class="list">${ds.map(p=>depRowHTML(p,`sai do plafond`)).join("")||`<div class="empty">Sem depósitos neste mês.</div>`}</div>
-      ${contasList().length?`<div class="foot"><button class="btn small" data-act="depconta" data-per="${k}">🏦 Depositar</button></div>`:""}</div>`})()}`}
+      ${contasList().length?`<div class="foot"><button class="btn small" data-act="depconta" data-per="${k}">${ico("bank")} Depositar</button></div>`:""}</div>`})()}`}
 
 /* ---------- Anual ---------- */
 function vAnual(){
@@ -373,9 +384,9 @@ function vAnual(){
 const SIT=[["pago","Pago"],["pend","Pendente"],["paus","Pausado"],["rec","Recebido"],["sem","Sem valor"]];
 function filtroAtivo(f){const out=[];
   f.anos.forEach(v=>out.push(["anos",v,String(v)]));f.meses.forEach(v=>out.push(["meses",v,MESES[v-1]]));
-  if(f.tipo)out.push(["tipo",f.tipo,f.tipo==="Fixa"?"Fixas":"Variáveis"]);f.cats.forEach(v=>out.push(["cats",v,catIcon(v)+" "+v]));
+  if(f.tipo)out.push(["tipo",f.tipo,f.tipo==="Fixa"?"Fixas":"Variáveis"]);f.cats.forEach(v=>out.push(["cats",v,v]));
   f.sit.forEach(v=>out.push(["sit",v,SIT.find(x=>x[0]===v)[1]]));if(f.dir)out.push(["dir",f.dir,f.dir==="g"?"Só gastos":"Só recebidos"]);
-  if(f.min!=="")out.push(["min",f.min,"≥ "+eur(+f.min)]);if(f.max!=="")out.push(["max",f.max,"≤ "+eur(+f.max)]);if(f.prest)out.push(["prest",1,"💳 Prestações"]);return out}
+  if(f.min!=="")out.push(["min",f.min,"≥ "+eur(+f.min)]);if(f.max!=="")out.push(["max",f.max,"≤ "+eur(+f.max)]);if(f.prest)out.push(["prest",1,"Prestações"]);return out}
 function passa(m,f){const p=periodOf(m);const [y,mm]=p?perParts(p):[null,null];
   if(f.anos.length&&!f.anos.includes(y))return false;if(f.meses.length&&!f.meses.includes(mm))return false;
   if(f.tipo&&m.tipo!==f.tipo)return false;if(f.cats.length&&!f.cats.includes(m.cat))return false;
@@ -514,7 +525,7 @@ function goalCard(i){
     <div class="goal-h"><div class="goal-n">${esc(i)}</div><span class="chip ${chipTxt[0]}">${chipTxt[1]}</span></div>
     <div class="goal-v">${eur(r.guardado)}${r.obj?` <span class="muted">de ${eur(r.obj)}</span>`:""}</div>
     ${r.obj?`<div class="gbar"><i class="plan" style="width:${(r.pctPlan*100).toFixed(1)}%"></i><i style="width:${(r.pct*100).toFixed(1)}%"></i></div>`:""}
-    ${r.prazo?`<div class="goal-m">📅 ${prazoTxt}</div>`:""}
+    ${r.prazo?`<div class="goal-m">${ico("calendar")} ${prazoTxt}</div>`:""}
     ${r.obj&&r.prazo&&r.falta>0?`<div class="goal-m">💡 Para chegares lá: <b>${eur(r.porMes)}/mês</b></div>`:""}
     ${r.planeado>r.guardado?`<div class="goal-m muted">Com o que já está planeado: ${eur(r.planeado)}</div>`:""}
     ${!r.obj?`<div class="goal-m muted">${r.media?`Média recente: ${eur(r.media)}/mês`:"Ainda sem depósitos"}</div>`:""}
@@ -529,7 +540,7 @@ function openGoal(name){
     <div class="field"><label>Objetivo (opcional)</label><label class="amount" style="padding:4px 16px"><input type="number" inputmode="decimal" step="0.01" min="0" id="gObj" value="${g.objetivo||""}" placeholder="Sem valor definido" style="font-size:26px !important;min-height:44px"><span style="font-size:20px">€</span></label></div>
     <div class="field"><label>Fim</label><div class="seg full" id="gTipo"><button type="button" data-p="sem" class="${fimV?"":"on"}">Sem data final</button><button type="button" data-p="ate" class="${fimV?"on":""}">Até um dia</button></div></div>
     <div class="field" id="gData" style="${fimV?"":"display:none"}"><input type="date" id="gFim" value="${fimV}"></div>
-    <label class="toggle"><input type="checkbox" id="gGuardar" ${g.guardar?"checked":""}> 🔒 Só para guardar (o dinheiro fica depositado, não se gasta daqui)</label>
+    <label class="toggle"><input type="checkbox" id="gGuardar" ${g.guardar?"checked":""}> ${ico("lock")} Só para guardar (o dinheiro fica depositado, não se gasta daqui)</label>
     <div class="muted" id="gInfo" style="font-size:12.5px"></div>
   </form>
   <div class="actions">${isNew?"":`<button class="btn danger left" data-act="delgoal">Apagar</button>`}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savegoal">Guardar</button></div>`;
@@ -572,11 +583,11 @@ function fimTxt(r){if(r.fim){const d=r.dias;return `até ${fmtD(r.fim)} · ${d>1
 const CONTA_HUE=c=>{let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))%360;return h};
 function contaCard(c){const r=contaInfo(c),on=UI.conta===c;
   return `<div class="conta ${on?"on":""} ${r.ativa?"":"done"}" data-conta="${esc(c)}" style="--h:${CONTA_HUE(c)}">
-    <div class="conta-h"><span class="conta-ic">${esc(c.trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(c)}</div>${r.g.guardar?`<span class="lock" title="Só para guardar">🔒</span>`:""}${r.fim&&r.dias>=0&&r.dias<=14?`<span class="chip pend">${r.dias===0?"hoje":r.dias+" d"}</span>`:""}</div>
+    <div class="conta-h"><span class="conta-ic">${esc(c.trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(c)}</div>${r.g.guardar?`<span class="lock" title="Só para guardar">${ico("lock")}</span>`:""}${r.fim&&r.dias>=0&&r.dias<=14?`<span class="chip pend">${r.dias===0?"hoje":r.dias+" d"}</span>`:""}</div>
     <div class="conta-v ${r.saldo<0?"neg":""}">${eur(r.saldo)}</div>
     <div class="conta-m">${r.g.guardar?"guardado · não se mexe":r.gasto?`gasto ${eur(r.gasto)} de ${eur(r.entrou)}`:r.obj?`objetivo ${eur(r.obj)}`:"disponível"}</div>
     <div class="gbar">${r.gasto?`<i class="use" style="width:${(r.uso*100).toFixed(1)}%"></i>`:r.obj?`<i style="width:${((r.pct||0)*100).toFixed(1)}%"></i>`:""}</div>
-    <div class="conta-m muted">📅 ${fimTxt(r)}</div></div>`}
+    <div class="conta-m muted">${ico("calendar")} ${fimTxt(r)}</div></div>`}
 function vContas(){
   const cs=contasList();if(UI.conta&&!cs.includes(UI.conta))UI.conta=null;
   if(!UI.conta&&cs.length){const inf=cs.map(c=>({c,r:contaInfo(c)}));const pick=inf.filter(x=>x.r.fim&&x.r.dias>=0).sort((a,b)=>a.r.dias-b.r.dias)[0]||inf.sort((a,b)=>b.r.saldo-a.r.saldo)[0];UI.conta=pick.c}
@@ -584,7 +595,7 @@ function vContas(){
   const head=`<h1>Gerir contas</h1><div class="sub">Contas secundárias: o dinheiro que pões de parte e o que gastas com ele. Os gastos daqui não contam no plafond do mês.</div>`;
   if(!cs.length)return head+`<div class="panel"><div class="empty">Ainda não tens contas. Cria uma para cada objetivo (ex.: Itália, Carro, Fundo de emergência).<br><br><button class="btn primary" data-act="newgoal">+ Nova conta</button></div></div>`;
   return head+`<div class="cards">
-    <div class="card hero"><div class="lbl">Saldo nas contas</div><div class="val">${eur(tot("saldo"))}</div><div class="hint">🔒 ${eur(all.filter(r=>r.g.guardar).reduce((s,r)=>s+r.saldo,0))} guardados · ${eur(all.filter(r=>!r.g.guardar).reduce((s,r)=>s+r.saldo,0))} para gastar</div></div>
+    <div class="card hero"><div class="lbl">Saldo nas contas</div><div class="val">${eur(tot("saldo"))}</div><div class="hint">${ico("lock")} ${eur(all.filter(r=>r.g.guardar).reduce((s,r)=>s+r.saldo,0))} guardados · ${eur(all.filter(r=>!r.g.guardar).reduce((s,r)=>s+r.saldo,0))} para gastar</div></div>
     <div class="card"><div class="lbl">Entrou</div><div class="val" style="color:var(--blue)">${eur(tot("entrou"))}</div><div class="hint">depósitos até hoje</div></div>
     <div class="card"><div class="lbl">Gasto das contas</div><div class="val">${eur(tot("gasto"))}</div><div class="hint">fora do plafond do mês</div></div>
   </div>
@@ -599,17 +610,17 @@ function contaDetail(c){const r=contaInfo(c);
   const porDia=!r.g.guardar&&r.fim&&r.dias>=0&&r.saldo>0?r.saldo/(r.dias+1):null;
   const rows=list.map(it=>it.k==="mov"?`<div class="row" data-cedit="${it.x.id}">${avatar(it.x.cat)}<div class="txt"><div class="d">${esc(it.x.desc)}</div><div class="m">${fmtD(it.x.data)} · ${esc(it.x.cat||"Sem categoria")}${it.x.nota?" · "+esc(it.x.nota):""}</div></div>
       <div class="rt"><div class="v ${it.x.valor<0?"in":""}">${it.x.valor<0?"+ "+eur(-it.x.valor):"− "+eur(it.x.valor)}</div></div></div>`
-    :`<div class="row dep"><div class="av" style="background:hsl(220 80% 55% / .13)">🏦</div><div class="txt"><div class="d">Depósito</div><div class="m">${fmtPer(it.per)} · ${it.fut?"planeado":"no Plano"}</div></div>
+    :`<div class="row dep"><div class="av ci" style="--ch:222;--cl:50%">${ico("bank")}</div><div class="txt"><div class="d">Depósito</div><div class="m">${fmtPer(it.per)} · ${it.fut?"planeado":"no Plano"}</div></div>
       <div class="rt"><div class="v in" style="color:var(--blue)">+ ${eur(it.valor)}</div>${it.fut?`<span class="chip paus">Planeado</span>`:""}</div></div>`).join("");
-  return `<div class="panel conta-det" id="contaDet"><h2>💰 ${esc(c)} <button class="btn small" data-act="editconta" data-c="${esc(c)}" style="margin-left:auto">Editar</button></h2>
-    <div class="body"><div class="cd-top"><div><div class="muted" style="font-size:12.5px;font-weight:600">${r.g.guardar?"🔒 Guardado":"Saldo disponível"}</div><div class="cd-saldo ${r.saldo<0?"neg":""}">${eur(r.saldo)}</div>
-      <div class="muted" style="font-size:12.5px">📅 ${fimTxt(r)}${r.obj?` · objetivo ${eur(r.obj)}`:""}</div></div>
+  return `<div class="panel conta-det" id="contaDet"><h2>${ico("wallet")} ${esc(c)} <button class="btn small" data-act="editconta" data-c="${esc(c)}" style="margin-left:auto">Editar</button></h2>
+    <div class="body"><div class="cd-top"><div><div class="muted" style="font-size:12.5px;font-weight:600">${r.g.guardar?ico("lock")+" Guardado":"Saldo disponível"}</div><div class="cd-saldo ${r.saldo<0?"neg":""}">${eur(r.saldo)}</div>
+      <div class="muted" style="font-size:12.5px">${ico("calendar")} ${fimTxt(r)}${r.obj?` · objetivo ${eur(r.obj)}`:""}</div></div>
       ${porDia!=null?`<div class="cd-dia"><b>${eur(porDia)}</b><span>por dia até ao fim</span></div>`:""}</div>
     <div class="cd-stats"><div><span>Entrou</span><b style="color:var(--blue)">${eur(r.entrou)}</b></div><div><span>Gasto</span><b>${eur(r.gasto)}</b></div><div><span>${r.g.guardar?"Objetivo":"Usado"}</span><b>${r.g.guardar?(r.obj?eur(r.obj):"–"):(r.uso*100).toFixed(0)+"%"}</b></div></div>
     <div class="gbar big" ${r.g.guardar?'style="display:none"':""}><i class="use" style="width:${(r.uso*100).toFixed(1)}%"></i></div>
     ${r.planeado>r.guardado?`<div class="muted" style="font-size:12.5px">Ainda tens ${eur(r.planeado-r.guardado)} planeados para meses seguintes.</div>`:""}
-    ${r.g.guardar?`<div class="banner info" style="margin:0">🔒 Conta só para guardar: o dinheiro fica depositado. Podes mudar isto em Editar.</div><div class="cd-act"><button class="btn primary" data-act="depconta" data-c="${esc(c)}">🏦 Depositar</button></div>`
-    :`<div class="cd-act"><button class="btn primary" data-act="addcmov" data-c="${esc(c)}">− Registar gasto</button><button class="btn" data-act="addcmov" data-k="r" data-c="${esc(c)}">+ Reembolso</button><button class="btn" data-act="depconta" data-c="${esc(c)}">🏦 Depositar</button></div>`}
+    ${r.g.guardar?`<div class="banner info" style="margin:0">${ico("lock")} Conta só para guardar: o dinheiro fica depositado. Podes mudar isto em Editar.</div><div class="cd-act"><button class="btn primary" data-act="depconta" data-c="${esc(c)}">${ico("bank")} Depositar</button></div>`
+    :`<div class="cd-act"><button class="btn primary" data-act="addcmov" data-c="${esc(c)}">− Registar gasto</button><button class="btn" data-act="addcmov" data-k="r" data-c="${esc(c)}">+ Reembolso</button><button class="btn" data-act="depconta" data-c="${esc(c)}">${ico("bank")} Depositar</button></div>`}
     ${catArr.length?`<div class="cd-cats">${catArr.map(([k,v])=>`<span class="cdc">${catIcon(k)} ${esc(k)} <b>${eur(v)}</b></span>`).join("")}</div>`:""}</div>
     <div class="list">${rows||`<div class="empty">Ainda sem movimentos nesta conta.</div>`}</div></div>`}
 function openContaMov(cm,preset={}){
@@ -621,7 +632,7 @@ function openContaMov(cm,preset={}){
   <form class="body" id="cmForm" autocomplete="off">
     <div class="seg full kind" id="kind"><button type="button" data-k="g" class="${rec?"":"on"}">− Gasto</button><button type="button" data-k="r" class="${rec?"on":""}">+ Reembolso</button></div>
     <label class="amount"><input type="number" inputmode="decimal" step="0.01" min="0" id="cVal" value="${editing.valor==null?"":Math.abs(editing.valor)}" placeholder="0,00" aria-label="Valor"><span>€</span></label>
-    <div class="field"><label>Conta</label><select id="cConta">${cs.map(c=>`<option value="${esc(c)}" ${c===editing.conta?"selected":""}>💰 ${esc(c)} · saldo ${eur(contaInfo(c).saldo)}</option>`).join("")}</select></div>
+    <div class="field"><label>Conta</label><select id="cConta">${cs.map(c=>`<option value="${esc(c)}" ${c===editing.conta?"selected":""}>${esc(c)} · saldo ${eur(contaInfo(c).saldo)}</option>`).join("")}</select></div>
     <div class="field"><label>Descrição</label><input type="text" id="cDesc" placeholder="Ex.: Jantar em Roma, Bilhetes…" list="cDescList" value="${esc(editing.desc)}" enterkeyhint="done"><datalist id="cDescList">${descs.map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div>
     <div class="field"><label>Data</label><input type="date" id="cData" value="${editing.data||""}"></div>
     <div class="field"><label>Categoria</label><div class="catchips" id="catChips">${DB.config.categorias.map(c=>`<button type="button" data-c="${esc(c.nome)}" class="${c.nome===editing.cat?"on":""}">${catIcon(c.nome)} ${esc(c.nome)}</button>`).join("")}</div></div>
@@ -648,7 +659,7 @@ function openDeposit(c,perSel){const cs=contasList();if(!cs.length){toast("Ainda
   const opts=[-1,0,1,2,3,4,5,6].map(i=>addMonths(cur,i));if(!opts.includes(sel)){opts.push(sel);opts.sort()}
   $("#modal").innerHTML=`<header>${escolher?"Depositar numa conta":"Depositar em "+esc(c)}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="dForm" autocomplete="off"><label class="amount"><input type="number" inputmode="decimal" step="0.01" min="0" id="dVal" placeholder="0,00"><span>€</span></label>
-    ${escolher?`<div class="field"><label>Conta</label><select id="dConta">${cs.map(x=>`<option value="${esc(x)}">💰 ${esc(x)}</option>`).join("")}</select></div>`:""}
+    ${escolher?`<div class="field"><label>Conta</label><select id="dConta">${cs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></div>`:""}
     <div class="field"><label>Mês</label><select id="dPer">${opts.map(k=>`<option value="${k}" ${k===sel?"selected":""}>${fmtPer(k)}</option>`).join("")}</select></div>
     <div class="muted" style="font-size:12.5px">Fica registado como poupança desse mês (no Plano) e sai do plafond desse mês.</div></form>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savedep">Depositar</button></div>`;
@@ -669,8 +680,8 @@ function prestPanel(){
   const divida=ativos.reduce((s,g)=>s+g.falta,0);const cur=curPeriod();
   const prox=[0,1,2,3].map(i=>{const k=addMonths(cur,i);return{k,v:DB.movimentos.filter(m=>m.prest&&periodOf(m)===k&&status(m).k==="pend").reduce((s,m)=>s+gasto(m),0)}});
   if(!UI.prestOpen){const pr=ativos.map(g=>g.prox).filter(Boolean).sort((a,b)=>(a.data||"").localeCompare(b.data||""))[0];
-    return `<button class="pline" id="prestPanel" data-act="presttoggle"><span>💳 ${ativos.length?`Prestações em curso: <b>${ativos.length}</b> · ${eur(divida)} em dívida${pr?` · próxima ${fmtDs(pr.data)}`:""}`:"Sem prestações em curso"}</span><span class="muted" style="margin-left:auto">ver ›</span></button>`}
-  return `<div class="panel" id="prestPanel" style="margin-bottom:16px"><h2>💳 Prestações em curso <span class="tot">${ativos.length?eur(divida)+" <span class=\"muted\" style=\"font-weight:500;font-size:12px\">em dívida</span>":""}</span><button class="btn small" data-act="presttoggle">Fechar</button></h2>
+    return `<button class="pline" id="prestPanel" data-act="presttoggle"><span>${ico("card")} ${ativos.length?`Prestações em curso: <b>${ativos.length}</b> · ${eur(divida)} em dívida${pr?` · próxima ${fmtDs(pr.data)}`:""}`:"Sem prestações em curso"}</span><span class="muted" style="margin-left:auto">ver ›</span></button>`}
+  return `<div class="panel" id="prestPanel" style="margin-bottom:16px"><h2>${ico("card")} Prestações em curso <span class="tot">${ativos.length?eur(divida)+" <span class=\"muted\" style=\"font-weight:500;font-size:12px\">em dívida</span>":""}</span><button class="btn small" data-act="presttoggle">Fechar</button></h2>
     ${ativos.length?`<div class="pnext">${prox.map(p=>`<div><span class="muted">${MES3[perParts(p.k)[1]-1]}</span><b>${p.v?eur(p.v):"–"}</b></div>`).join("")}</div>
     <div class="goals">${ativos.map(g=>`<div class="goal" data-edit="${g.prox?g.prox.id:g.items[0].id}">
       <div class="goal-h"><div class="goal-n">${catIcon(g.cat)} ${esc(g.nome)}</div><span class="chip pend">${g.feitas}/${g.n} pagas</span></div>
@@ -694,7 +705,7 @@ function openFilters(){
     <div class="field"><label>Categorias</label>${chips("cats",DB.config.categorias.map(c=>[c.nome,catIcon(c.nome)+" "+esc(c.nome)]))}</div>
     <div class="field"><label>Situação</label>${chips("sit",SIT)}</div>
     <div class="field"><label>Valor</label><div class="two"><label class="money"><input type="number" inputmode="decimal" id="fMin" placeholder="mínimo" value="${f.min}"><span>€</span></label><label class="money"><input type="number" inputmode="decimal" id="fMax" placeholder="máximo" value="${f.max}"><span>€</span></label></div></div>
-    <label class="toggle"><input type="checkbox" id="fPrestF" ${f.prest?"checked":""}> 💳 Só prestações</label>
+    <label class="toggle"><input type="checkbox" id="fPrestF" ${f.prest?"checked":""}> ${ico("card")} Só prestações</label>
     <div class="muted" id="filtCount" style="font-size:13px"></div>
   </div>
   <div class="actions"><button class="btn left" data-act="resetfilt">Limpar</button><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="applyfilt">Ver resultados</button></div>`;
@@ -737,11 +748,11 @@ function vDefinicoes(){
     :`<div>Os dados estão só neste dispositivo. Configura a sincronização para teres os mesmos dados no telemóvel e no PC.</div>
       <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="syncsetup">Configurar sincronização</button></div>`;
   return `<h1>Definições</h1><div class="sub">Dados, regras e listas.</div><div class="settings">
-  <div class="panel sec ${secOn("dados")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="dados">🔒 Os teus dados<span class="sec-s">${SYNC?"Sincronizado · "+esc(SYNC.repo):"Só neste dispositivo"}</span><span class="sec-c">›</span></h2><div class="body">${fs}
-    <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="impextrato">🏦 Importar extrato do banco (CSV)</button></div>
+  <div class="panel sec ${secOn("dados")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="dados">${ico("lock")} Os teus dados<span class="sec-s">${SYNC?"Sincronizado · "+esc(SYNC.repo):"Só neste dispositivo"}</span><span class="sec-c">›</span></h2><div class="body">${fs}
+    <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="impextrato">${ico("bank")} Importar extrato do banco (CSV)</button></div>
     <div class="toolbar" style="margin:0"><button class="btn small" data-act="exportxlsx">📊 Exportar para Excel</button><button class="btn small" data-act="exportcsv">CSV simples</button><button class="btn small" data-act="exportjson">Exportar cópia de segurança</button><button class="btn small" data-act="importjson">Importar cópia…</button></div>
     <div class="muted" style="font-size:12px">Os dados são encriptados neste dispositivo antes de saírem. No GitHub só fica um ficheiro ilegível sem a tua palavra-passe. A cópia de segurança exportada não é encriptada: guarda-a em local seguro.</div></div></div>
-  <div class="panel sec ${secOn("aspeto")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="aspeto">🎨 Aspeto<span class="sec-s">${[ESTILOS.find(e=>e[0]===getEstilo())[1],CORES.find(c=>c[0]===getCor())[1],{auto:"Automático",light:"Claro",dark:"Escuro"}[getTheme()]].join(" · ")}</span><span class="sec-c">›</span></h2><div class="body">
+  <div class="panel sec ${secOn("aspeto")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="aspeto">${ico("palette")} Aspeto<span class="sec-s">${[ESTILOS.find(e=>e[0]===getEstilo())[1],CORES.find(c=>c[0]===getCor())[1],{auto:"Automático",light:"Claro",dark:"Escuro"}[getTheme()]].join(" · ")}</span><span class="sec-c">›</span></h2><div class="body">
     <div class="seg full" id="themeSeg">${[["auto","Automático"],["light","☀️ Claro"],["dark","🌙 Escuro"]].map(([k,n])=>`<button type="button" data-theme-set="${k}" class="${getTheme()===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">"Automático" segue o modo do sistema (claro de dia, escuro à noite, conforme o telemóvel ou o PC).</div>
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Estilo</div>
@@ -750,17 +761,17 @@ function vDefinicoes(){
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""}" data-cor-set="${k}" style="--c1:${c1};--c2:${c2}"><i></i>${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Cada estilo tem a sua cor; se escolheres uma aqui, substitui a do estilo. O modo, o estilo e a cor ficam guardados neste dispositivo.</div></div></div>
-  ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">↪️ Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":""):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
+  ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">${ico("carry")} Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":""):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra para o mês seguinte</label>
     <label class="toggle"><input type="checkbox" id="trNeg" ${c.negativo?"checked":""} ${c.ativo?"":"disabled"}> Se fechar em negativo, descontar no seguinte</label>
     <div class="muted" style="font-size:12px">Aparece no Mensal como “Saldo de …”. Grava logo ao marcar.</div></div></div>`})()}
-  <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">📅 Mês e ordenado<span class="sec-s">${"Dia "+DB.config.diaOrdenado+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
+  <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">${ico("calendar")} Mês e ordenado<span class="sec-s">${"Dia "+DB.config.diaOrdenado+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
     <div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
     <div class="muted" style="font-size:12px">Se calhar ao fim de semana ou feriado, conta o dia útil seguinte. O mês vai desse dia até à véspera do ordenado seguinte.</div>
     <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>
     ${ferPanel()}</div></div>
   ${catPanel()}
-  <div class="panel sec ${secOn("disp")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="disp">🚪 Este dispositivo<span class="sec-s">${"Terminar sessão"}</span><span class="sec-c">›</span></h2><div class="body"><div class="muted">Termina a sessão: apaga deste dispositivo os dados, o token e a chave. Os dados sincronizados continuam no repositório.</div><div><button class="btn small danger" data-act="wipe">Terminar sessão neste dispositivo</button></div></div></div>
+  <div class="panel sec ${secOn("disp")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="disp">${ico("door")} Este dispositivo<span class="sec-s">${"Terminar sessão"}</span><span class="sec-c">›</span></h2><div class="body"><div class="muted">Termina a sessão: apaga deste dispositivo os dados, o token e a chave. Os dados sincronizados continuam no repositório.</div><div><button class="btn small danger" data-act="wipe">Terminar sessão neste dispositivo</button></div></div></div>
   </div>`}
 
 /* ================= Modal de movimento ================= */
@@ -780,11 +791,11 @@ function openEditor(mv,preset={}){
     <div class="two"><div class="field"><label>Data</label><input type="date" id="fData" value="${editing.data||""}"></div>
       <div class="field"><label>Tipo</label><div class="seg full" id="tipoSeg"><button type="button" data-t="Fixa">Fixa</button><button type="button" data-t="Variável">Variável</button></div><input type="hidden" id="fTipo" value="${editing.tipo==="Fixa"?"Fixa":"Variável"}"></div></div>
     <div class="field"><label>Categoria</label><div class="catchips" id="catChips">${DB.config.categorias.map(c=>`<button type="button" data-c="${esc(c.nome)}">${catIcon(c.nome)} ${esc(c.nome)}</button>`).join("")}</div><input type="hidden" id="fCat" value="${esc(editing.cat||"")}"></div>
-    ${isNew?`<div class="prestwrap"><label class="toggle"><input type="checkbox" id="fPrest"> 💳 Pagar em prestações</label>
+    ${isNew?`<div class="prestwrap"><label class="toggle"><input type="checkbox" id="fPrest"> ${ico("card")} Pagar em prestações</label>
       <div id="prestBox" style="display:none;margin-top:10px"><div class="field"><label>Número de prestações</label><div class="seg full" id="prestN">${[2,3,4,6,12].map(n=>`<button type="button" data-n="${n}" class="${n===3?"on":""}">${n}x</button>`).join("")}</div></div>
-      <div class="muted" id="prestInfo" style="font-size:12.5px;margin-top:8px"></div></div></div>`:(editing.prest?`<div class="prestwrap"><b>💳 Prestação ${editing.prest.n}/${editing.prest.total}</b> <span class="muted">de “${esc(editing.prest.nome)}” (${eur(editing.prest.compra)})</span>
+      <div class="muted" id="prestInfo" style="font-size:12.5px;margin-top:8px"></div></div></div>`:(editing.prest?`<div class="prestwrap"><b>${ico("card")} Prestação ${editing.prest.n}/${editing.prest.total}</b> <span class="muted">de “${esc(editing.prest.nome)}” (${eur(editing.prest.compra)})</span>
       <div style="margin-top:8px"><button type="button" class="btn small danger" data-act="delprest">Apagar todas as prestações desta compra</button></div></div>`:"")}
-    ${isNew&&contasGasto().length?`<div class="field"><label>Pago com</label><select id="fConta"><option value="">Conta principal (conta no mês)</option>${contasGasto().map(c=>`<option value="${esc(c)}" ${preset.conta===c?"selected":""}>💰 ${esc(c)} · saldo ${eur(contaInfo(c).saldo)}</option>`).join("")}</select></div>`:""}
+    ${isNew&&contasGasto().length?`<div class="field"><label>Pago com</label><select id="fConta"><option value="">Conta principal (conta no mês)</option>${contasGasto().map(c=>`<option value="${esc(c)}" ${preset.conta===c?"selected":""}>${esc(c)} · saldo ${eur(contaInfo(c).saldo)}</option>`).join("")}</select></div>`:""}
     <label class="toggle"><input type="checkbox" id="fPaus" ${editing.pausado?"checked":""}> Pausado (não conta nos gastos)</label>
     <details ${editing.ajuste||editing.nota?"open":""}><summary>Mais opções</summary><div style="display:grid;gap:12px;margin-top:10px">
       <div class="field"><label>Contar noutro mês (opcional)</label><div class="two"><select id="fAjM"><option value="">Automático (pela data)</option>${MESES.map((n,i)=>`<option value="${i+1}" ${editing.ajuste&&perParts(editing.ajuste)[1]===i+1?"selected":""}>${n}</option>`).join("")}</select>
@@ -967,8 +978,9 @@ document.addEventListener("click",async e=>{
     case"catsave":{const i=editing.i,nome=$("#catNome").value.trim(),ov=$("#catOrc").value,orc=ov===""||+ov<=0?null:Math.round(+ov*100)/100;
       if(!nome){toast("Indica o nome");break}
       if(DB.config.categorias.some((c,j)=>j!==i&&N0(c.nome)===N0(nome))){toast("Já existe uma categoria com esse nome");break}
-      if(i==null)DB.config.categorias.push({nome,orcamento:orc});
-      else{const old=DB.config.categorias[i].nome;DB.config.categorias[i]={...DB.config.categorias[i],nome,orcamento:orc};
+      const icone=editing.icone&&editing.icone!==(catKey(nome)?CAT_ICO[catKey(nome)]:"tag")?editing.icone:null;
+      if(i==null)DB.config.categorias.push({nome,orcamento:orc,...(icone?{icone}:{})});
+      else{const old=DB.config.categorias[i].nome,hue=catHue(old);DB.config.categorias[i]={...DB.config.categorias[i],nome,orcamento:orc,icone:icone||(old!==nome&&catKey(old)?CAT_ICO[catKey(old)]:null),...(old!==nome?{hue}:{})};
         if(old!==nome){DB.movimentos.forEach(m=>{if(m.cat===old)m.cat=nome});DB.contaMovs.forEach(m=>{if(m.cat===old)m.cat=nome})}}
       closeModal();changed();toast("Categoria guardada");break}
     case"catdel":{const c=DB.config.categorias[editing.i];if(DB.movimentos.some(m=>m.cat===c.nome)||DB.contaMovs.some(m=>m.cat===c.nome)){toast("Há movimentos com esta categoria: muda-os primeiro");break}
@@ -1010,7 +1022,7 @@ setInterval(()=>{if(document.visibilityState==="visible"&&SYNC&&KEY&&!syncing)sy
 /* ================= Configuração da sincronização ================= */
 function openSyncSetup(){
   const repo=SYNC?.repo||CFG.dataRepo||"";
-  $("#modal").innerHTML=`<header>Sincronização ☁️🔒<button class="iconbtn x" data-act="close">✕</button></header>
+  $("#modal").innerHTML=`<header>Sincronização ${ico("cloud")}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="syncForm" autocomplete="off">
     <div class="muted" style="font-size:13px">Os dados ficam num <b>repositório privado</b> do teu GitHub, <b>encriptados</b> com uma palavra-passe que só tu sabes. Faz isto uma vez em cada dispositivo (PC e telemóvel).</div>
     <details><summary>Primeira vez? Como criar o repositório e o token</summary><ol class="muted" style="font-size:13px;margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
@@ -1057,20 +1069,24 @@ function catPanel(){const cs=DB.config.categorias,com=cs.map((c,i)=>({c,i})).fil
   const rows=com.map(({c,i})=>{const g=catGastoMes(c.nome),o=+c.orcamento,p=g/o;const cl=p>1?"red":p>=.8?"amber":"green";
     return `<button type="button" class="cat-r" data-catedit="${i}" title="Editar ${esc(c.nome)}">${avatarMini(c.nome)}<span class="cat-n">${esc(c.nome)}</span>
       <span class="cat-bar"><i style="width:${Math.min(100,p*100).toFixed(0)}%;background:var(--${cl})"></i></span><span class="cat-v ${p>1?"over":""}">${eur(g).replace(/,00(?=\s*€)/,"")} / ${eur(o).replace(/,00(?=\s*€)/,"")}</span></button>`}).join("");
-  return `<div class="panel sec ${secOn("cat")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="cat">🏷️ Categorias e orçamento <span class="sec-s">${cs.length} categorias · ${com.length} com orçamento</span><span class="sec-c">›</span></h2><div class="body">
+  return `<div class="panel sec ${secOn("cat")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="cat">${ico("tag")} Categorias e orçamento <span class="sec-s">${cs.length} categorias · ${com.length} com orçamento</span><span class="sec-c">›</span></h2><div class="body">
     ${rows?`<div class="cat-list">${rows}</div>`:`<div class="muted" style="font-size:12.5px">Ainda nenhuma categoria tem orçamento. Toca numa para definir quanto queres gastar por mês.</div>`}
     ${com.length?`<button type="button" class="btn small ghostlink" data-act="catall">${aberto?"Esconder":"Ver todas"} · ${sem} sem orçamento</button>`:""}
     ${aberto?`<div class="cat-chips">${cs.map((c,i)=>`<button type="button" class="cat-chip" data-catedit="${i}">${avatarMini(c.nome)}${esc(c.nome)}${+c.orcamento>0?` <b>${eur(+c.orcamento).replace(/,00(?=\s*€)/,"")}</b>`:""}</button>`).join("")}<button type="button" class="cat-chip nova" data-act="catnova">+ Nova</button></div>`:""}
   </div></div>`}
-function openCat(i){const isNew=i==null;const c=isNew?{nome:"",orcamento:null}:DB.config.categorias[i];editing={cat:true,i};
+function openCat(i){const isNew=i==null;const c=isNew?{nome:"",orcamento:null}:DB.config.categorias[i];editing={cat:true,i,icone:isNew?"tag":catIco(c.nome)};
   const usos=isNew?0:DB.movimentos.filter(m=>m.cat===c.nome).length;
   $("#modal").innerHTML=`<header>${isNew?"Nova categoria":"Editar categoria"}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="catForm" autocomplete="off">
     <div class="field"><label>Nome</label><input type="text" id="catNome" value="${esc(c.nome)}" placeholder="Ex.: Animais"></div>
     <div class="field"><label>Orçamento por mês (opcional)</label><input type="number" inputmode="decimal" step="0.01" min="0" id="catOrc" value="${c.orcamento??""}" placeholder="Sem orçamento"></div>
+    <div class="field"><label>Ícone</label><div class="icpick" id="icPick" style="--ch:${catHue(c.nome||"Nova")??220};--cl:${catL(catHue(c.nome||"Nova"))}%">${ICO_PICK.map(n=>`<button type="button" class="icb ${n===editing.icone?"on":""}" data-icpick="${n}" aria-label="${n}">${ico(n)}</button>`).join("")}</div></div>
     ${isNew?"":`<div class="muted" style="font-size:12px">${usos} ${usos===1?"movimento usa":"movimentos usam"} esta categoria${usos?"; se mudares o nome, eles acompanham":""}.</div>`}</form>
   <div class="actions">${isNew?"":`<button class="btn danger" data-act="catdel" style="margin-right:auto">Apagar</button>`}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="catsave">Guardar</button></div>`;
-  $("#modalBg").classList.add("open");$("#catForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=catsave]").click()});setTimeout(()=>$("#catNome").focus(),30)}
+  $("#modalBg").classList.add("open");
+  $("#icPick").addEventListener("click",e=>{const b=e.target.closest("[data-icpick]");if(!b)return;editing.icone=b.dataset.icpick;$("#icPick").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#catNome").addEventListener("input",e=>{const h=catHue(e.target.value||"Nova");$("#icPick").style.setProperty("--ch",h??220);$("#icPick").style.setProperty("--cl",catL(h)+"%")});
+  $("#catForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=catsave]").click()});setTimeout(()=>$("#catNome").focus(),30)}
 /* --- Feriados: mini calendário do ano nas Definições --- */
 const FER_FIX={"01-01":"Ano Novo","04-25":"Dia da Liberdade","05-01":"Dia do Trabalhador","06-10":"Dia de Portugal","08-15":"Assunção de Nossa Senhora","10-05":"Implantação da República","11-01":"Dia de Todos os Santos","12-01":"Restauração da Independência","12-08":"Imaculada Conceição","12-25":"Natal"};
 const DOW=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
@@ -1083,7 +1099,7 @@ function ferPanel(){const ya=UI.ferAno||(UI.ferAno=new Date().getFullYear());con
       <span class="muted">${doAno.length} ${doAno.length===1?"feriado":"feriados"}${prox&&+prox.slice(0,4)===ya?` · próximo: ${+prox.slice(8)} ${MES3[+prox.slice(5,7)-1]} (${esc(ferNome(prox))})`:""}</span></div>
     <div class="fer-cal">${MES3.map((n,i)=>{const ds=doAno.filter(f=>+f.slice(5,7)===i+1);
       return `<div class="fer-m"><b>${n}</b>${ds.map(f=>`<button type="button" class="fer-d ${f===sel?"on":""} ${f<hoje?"past":""}" data-fer="${f}" title="${esc(ferNome(f))} · ${DOW[parseISO(f).getDay()]}">${+f.slice(8)}</button>`).join("")||`<span class="muted">–</span>`}</div>`}).join("")}</div>
-    ${sel?`<div class="fer-sel">📅 <b>${+sel.slice(8)} ${MESES[+sel.slice(5,7)-1].toLowerCase()} ${sel.slice(0,4)}</b> · ${esc(ferNome(sel))} (${DOW[parseISO(sel).getDay()]})<button type="button" class="btn small danger" data-act="ferdel">Remover</button></div>`:""}
+    ${sel?`<div class="fer-sel">${ico("calendar")} <b>${+sel.slice(8)} ${MESES[+sel.slice(5,7)-1].toLowerCase()} ${sel.slice(0,4)}</b> · ${esc(ferNome(sel))} (${DOW[parseISO(sel).getDay()]})<button type="button" class="btn small danger" data-act="ferdel">Remover</button></div>`:""}
     <div class="fer-add"><input type="date" id="ferNovo" value="${ya}-01-01" aria-label="Data do feriado"><button type="button" class="btn small" data-act="feradd">+ Adicionar feriado</button>${feriadosPT(ya,1).some(f=>!DB.config.feriados.includes(f))?`<button type="button" class="btn small" data-act="ferrepor">Repor nacionais de ${ya}</button>`:""}</div>
     <div class="muted" style="font-size:12px">Toca num dia para ver o nome ou removê-lo. Acrescenta aqui o feriado municipal da tua terra.</div></div>`}
 function getEstilo(){try{return localStorage.getItem("eciclo.estilo")||"moderno"}catch(e){return"moderno"}}

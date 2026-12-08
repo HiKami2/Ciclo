@@ -879,3 +879,47 @@ tr.cur .money span{color:var(--accent)}
 .settings{gap:10px}
 @media (max-width:700px){.sec-h{flex-wrap:wrap}.sec-s{order:3;width:100%;margin-left:0}}
 @media (max-width:700px){.panel h2:has(.grp-t) .count{display:none}}
+/* ---------- Ícones desenhados (substituem os emojis) ---------- */
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;display:inline-block}
+.av.ci{background:hsl(var(--ch) 62% var(--cl,50%));color:#fff}
+.av.ci .ico{width:58%;height:58%;vertical-align:0}
+.av.ci.nohue,.avm.ci.nohue{background:hsl(220 8% 52%)}
+.avm.ci{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:hsl(var(--ch) 62% var(--cl,50%));color:#fff;vertical-align:-5px;margin-right:6px;flex:none}
+.avm.ci .ico{width:13px;height:13px;vertical-align:0}
+.sec-h .ico,.panel h2>.ico{color:var(--accent)}
+:root[data-theme=dark] .av.ci,:root[data-theme=dark] .avm.ci{background:hsl(var(--ch) 52% calc(var(--cl,50%) - 4%))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .av.ci,:root:not([data-theme=light]) .avm.ci{background:hsl(var(--ch) 52% calc(var(--cl,50%) - 4%))}}
+/* ---------- Ícones por estilo: o desenho é o mesmo, muda a cor, o traço e o contentor ---------- */
+.av.ci .ico,.avm.ci .ico{stroke-width:var(--icw,1.9)}
+/* Moderno: quadrado cheio; dentro de etiquetas (que são redondas) fica redondo */
+:root:not([data-estilo]) :is(.catchips button,.cat-chip,.cdc) .avm.ci{border-radius:50%}
+/* Rústico: círculo cor de terra, com contorno, traço mais fino */
+[data-estilo=rustico] :is(.av,.avm).ci{background:hsl(var(--ch) 30% 88%)!important;color:hsl(var(--ch) 35% 30%);border:1px solid hsl(var(--ch) 25% 65%);border-radius:50%;filter:none;--icw:1.6}
+[data-estilo=rustico][data-theme=dark] :is(.av,.avm).ci{background:hsl(var(--ch) 20% 22%)!important;color:hsl(var(--ch) 40% 75%);border-color:hsl(var(--ch) 20% 35%)}
+@media (prefers-color-scheme:dark){[data-estilo=rustico]:not([data-theme=light]) :is(.av,.avm).ci{background:hsl(var(--ch) 20% 22%)!important;color:hsl(var(--ch) 40% 75%);border-color:hsl(var(--ch) 20% 35%)}}
+/* Minimalista: sem fundo, só contorno fino, monocromático */
+[data-estilo=minimal] :is(.av,.avm).ci{background:transparent!important;color:var(--ink);border:1px solid var(--line);border-radius:4px;filter:none!important;--icw:1.4}
+/* Futurista: sem fundo, ícone néon na cor da categoria, cantos retos e brilho */
+[data-estilo=neon] :is(.av,.avm).ci{background:hsl(var(--ch) 100% 50% / .08)!important;color:hsl(var(--ch) 100% 68%);border:1px solid hsl(var(--ch) 100% 60% / .45);border-radius:3px;box-shadow:0 0 10px hsl(var(--ch) 100% 55% / .25);--icw:1.6}
+[data-estilo=neon] :is(.av,.avm).ci .ico{filter:drop-shadow(0 0 3px currentColor)}
+/* Suave: círculo pastel, ícone na cor da categoria, traço mais grosso e arredondado */
+[data-estilo=pastel] :is(.av,.avm).ci{background:hsl(var(--ch) 85% 92%)!important;color:hsl(var(--ch) 50% 50%);border-radius:50%;--icw:2.2}
+[data-estilo=pastel][data-theme=dark] :is(.av,.avm).ci{background:hsl(var(--ch) 35% 25%)!important;color:hsl(var(--ch) 70% 78%)}
+@media (prefers-color-scheme:dark){[data-estilo=pastel]:not([data-theme=light]) :is(.av,.avm).ci{background:hsl(var(--ch) 35% 25%)!important;color:hsl(var(--ch) 70% 78%)}}
+/* Elegante: círculo com fio dourado, ícone dourado, traço fino */
+[data-estilo=elegante] :is(.av,.avm).ci{background:transparent!important;color:var(--accent);border:1px solid var(--accent);border-radius:50%;--icw:1.3}
+/* Vidro: círculo translúcido, ícone na cor da categoria */
+[data-estilo=vidro] :is(.av,.avm).ci{background:rgba(255,255,255,.65)!important;color:hsl(var(--ch) 65% 42%);border:1px solid rgba(255,255,255,.9);border-radius:50%;--icw:2}
+[data-estilo=vidro][data-theme=dark] :is(.av,.avm).ci{background:rgba(255,255,255,.1)!important;color:hsl(var(--ch) 85% 75%);border-color:rgba(255,255,255,.2)}
+@media (prefers-color-scheme:dark){[data-estilo=vidro]:not([data-theme=light]) :is(.av,.avm).ci{background:rgba(255,255,255,.1)!important;color:hsl(var(--ch) 85% 75%);border-color:rgba(255,255,255,.2)}}
+/* Retro: botão cinzento em relevo, ícone colorido escuro, traço grosso */
+[data-estilo=retro] :is(.av,.avm).ci{background:#c0c0c0!important;color:hsl(var(--ch) 70% 32%);border-radius:0;box-shadow:var(--out)!important;--icw:2.3}
+/* Jornal: sem fundo, moldura fina, tinta preta */
+[data-estilo=jornal] :is(.av,.avm).ci{background:transparent!important;color:var(--ink);border:1px solid var(--ink);border-radius:0;filter:none!important;--icw:1.6}
+/* Brutalista: cor viva, contorno preto grosso, ícone preto */
+[data-estilo=brutal] :is(.av,.avm).ci{background:hsl(var(--ch) 90% 62%)!important;color:#000;border:2px solid #000;border-radius:0;--icw:2.4}
+/* --- escolha do ícone da categoria --- */
+.icpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px}
+.icpick .icb{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
+.icpick .icb .ico{width:20px;height:20px}
+.icpick .icb.on{background:hsl(var(--ch) 62% var(--cl,50%));color:#fff;box-shadow:0 0 0 2px var(--panel),0 0 0 4px hsl(var(--ch) 62% var(--cl,50%))}
