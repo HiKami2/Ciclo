@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=43`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=44`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -63,3 +63,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 23. Espaço: Mensal com cartões em faixa (`.cards.strip`: 7 numa linha ≥1200px, 4 colunas 901–1199, plafond + 3 colunas no telemóvel); linhas compactas em todas as listas `.row` (uma linha, data curta `fmtDs`, estado em ícone `stIcon`, etiquetas `.chip` escondidas nas linhas).
 24. Plano: rendimentos em grelha de 12 meses (tocar abre `openPlanMes`); poupança do ano agrupada por destino com meses marcados (tocar mostra/apaga depósitos); sem o aviso "Objetivos… agora em Contas"; prestações numa linha que abre o quadro (`UI.prestOpen`).
 25. Anual: "Por categoria" em largura total, barras em 2 colunas com total e média/mês (vermelho se passar o orçamento); tocar abre Movimentos filtrados pela categoria e ano.
+26. Mensal: botão "Agrupar" nas variáveis (uma linha por categoria ×n, tocar abre; guardado em `eciclo.agrupar`); depósitos em contas numa linha que abre o painel (`UI.depOpen`).
+27. Anual: gráfico mais baixo (H=150); poupança por destino em cartões (com barra do objetivo e total do ano).
+28. Definições em secções que abrem e fecham (`.panel.sec`, `UI.defOpen`), cada uma com resumo; tirado "Destinos de poupança" (as contas gerem-se em Contas).
+29. Contas empilhadas: 3 cartões no topo, "As tuas contas" a toda a largura, detalhe da conta selecionada por baixo (desce até ele ao escolher).

@@ -274,6 +274,10 @@ function vMensal(){
   const fix=ms.filter(x=>x.tipo==="Fixa"),vari=ms.filter(x=>x.tipo!=="Fixa");
   const list=(arr)=>arr.length?arr.map(x=>rowHTML(x,`${fmtDs(x.data)}${x.ajuste?" · ajustado":""}`)).join(""):`<div class="empty">Ainda nada neste mês.</div>`;
   const tot=arr=>arr.reduce((t,x)=>t+gasto(x)-recebido(x),0);
+  const grupos=arr=>{const g={};arr.forEach(x=>{const c=x.cat||"Sem categoria";(g[c]=g[c]||[]).push(x)});
+    return Object.entries(g).sort((a,b)=>tot(b[1])-tot(a[1])).map(([c,its])=>{const v=tot(its),open=UI.grpOpen===c;
+      return `<div class="row grp ${open?"open":""}" data-act="grpopen" data-c="${esc(c)}">${avatar(c)}<div class="txt"><div class="d">${esc(c)}</div><div class="m">×${its.length}</div></div>
+        <div class="rt"><div class="v ${v<0?"in":""}">${v<0?"+ "+eur(-v):eur(v)}</div><span class="st grp-ch">›</span></div></div>${open?`<div class="grp-it">${list(its)}</div>`:""}`}).join("")};
   const isNow=k===periodOfDate(today0());
   return `<div class="mhead">
     <div class="mnav"><button class="iconbtn" data-act="prev" title="Mês anterior">‹</button>
@@ -302,12 +306,13 @@ function vMensal(){
     <div class="panel"><h2>Despesas fixas <span class="count">${fix.length} itens</span><span class="tot">${eur(tot(fix))}</span></h2>
       <div class="list">${list(fix)}</div>
       <div class="foot"><button class="btn small" data-act="addfixa">+ Fixa</button><button class="btn small" data-act="copyfix">↻ Copiar fixas do mês anterior</button></div></div>
-    <div class="panel"><h2>Despesas variáveis <span class="count">${vari.length} itens</span><span class="tot">${eur(tot(vari)-S.trans)}</span></h2>
-      <div class="list">${transRow}${vari.length||!S.trans?list(vari):""}</div>
+    <div class="panel"><h2>Despesas variáveis <span class="count">${vari.length} itens</span><button type="button" class="btn small grp-t ${UI.agrupar?"on":""}" data-act="agrupar" title="Agrupar por categoria">${UI.agrupar?"Agrupado":"Agrupar"}</button><span class="tot">${eur(tot(vari)-S.trans)}</span></h2>
+      <div class="list">${transRow}${UI.agrupar&&vari.length?grupos(vari):vari.length||!S.trans?list(vari):""}</div>
       <div class="foot"><button class="btn small" data-act="addvar">+ Variável</button><button class="btn small" data-act="addrec">+ Recebido</button></div></div>
   </div>
   ${(()=>{const ds=depsOf(k);if(!ds.length&&!contasList().length)return"";
-    return `<div class="panel dep-panel"><h2>Depósitos em contas <span class="count">${ds.length} ${ds.length===1?"item":"itens"}</span><span class="tot" style="color:var(--blue)">${eur(S.poup)}</span></h2>
+    if(!UI.depOpen)return `<button class="pline dep-line" data-act="depopen"><span>🏦 Depósitos em contas: <b>${eur(S.poup)}</b> <span class="muted">(${ds.length})</span></span><span class="muted" style="margin-left:auto">${ds.length?"ver ›":"depositar ›"}</span></button>`;
+    return `<div class="panel dep-panel"><h2>Depósitos em contas <span class="count">${ds.length} ${ds.length===1?"item":"itens"}</span><span class="tot" style="color:var(--blue)">${eur(S.poup)}</span><button class="btn small" data-act="depopen">Fechar</button></h2>
       <div class="list">${ds.map(p=>depRowHTML(p,`sai do plafond`)).join("")||`<div class="empty">Sem depósitos neste mês.</div>`}</div>
       ${contasList().length?`<div class="foot"><button class="btn small" data-act="depconta" data-per="${k}">🏦 Depositar</button></div>`:""}</div>`})()}`}
 
@@ -323,7 +328,7 @@ function vAnual(){
   const nMeses=rows.filter(r=>r.S.rend>0).length||1;
   const orc=n=>{const c=DB.config.categorias.find(c=>c.nome===n);return c&&c.orcamento?+c.orcamento:null};
   // gráfico
-  const W=760,H=240,P=34,bw=(W-P*2)/12;const mx=Math.max(1,...rows.map(r=>Math.max(r.S.fixas+r.S.variaveis,r.S.rend)));
+  const W=760,H=150,P=34,bw=(W-P*2)/12;const mx=Math.max(1,...rows.map(r=>Math.max(r.S.fixas+r.S.variaveis,r.S.rend)));
   const sy=v=>H-24-(v/mx)*(H-44);
   let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos por mês">`;
   for(let i=0;i<=4;i++){const v=mx*i/4,yy=sy(v);svg+=`<line x1="${P}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".08"/><text x="${P-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".5">${Math.round(v)}</text>`}
@@ -357,11 +362,11 @@ function vAnual(){
         <span class="acat-b"><i style="width:${(v.g/mx*100).toFixed(1)}%"></i></span><span class="acat-v">${eur(v.g)}</span><span class="acat-m ${o&&md>o?"over":""}">${eur(md).replace(/,\d\d(?=\s*€)/,"")}/mês</span></button>`}).join("")||`<div class="empty">Sem dados</div>`}</div>
     <div class="muted" style="font-size:12px;padding:0 18px 12px">Toca numa categoria para ver os movimentos dela neste ano.</div></div>`})()}
   <div>
-    <div class="panel" style="overflow:auto"><h2>Poupança por destino</h2><table>
-      <tr><th>Destino</th><th>No ano</th><th>Acumulado</th><th class="lg-cell">Objetivo</th></tr>
-      ${DB.config.destinos.map(d=>{const a=DB.poupancas.filter(p=>p.destino===d&&perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0);
-        const c=DB.poupancas.filter(p=>p.destino===d&&perParts(p.per)[0]<=y).reduce((s,p)=>s+(+p.valor||0),0);const g=metaOf(d);return (a||c)?`<tr class="click" data-gogoal="1"><td>${esc(d)}</td><td>${eur(a)}</td><td>${eur(c)}</td><td class="lg-cell">${g.objetivo?eur(g.objetivo)+(g.prazo?" · "+MES3[perParts(g.prazo)[1]-1]+" "+perParts(g.prazo)[0]:""):"–"}</td></tr>`:""}).join("")}
-    </table></div>
+    ${(()=>{const it=DB.config.destinos.map(d=>{const a=DB.poupancas.filter(p=>p.destino===d&&perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0);
+        const c=DB.poupancas.filter(p=>p.destino===d&&perParts(p.per)[0]<=y).reduce((s,p)=>s+(+p.valor||0),0);return{d,a,c,g:metaOf(d)}}).filter(x=>x.a||x.c);
+      if(!it.length)return"";const tA=it.reduce((s,x)=>s+x.a,0);
+      return `<div class="pdest">${it.map(x=>`<button type="button" class="pdest-c" data-gogoal="1"><small>${esc(x.d)}</small><b>${eur(x.a)}</b><small>${x.g.objetivo?`objetivo ${eur(x.g.objetivo).replace(/,00(?=\s*€)/,"")}${x.g.prazo?" · "+MES3[perParts(x.g.prazo)[1]-1]+" "+perParts(x.g.prazo)[0]:""}`:`acumulado ${eur(x.c).replace(/,00(?=\s*€)/,"")}`}</small>${x.g.objetivo?`<span class="gbar"><i style="width:${Math.min(100,x.c/x.g.objetivo*100).toFixed(0)}%"></i></span>`:""}</button>`).join("")}
+        <div class="pdest-c tot"><small>Total poupado</small><b>${eur(tA)}</b><small>em ${y}</small></div></div>`})()}
   </div>`}
 
 /* ---------- Movimentos ---------- */
@@ -732,11 +737,11 @@ function vDefinicoes(){
     :`<div>Os dados estão só neste dispositivo. Configura a sincronização para teres os mesmos dados no telemóvel e no PC.</div>
       <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="syncsetup">Configurar sincronização</button></div>`;
   return `<h1>Definições</h1><div class="sub">Dados, regras e listas.</div><div class="settings">
-  <div class="panel"><h2>🔒 Os teus dados</h2><div class="body">${fs}
+  <div class="panel sec ${secOn("dados")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="dados">🔒 Os teus dados<span class="sec-s">${SYNC?"Sincronizado · "+esc(SYNC.repo):"Só neste dispositivo"}</span><span class="sec-c">›</span></h2><div class="body">${fs}
     <div class="toolbar" style="margin:0"><button class="btn small primary" data-act="impextrato">🏦 Importar extrato do banco (CSV)</button></div>
     <div class="toolbar" style="margin:0"><button class="btn small" data-act="exportxlsx">📊 Exportar para Excel</button><button class="btn small" data-act="exportcsv">CSV simples</button><button class="btn small" data-act="exportjson">Exportar cópia de segurança</button><button class="btn small" data-act="importjson">Importar cópia…</button></div>
     <div class="muted" style="font-size:12px">Os dados são encriptados neste dispositivo antes de saírem. No GitHub só fica um ficheiro ilegível sem a tua palavra-passe. A cópia de segurança exportada não é encriptada: guarda-a em local seguro.</div></div></div>
-  <div class="panel"><h2>🎨 Aspeto</h2><div class="body">
+  <div class="panel sec ${secOn("aspeto")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="aspeto">🎨 Aspeto<span class="sec-s">${[ESTILOS.find(e=>e[0]===getEstilo())[1],CORES.find(c=>c[0]===getCor())[1],{auto:"Automático",light:"Claro",dark:"Escuro"}[getTheme()]].join(" · ")}</span><span class="sec-c">›</span></h2><div class="body">
     <div class="seg full" id="themeSeg">${[["auto","Automático"],["light","☀️ Claro"],["dark","🌙 Escuro"]].map(([k,n])=>`<button type="button" data-theme-set="${k}" class="${getTheme()===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">"Automático" segue o modo do sistema (claro de dia, escuro à noite, conforme o telemóvel ou o PC).</div>
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Estilo</div>
@@ -745,20 +750,17 @@ function vDefinicoes(){
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""}" data-cor-set="${k}" style="--c1:${c1};--c2:${c2}"><i></i>${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Cada estilo tem a sua cor; se escolheres uma aqui, substitui a do estilo. O modo, o estilo e a cor ficam guardados neste dispositivo.</div></div></div>
-  ${(()=>{const c=trCfg();return `<div class="panel"><h2>↪️ Saldo do mês anterior</h2><div class="body">
+  ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">↪️ Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":""):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra para o mês seguinte</label>
     <label class="toggle"><input type="checkbox" id="trNeg" ${c.negativo?"checked":""} ${c.ativo?"":"disabled"}> Se fechar em negativo, descontar no seguinte</label>
     <div class="muted" style="font-size:12px">Aparece no Mensal como “Saldo de …”. Grava logo ao marcar.</div></div></div>`})()}
-  <div class="panel"><h2>📅 Mês e ordenado</h2><div class="body">
+  <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">📅 Mês e ordenado<span class="sec-s">${"Dia "+DB.config.diaOrdenado+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
     <div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
     <div class="muted" style="font-size:12px">Se calhar ao fim de semana ou feriado, conta o dia útil seguinte. O mês vai desse dia até à véspera do ordenado seguinte.</div>
     <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>
     ${ferPanel()}</div></div>
   ${catPanel()}
-  <div class="panel"><h2>🐷 Destinos de poupança</h2><div class="body"><div class="muted" style="font-size:12.5px">Para definir valor e prazo de cada um, usa <b>Plano → Objetivos de poupança</b>.</div>
-    <div>${DB.config.destinos.map((d,i)=>`<span class="chip paus" style="margin:0 6px 6px 0;display:inline-block">${esc(d)} <a href="#" data-deldest="${i}" style="color:inherit">✕</a></span>`).join("")}</div>
-    <div class="toolbar" style="margin:0"><input type="text" id="newDest" placeholder="Novo destino"><button class="btn small" data-act="adddest">+ Adicionar</button></div></div></div>
-  <div class="panel"><h2>🚪 Este dispositivo</h2><div class="body"><div class="muted">Termina a sessão: apaga deste dispositivo os dados, o token e a chave. Os dados sincronizados continuam no repositório.</div><div><button class="btn small danger" data-act="wipe">Terminar sessão neste dispositivo</button></div></div></div>
+  <div class="panel sec ${secOn("disp")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="disp">🚪 Este dispositivo<span class="sec-s">${"Terminar sessão"}</span><span class="sec-c">›</span></h2><div class="body"><div class="muted">Termina a sessão: apaga deste dispositivo os dados, o token e a chave. Os dados sincronizados continuam no repositório.</div><div><button class="btn small danger" data-act="wipe">Terminar sessão neste dispositivo</button></div></div></div>
   </div>`}
 
 /* ================= Modal de movimento ================= */
@@ -888,7 +890,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-gogoal]")){setView("contas");return}
   const gc=e.target.closest("[data-gocat]");if(gc){UI.filtro={...UI.filtro,q:"",anos:[UI.ano],meses:[],tipo:"",cats:[gc.dataset.gocat],sit:[],dir:"",min:"",max:"",prest:false};setView("movimentos");return}
   const ts=e.target.closest("[data-trsel]");if(ts){UI.trf.sel=ts.dataset.trsel;render();return}
-  const cs=e.target.closest("[data-conta]");if(cs&&!e.target.closest("[data-act]")){UI.conta=cs.dataset.conta;render();if(window.innerWidth<900){const el=$("#contaDet");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
+  const cs=e.target.closest("[data-conta]");if(cs&&!e.target.closest("[data-act]")){UI.conta=cs.dataset.conta;render();if(true){const el=$("#contaDet");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
   const gd=e.target.closest("[data-godep]");if(gd){UI.conta=gd.dataset.godep;setView("contas");return}
   const ce=e.target.closest("[data-cedit]");if(ce){openContaMov(DB.contaMovs.find(c=>c.id===ce.dataset.cedit));return}
   const t=e.target.closest("[data-act],[data-edit],[data-gomes],[data-delpoup],[data-delcat],[data-deldest],nav.side button");if(!t)return;
@@ -914,6 +916,10 @@ document.addEventListener("click",async e=>{
       const n=id=>{const v=$(id).value;return v===""?0:Math.round(+v*100)/100};p.salario=n("#plSal");p.outros=n("#plOut");p.cartao=n("#plCar");p.notas=$("#plNot").value.trim();
       closeModal();changed();toast("Rendimento guardado");break}
     case"poupopen":UI.poupOpen=UI.poupOpen===t.dataset.d?null:t.dataset.d;render();break;
+    case"agrupar":UI.agrupar=!UI.agrupar;UI.grpOpen=null;try{localStorage.setItem("eciclo.agrupar",UI.agrupar?"1":"")}catch(_){}render();break;
+    case"grpopen":UI.grpOpen=UI.grpOpen===t.dataset.c?null:t.dataset.c;render();break;
+    case"depopen":UI.depOpen=!UI.depOpen;render();break;
+    case"secopen":{const id=t.dataset.sec;UI.defOpen=UI.defOpen||new Set();UI.defOpen.has(id)?UI.defOpen.delete(id):UI.defOpen.add(id);render();break}
     case"presttoggle":UI.prestOpen=!UI.prestOpen;render();break;
     case"goprest":UI.prestOpen=true;UI.ano=perParts(curPeriod())[0];setView("plano");setTimeout(()=>{const el=$("#prestPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50);break;
     case"savegoal":saveGoal();break;
@@ -1044,13 +1050,14 @@ const ESTILOS=[["moderno","Moderno","O atual","#f4f3f0","#ffffff","#e8642c"],["r
   ["vidro","Vidro","Degradê translúcido","#7f6bff","#41b8ff","#ff86c8"],["retro","Retro","Janelas dos anos 90","#008080","#c0c0c0","#000080"],
   ["jornal","Jornal","Papel de jornal","#f1ede3","#141414","#9e1b1b"],["brutal","Brutalista","Bordas grossas","#f3eee1","#000000","#ffd400"]];
 /* --- Categorias e orçamento (Definições): só as com orçamento, com o gasto do mês atual; as outras em etiquetas --- */
+function secOn(id){return UI.defOpen&&UI.defOpen.has(id)}
 function catGastoMes(n){return movsOf(curPeriod()).filter(m=>m.cat===n).reduce((t,m)=>t+gasto(m),0)}
 function catPanel(){const cs=DB.config.categorias,com=cs.map((c,i)=>({c,i})).filter(x=>+x.c.orcamento>0),sem=cs.length-com.length;const k=curPeriod();const [y,m]=perParts(k);
   const aberto=UI.catAll||!com.length;
   const rows=com.map(({c,i})=>{const g=catGastoMes(c.nome),o=+c.orcamento,p=g/o;const cl=p>1?"red":p>=.8?"amber":"green";
     return `<button type="button" class="cat-r" data-catedit="${i}" title="Editar ${esc(c.nome)}">${avatarMini(c.nome)}<span class="cat-n">${esc(c.nome)}</span>
       <span class="cat-bar"><i style="width:${Math.min(100,p*100).toFixed(0)}%;background:var(--${cl})"></i></span><span class="cat-v ${p>1?"over":""}">${eur(g).replace(/,00(?=\s*€)/,"")} / ${eur(o).replace(/,00(?=\s*€)/,"")}</span></button>`}).join("");
-  return `<div class="panel"><h2>🏷️ Categorias e orçamento mensal <span class="count">${MES3[m-1]} ${y}</span></h2><div class="body">
+  return `<div class="panel sec ${secOn("cat")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="cat">🏷️ Categorias e orçamento <span class="sec-s">${cs.length} categorias · ${com.length} com orçamento</span><span class="sec-c">›</span></h2><div class="body">
     ${rows?`<div class="cat-list">${rows}</div>`:`<div class="muted" style="font-size:12.5px">Ainda nenhuma categoria tem orçamento. Toca numa para definir quanto queres gastar por mês.</div>`}
     ${com.length?`<button type="button" class="btn small ghostlink" data-act="catall">${aberto?"Esconder":"Ver todas"} · ${sem} sem orçamento</button>`:""}
     ${aberto?`<div class="cat-chips">${cs.map((c,i)=>`<button type="button" class="cat-chip" data-catedit="${i}">${avatarMini(c.nome)}${esc(c.nome)}${+c.orcamento>0?` <b>${eur(+c.orcamento).replace(/,00(?=\s*€)/,"")}</b>`:""}</button>`).join("")}<button type="button" class="cat-chip nova" data-act="catnova">+ Nova</button></div>`:""}
@@ -1115,7 +1122,7 @@ setTimeout(()=>setTheme(getTheme()),0);
 (async function init(){
   DB=lsGet();DB=validData(DB)?normalize(DB):emptyDB();SNAP=snapOf(DB);lsSet();refreshFer();
   SYNC=syncGet();if(SYNC){const k=await kvGet("key");if(k&&k.key){KEY=k;syncState="idle"}else syncState="locked"}
-  UI.per=curPeriod();UI.ano=perParts(UI.per)[0];
+  UI.per=curPeriod();UI.ano=perParts(UI.per)[0];try{UI.agrupar=!!localStorage.getItem("eciclo.agrupar")}catch(_){}
   {const [cy,cm]=perParts(UI.per);UI.filtro.anos=[cy];UI.filtro.meses=[cm]} // Movimentos abre no mês atual (pelo ordenado)
   try{const v=localStorage.getItem(LS_KEY+".view");if(v)UI.view=v}catch(_){}
   // depois de uma atualização, volta exatamente ao sítio onde estavas
