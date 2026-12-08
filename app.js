@@ -729,19 +729,19 @@ function openFilters(){
   const ys=yearsAvail();
   const chips=(key,list,multi=true)=>`<div class="catchips" data-fkey="${key}" data-multi="${multi?1:0}">${list.map(([v,t])=>{const on=multi?f[key].includes(v):f[key]===v;return `<button type="button" data-fv="${esc(String(v))}" class="${on?"on":""}">${t}</button>`}).join("")}</div>`;
   $("#modal").innerHTML=`<header>Filtros<button class="iconbtn x" data-act="close">✕</button></header>
-  <div class="body" id="filtBody">
+  <div class="body filt-grid" id="filtBody"><div class="fcol">
     <div class="field"><label>Ano</label>${chips("anos",ys.map(a=>[a,String(a)]))}</div>
     <div class="field"><label>Mês</label>${chips("meses",MES3.map((n,i)=>[i+1,n]))}</div>
-    <div class="field"><label>Movimento</label>${chips("dir",[["","Todos"],["g","Gastos"],["r","Recebidos"]],false)}</div>
-    <div class="field"><label>Tipo</label>${chips("tipo",[["","Todos"],["Fixa","Fixas"],["Variável","Variáveis"]],false)}</div>
-    <div class="field"><label>Categorias</label>${chips("cats",DB.config.categorias.map(c=>[c.nome,catIcon(c.nome)+" "+esc(c.nome)]))}</div>
+    <div class="frow"><div class="field"><label>Movimento</label>${chips("dir",[["","Todos"],["g","Gastos"],["r","Recebidos"]],false)}</div>
+    <div class="field"><label>Tipo</label>${chips("tipo",[["","Todos"],["Fixa","Fixas"],["Variável","Variáveis"]],false)}</div></div>
     <div class="field"><label>Situação</label>${chips("sit",SIT)}</div>
     <div class="field"><label>Valor</label><div class="two"><label class="money"><input type="number" inputmode="decimal" id="fMin" placeholder="mínimo" value="${f.min}"><span>€</span></label><label class="money"><input type="number" inputmode="decimal" id="fMax" placeholder="máximo" value="${f.max}"><span>€</span></label></div></div>
     <label class="toggle"><input type="checkbox" id="fPrestF" ${f.prest?"checked":""}> ${ico("card")} Só prestações</label>
-    <div class="muted" id="filtCount" style="font-size:13px"></div>
+    <div class="muted" id="filtCount" style="font-size:13px"></div></div>
+    <div class="fcol"><div class="field"><label>Categorias</label>${chips("cats",DB.config.categorias.map(c=>[c.nome,catIcon(c.nome)+" "+esc(c.nome)]))}</div></div>
   </div>
   <div class="actions"><button class="btn left" data-act="resetfilt">Limpar</button><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="applyfilt">Ver resultados</button></div>`;
-  $("#modalBg").classList.add("open");
+  $("#modal").classList.add("wide");$("#modalBg").classList.add("open");
   const read=()=>{f.min=$("#fMin").value;f.max=$("#fMax").value;f.prest=$("#fPrestF").checked;
     const n=DB.movimentos.filter(m=>passa(m,f)).length;$("#filtCount").textContent=`${n} movimentos com estes filtros`;$("[data-act=applyfilt]").textContent=`Ver ${n} resultados`};
   $("#filtBody").addEventListener("click",e=>{const b=e.target.closest("[data-fv]");if(!b)return;const box=b.closest("[data-fkey]"),key=box.dataset.fkey,multi=box.dataset.multi==="1";
