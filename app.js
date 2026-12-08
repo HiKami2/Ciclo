@@ -739,8 +739,8 @@ function vDefinicoes(){
   <div class="panel"><h2>📅 Mês e ordenado</h2><div class="body">
     <div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
     <div class="muted" style="font-size:12px">Se calhar ao fim de semana ou feriado, conta o dia útil seguinte. O mês vai desse dia até à véspera do ordenado seguinte.</div>
-    <div class="field"><label>Feriados (um por linha, AAAA-MM-DD)</label><textarea id="cfgFer" rows="5">${DB.config.feriados.join("\n")}</textarea></div>
-    <div><button class="btn small primary" data-act="savecfg">Guardar</button></div></div></div>
+    <div><button class="btn small primary" data-act="savecfg">Guardar dia</button></div>
+    ${ferPanel()}</div></div>
   <div class="panel inline-table"><h2>🏷️ Categorias e orçamento mensal</h2><table>
     <tr><th>Categoria</th><th>Orçamento/mês</th><th class="act"></th></tr>
     ${DB.config.categorias.map((c,i)=>`<tr><td>${esc(c.nome)}</td><td><input type="number" step="0.01" data-orc="${i}" value="${c.orcamento??""}" placeholder="–"></td><td class="act"><button class="delbtn" title="Remover" aria-label="Remover" data-delcat="${i}">${TRASH}</button></td></tr>`).join("")}
@@ -868,6 +868,7 @@ document.addEventListener("click",async e=>{
   const rf=e.target.closest("[data-rmf]");if(rf){const k=rf.dataset.rmf,v=rf.dataset.rmv,f=UI.filtro;
     if(Array.isArray(f[k])){f[k]=f[k].filter(x=>String(x)!==v)}else if(k==="prest")f.prest=false;else f[k]="";render();return}
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
+  const fd=e.target.closest("[data-fer]");if(fd){UI.ferSel=UI.ferSel===fd.dataset.fer?null:fd.dataset.fer;render();return}
   const es=e.target.closest("[data-estilo-set]");if(es){setEstilo(es.dataset.estiloSet);return}
   const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
   const gl=e.target.closest("[data-goal]");if(gl&&!e.target.closest("[data-act]")){openGoal(gl.dataset.goal);return}
@@ -935,8 +936,14 @@ document.addEventListener("click",async e=>{
     case"exportjson":exportJSON();break;
     case"importjson":$("#importInput").click();break;
     case"savecfg":{const d=parseInt($("#cfgDia").value,10);if(!(d>=1&&d<=31)){toast("Dia inválido");break}
-      const fer=$("#cfgFer").value.split(/\s+/).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)).sort();
-      DB.config.diaOrdenado=d;DB.config.feriados=fer;refreshFer();changed();toast("Definições guardadas");break}
+      DB.config.diaOrdenado=d;changed();toast("Dia do ordenado guardado");break}
+    case"ferprev":case"fernext":UI.ferAno=(UI.ferAno||new Date().getFullYear())+(t.dataset.act==="ferprev"?-1:1);UI.ferSel=null;render();break;
+    case"ferdel":if(UI.ferSel){DB.config.feriados=DB.config.feriados.filter(f=>f!==UI.ferSel);UI.ferSel=null;refreshFer();changed();toast("Feriado removido")}break;
+    case"feradd":{const v=$("#ferNovo").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast("Escolhe a data");break}
+      if(DB.config.feriados.includes(v)){toast("Esse dia já é feriado");break}
+      DB.config.feriados=[...DB.config.feriados,v].sort();UI.ferAno=+v.slice(0,4);UI.ferSel=v;refreshFer();changed();toast("Feriado acrescentado");break}
+    case"ferrepor":{const ya=UI.ferAno;const falta=feriadosPT(ya,1).filter(f=>!DB.config.feriados.includes(f));
+      DB.config.feriados=[...DB.config.feriados,...falta].sort();refreshFer();changed();toast(`${falta.length} ${falta.length===1?"feriado reposto":"feriados repostos"}`);break}
     case"addcat":{const n=$("#newCat").value.trim();if(n&&!DB.config.categorias.some(c=>c.nome===n)){DB.config.categorias.push({nome:n,orcamento:null});changed()}break}
     case"adddest":{const n=$("#newDest").value.trim();if(n&&!DB.config.destinos.includes(n)){DB.config.destinos.push(n);changed()}break}
     case"wipe":if(t.dataset.confirm){await logoutDevice()}else{t.dataset.confirm="1";t.textContent="Clica outra vez para confirmar"}break;
@@ -1006,6 +1013,21 @@ const ESTILOS=[["moderno","Moderno","O atual","#f4f3f0","#ffffff","#e8642c"],["r
   ["pastel","Suave","Pastel e redondo","#fbf5fb","#ffffff","#b07cf0"],["elegante","Elegante","Marfim e dourado","#f6f1e6","#14120e","#a8842f"],
   ["vidro","Vidro","Degradê translúcido","#7f6bff","#41b8ff","#ff86c8"],["retro","Retro","Janelas dos anos 90","#008080","#c0c0c0","#000080"],
   ["jornal","Jornal","Papel de jornal","#f1ede3","#141414","#9e1b1b"],["brutal","Brutalista","Bordas grossas","#f3eee1","#000000","#ffd400"]];
+/* --- Feriados: mini calendário do ano nas Definições --- */
+const FER_FIX={"01-01":"Ano Novo","04-25":"Dia da Liberdade","05-01":"Dia do Trabalhador","06-10":"Dia de Portugal","08-15":"Assunção de Nossa Senhora","10-05":"Implantação da República","11-01":"Dia de Todos os Santos","12-01":"Restauração da Independência","12-08":"Imaculada Conceição","12-25":"Natal"};
+const DOW=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+function ferNome(s){const off=Math.round((parseISO(s)-easter(+s.slice(0,4)))/864e5);
+  return FER_FIX[s.slice(5)]||{"-2":"Sexta-feira Santa","0":"Páscoa","60":"Corpo de Deus","-47":"Carnaval"}[off]||"Feriado municipal / outro"}
+function ferPanel(){const ya=UI.ferAno||(UI.ferAno=new Date().getFullYear());const doAno=DB.config.feriados.filter(f=>+f.slice(0,4)===ya);const sel=UI.ferSel;
+  const hoje=iso(today0());const prox=DB.config.feriados.find(f=>f>=hoje);
+  return `<div class="field"><label>Feriados</label>
+    <div class="fer-head"><button type="button" class="iconbtn" data-act="ferprev" aria-label="Ano anterior">‹</button><b>${ya}</b><button type="button" class="iconbtn" data-act="fernext" aria-label="Ano seguinte">›</button>
+      <span class="muted">${doAno.length} ${doAno.length===1?"feriado":"feriados"}${prox&&+prox.slice(0,4)===ya?` · próximo: ${+prox.slice(8)} ${MES3[+prox.slice(5,7)-1]} (${esc(ferNome(prox))})`:""}</span></div>
+    <div class="fer-cal">${MES3.map((n,i)=>{const ds=doAno.filter(f=>+f.slice(5,7)===i+1);
+      return `<div class="fer-m"><b>${n}</b>${ds.map(f=>`<button type="button" class="fer-d ${f===sel?"on":""} ${f<hoje?"past":""}" data-fer="${f}" title="${esc(ferNome(f))} · ${DOW[parseISO(f).getDay()]}">${+f.slice(8)}</button>`).join("")||`<span class="muted">–</span>`}</div>`}).join("")}</div>
+    ${sel?`<div class="fer-sel">📅 <b>${+sel.slice(8)} ${MESES[+sel.slice(5,7)-1].toLowerCase()} ${sel.slice(0,4)}</b> · ${esc(ferNome(sel))} (${DOW[parseISO(sel).getDay()]})<button type="button" class="btn small danger" data-act="ferdel">Remover</button></div>`:""}
+    <div class="fer-add"><input type="date" id="ferNovo" value="${ya}-01-01" aria-label="Data do feriado"><button type="button" class="btn small" data-act="feradd">+ Adicionar feriado</button>${feriadosPT(ya,1).some(f=>!DB.config.feriados.includes(f))?`<button type="button" class="btn small" data-act="ferrepor">Repor nacionais de ${ya}</button>`:""}</div>
+    <div class="muted" style="font-size:12px">Toca num dia para ver o nome ou removê-lo. Acrescenta aqui o feriado municipal da tua terra.</div></div>`}
 function getEstilo(){try{return localStorage.getItem("eciclo.estilo")||"moderno"}catch(e){return"moderno"}}
 function setEstilo(v){try{v==="moderno"?localStorage.removeItem("eciclo.estilo"):localStorage.setItem("eciclo.estilo",v)}catch(e){}
   v==="moderno"?document.documentElement.removeAttribute("data-estilo"):document.documentElement.setAttribute("data-estilo",v);if(UI.view==="definicoes")render()}
