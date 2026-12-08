@@ -1,3 +1,4 @@
+const oX=p=>(+p.outros||0)+Object.values((p&&p.fontes)||{}).reduce((s,v)=>s+(+v||0),0); // outros + rendimento por origem
 /* €iclo — exportação para Excel (.xlsx) com modelo formatado.
    Tudo é gerado neste dispositivo: nenhum dado sai para a Internet. */
 (function(){
@@ -203,9 +204,9 @@ function build(y){
   ["Mês","Ciclo","Salário","Outros","Total","Notas"].forEach((h,c)=>P.set(4,c,h,c>=2&&c<=4?sHR:sH));P.heights[4]=24;
   keys.forEach((k,i)=>{const r=5+i,p=planOf(k)||{},isC=k===cur;
     P.set(r,0,MESES[i],isC?curS({b:1,indent:1,color:C.accent}):sTb);P.set(r,1,k,isC?curS({color:C.muted,sz:9,indent:1}):sTm);
-    P.set(r,2,r2(p.salario),sInputE);P.set(r,3,r2(p.outros),sInputE);P.f(r,4,`C${r+1}+D${r+1}`,r2((+p.salario||0)+(+p.outros||0)),isC?curS({fmt:EUR,b:1}):sEb);
+    P.set(r,2,r2(p.salario),sInputE);P.set(r,3,r2(oX(p)),sInputE);P.f(r,4,`C${r+1}+D${r+1}`,r2((+p.salario||0)+oX(p)),isC?curS({fmt:EUR,b:1}):sEb);
     P.set(r,5,p.notas||"",sInput)});
-  P.set(17,0,"Total",sTot);P.set(17,1,null,sTot);["C","D","E"].forEach((L,j)=>P.f(17,2+j,`SUM(${L}6:${L}17)`,r2(keys.reduce((s,k)=>{const p=planOf(k)||{};return s+(j===0?+p.salario||0:j===1?+p.outros||0:(+p.salario||0)+(+p.outros||0))},0)),sTotE));P.set(17,5,null,sTot);
+  P.set(17,0,"Total",sTot);P.set(17,1,null,sTot);["C","D","E"].forEach((L,j)=>P.f(17,2+j,`SUM(${L}6:${L}17)`,r2(keys.reduce((s,k)=>{const p=planOf(k)||{};return s+(j===0?+p.salario||0:j===1?oX(p):(+p.salario||0)+oX(p))},0)),sTotE));P.set(17,5,null,sTot);
   P.freeze=5;
 
   /* === Poupança / Contas === */
