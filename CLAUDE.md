@@ -1,6 +1,7 @@
 # €iclo — contexto para o Claude
 
 App pessoal de controlo de despesas, **de ordenado a ordenado** (mensal e anual), para PC e telemóvel.
+**Dois utilizadores**: o dono e o pai, com a mesma app e dados separados (ver "Dados e sincronização").
 Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório tem só o programa, **nunca dados pessoais**.
 
 ## Regras de trabalho
@@ -17,12 +18,13 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - `importer.js` — importação de extratos bancários CSV (regras `RULES` de categorização automática por descrição).
 - `xlsx.js` — exportação para Excel (.xlsx) feita à mão, com fórmulas e gráfico.
 - `app.css` — estilos (tokens claro/escuro). `theme.js` — aplica o tema antes de desenhar.
-- `config.js` — ficheiro de dados (`dados.enc.json`); `dataRepo` vazio: cada pessoa indica o seu repositório privado ao ligar (o do dono é `HiKami2/ciclo-dados`).
+- `config.js` — ficheiro de dados (`dados.enc.json`); `dataRepo` vazio: cada pessoa indica o seu repositório privado ao ligar (o do dono é `HiKami2/ciclo-dados`; o do pai é `ciclo-dados-second`).
 - `sw.js` — service worker. **Está vazio desde o commit "Botão Atualizar"** (a app continua a registá-lo); a versão anterior fazia cache offline (`eciclo-v29`). Confirmar com o utilizador antes de mudar.
 
 ## Dados e sincronização
 - Guardados em `localStorage` (`minhasDespesas.web.v1`) e IndexedDB, sincronizados para o repositório **privado** `ciclo-dados` como um ficheiro encriptado no dispositivo (AES-256-GCM, chave PBKDF2-SHA256 com 310 000 iterações). Cada sincronização é um commit.
-- Cada dispositivo liga-se com um token fine-grained (só `ciclo-dados`, Contents read/write) e a palavra-passe de encriptação.
+- Cada dispositivo liga-se com um token fine-grained (só o seu repositório de dados, Contents read/write) e a palavra-passe de encriptação.
+- **Dois repositórios de dados**: `ciclo-dados` (dono) e `ciclo-dados-second` (pai), cada um com o seu token e palavra-passe. Qualquer alteração publicada chega aos dois ao mesmo tempo: mudanças à estrutura de `DB` têm de ser compatíveis com dados antigos (migrar ao carregar, nunca apagar campos) e não podem assumir dados de um utilizador concreto.
 - `mergeDB` junta versões: vence a alteração mais recente de cada item (`u`); apagados ficam em `DB.apagados`.
 - Estrutura: `DB.config`, `DB.movimentos`, `DB.plano` (salário/outros por período), `DB.poupancas`, `DB.conta`.
 
