@@ -1201,3 +1201,17 @@ table.folha tfoot td{position:static}
 .tam-seg button{flex:1}
 .tam-box{display:grid;gap:8px}
 @media (max-width:900px){.tam-box{display:none}}
+/* Contas à ordem e Contas investimento: dois quadros lado a lado (empilhados em ecrãs estreitos) */
+.bancos-w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.bancos-w>.panel{margin:0}
+.bancos-sum{margin:10px 2px 16px;font-size:13px;color:var(--muted)}.bancos-sum b{color:var(--ink)}
+.banco{grid-template-columns:minmax(0,1fr) minmax(96px,.8fr) 34px 34px}
+.banco .iconbtn{grid-row:auto!important;grid-column:auto!important}
+@media (max-width:1100px){.bancos-w{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.banco{grid-template-columns:minmax(0,1fr) 104px 32px 32px;row-gap:0;padding-bottom:6px}.banco-v{grid-column:auto;grid-row:auto}.banco .iconbtn{width:32px;height:32px}}
+@media (max-width:700px){
+  .banco{grid-template-columns:minmax(0,1fr) 32px 32px;grid-template-areas:"n m d" "v v v";row-gap:6px}
+  .banco>input[data-bn]{grid-area:n}.banco>.banco-v{grid-area:v;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  .banco>[data-act=bancomover]{grid-area:m}.banco>[data-act=bancodel]{grid-area:d}
+  .banco-v small{text-align:left;white-space:nowrap}
+}
