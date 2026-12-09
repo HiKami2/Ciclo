@@ -1,7 +1,7 @@
 {
-  "name": "€iclo — controlo de despesas",
+  "name": "€iclo — Gestão Financeira",
   "short_name": "€iclo",
-  "description": "Controlo de despesas pessoal",
+  "description": "Gestão financeira pessoal",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
