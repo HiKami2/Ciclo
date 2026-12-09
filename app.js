@@ -618,7 +618,8 @@ function anualChart(rows,y,catArr){
     <div class="legend">${lg}<span class="ch-tg">${modo==="gastos"?`<button type="button" data-act="chmed" class="${med?"on":""}">Média</button>${temAnt?`<button type="button" data-act="chant" class="${ant?"on":""}">${y-1}</button>`:""}`:""}</span></div></div>`}
 function chTip(i){const t=$("#chTip"),sv=$(".ch-wrap svg");if(!t||!sv)return;UI.chSel=i;if(i==null){t.style.display="none";sv.querySelectorAll(".ch-hit").forEach(h=>h.classList.remove("on"));return}
   t.innerHTML=CH_TIPS[i];t.style.display="block";const bw=sv.getBoundingClientRect(),wr=t.parentElement.getBoundingClientRect(),sc=bw.width/CH_GEOM.W,cx=(CH_GEOM.P+(i+.5)*CH_GEOM.bw)*sc+(bw.left-wr.left);
-  t.style.left=Math.max(4,Math.min(cx-t.offsetWidth/2,wr.width-t.offsetWidth-4))+"px";sv.querySelectorAll(".ch-hit").forEach(h=>h.classList.toggle("on",+h.dataset.i===i))}
+  const pw=t.parentElement.clientWidth,cxp=cx*pw/(wr.width||pw); /* proporção: funciona também com zoom nos ecrãs grandes */
+  t.style.left=Math.max(4,Math.min(cxp-t.offsetWidth/2,pw-t.offsetWidth-4))+"px";sv.querySelectorAll(".ch-hit").forEach(h=>h.classList.toggle("on",+h.dataset.i===i))}
 /* ---------- Movimentos ---------- */
 const SIT=[["pago","Pago"],["pend","Pendente"],["paus","Pausado"],["rec","Recebido"],["sem","Sem valor"]];
 function filtroAtivo(f){const out=[];
