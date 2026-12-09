@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=72`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=73`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -94,3 +94,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 54. Tamanho que se adapta de PC para PC (só >900 px): `theme.js` põe `zoom` no `<html>` e `--z` = min(largura/1440, altura/860) entre 0,9 e 2,4 (arredondado a 0,05; recalcula ao redimensionar, `window.__aplZoom`), para a app ter as mesmas proporções em qualquer ecrã; alturas em `vh` divididas por `var(--z,1)`. Definições → Aspeto → Tamanho no ecrã (PC): Automático, 90–150% (`eciclo.zoom`, por dispositivo; escondido no telemóvel). No telemóvel o zoom é sempre 1.
 55. Ícones com `?v=2` no manifesto e nos `<link rel=icon/apple-touch-icon>`, para o Chrome/Edge detetarem o ícone novo nas apps já instaladas (sobe este número se os ícones voltarem a mudar).
 56. Nome da app: "Gestão Financeira" (`<title>`, `name` e `short_name` do manifesto, `apple-mobile-web-app-title`, logótipo, tutorial e cabeçalho/propriedades do Excel). "€iclo" fica só no código (comentários, chaves `eciclo.*`, nomes dos ficheiros exportados).
+57. Rendimento do mês: botão "Limpar" na janela (`#plLimpar`) que esvazia todos os campos de todas as origens, desmarca os cartões refeição e apaga as notas; só grava ao carregar em Guardar (Cancelar desfaz).

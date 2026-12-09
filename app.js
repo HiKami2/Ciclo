@@ -931,8 +931,9 @@ function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={p
     ${geral?bloco("",fon.length?(eu&&!euFonte?`${ico("users")} ${esc(eu)}`:"Sem origem"):"",{salario:p.salario,outros:p.outros,cartao:carG}):""}
     <div class="field"><label>Notas</label><input type="text" id="plNot" value="${esc(p.notas||"")}"></div>
     <div class="muted" style="font-size:12px">O rendimento do mês é a soma dos salários e dos outros${fon.length?" de cada origem":""}. O cartão refeição fica só registado.</div></form>
-  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
+  <div class="actions"><button type="button" class="btn danger" id="plLimpar" style="margin-right:auto" title="Apaga todos os valores deste mês (só fica gravado ao carregar em Guardar)">Limpar</button><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
   $("#modalBg").classList.add("open");const F=$("#planForm");F.addEventListener("submit",e=>{e.preventDefault();$("[data-act=plansave]").click()});
+  $("#plLimpar").addEventListener("click",()=>{F.querySelectorAll("input").forEach(x=>{if(x.type==="checkbox")x.checked=false;else x.value=""});F.querySelectorAll(".plb-car").forEach(f=>f.hidden=true);toast("Valores limpos. Carrega em Guardar para confirmar.");const x=F.querySelector("[data-pl=sal]");x&&x.focus()});
   F.querySelectorAll("[data-pl=tem]").forEach(c=>c.addEventListener("change",()=>{const b=c.closest(".plb"),f=b.querySelector(".plb-car");f.hidden=!c.checked;if(c.checked)f.querySelector("input").focus();else f.querySelector("input").value=""}));
   setTimeout(()=>{const x=F.querySelector("[data-pl=sal]");x&&x.focus()},30)}
 function prestPanel(){if(!modOn("prest"))return"";
