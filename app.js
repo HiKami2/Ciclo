@@ -107,9 +107,14 @@ function mergeDB(a,b){ // junta dois conjuntos de dados; vence a alteração mai
     plano:byKey(a.plano||[],b.plano||[],"per"),contaMovs:byKey(a.contaMovs||[],b.contaMovs||[],"id"),apagados:ap})}
 
 /* --- ciclo de sincronização --- */
-function changed(){SUMC=new Map();DB.alterado=new Date().toISOString();stamp();lsSet();scheduleSync(1200);render()}
+function changed(){SUMC=new Map();DB.alterado=new Date().toISOString();stamp();lsSet();scheduleSync(500);render()}
 function scheduleSync(ms){clearTimeout(syncTimer);if(!SYNC||!KEY)return;pending=true;renderSaveState();syncTimer=setTimeout(syncNow,ms)}
 let syncing=false;
+/* se o utilizador mudou algo enquanto se esperava pela rede, junta essas alterações (são as mais recentes) e volta a sincronizar */
+/* não redesenhar a página enquanto se escreve numa caixa: espera que se saia dela */
+let renderAdiado=false;
+function renderQuandoLivre(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest("#main")){if(!renderAdiado){renderAdiado=true;a.addEventListener("blur",()=>{renderAdiado=false;setTimeout(()=>{const b=document.activeElement;if(!(b&&/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName)&&b.closest("#main")))render();else renderQuandoLivre()},0)},{once:true})}return}render()}
+function keepLocal(merged,antes){if(JSON.stringify(DB)===antes)return merged;pending=true;return mergeDB(merged,DB)}
 async function syncNow(){
   if(!SYNC||!KEY){syncState=SYNC?"locked":"off";renderSaveState();return}
   if(syncing){pending=true;return}
@@ -119,14 +124,14 @@ async function syncNow(){
       const rem=await ghRead();let merged=DB,sha=null;
       if(rem){sha=rem.sha;let rdata;try{rdata=await decryptEnvelope(rem.env,KEY.key)}catch(e){throw new Error("pass")}
         merged=mergeDB(DB,rdata);
-        if(JSON.stringify(merged)===JSON.stringify(normalize(rdata))&&!pending){DB=merged;break}}
+        if(JSON.stringify(merged)===JSON.stringify(normalize(rdata))&&!pending){DB=keepLocal(merged,antes);break}}
       pending=false;
       const w=await ghWrite(await encryptDB(merged),sha);
       if(w.conflict)continue;
-      DB=merged;remoteSha=w.sha;break}
+      DB=keepLocal(merged,antes);remoteSha=w.sha;break}
     SNAP=snapOf(DB);lsSet();refreshFer();lastSync=new Date();syncState="idle";syncErr="";
   }catch(e){syncErr=errMsg(e);syncState=(!navigator.onLine||syncErr.startsWith("Sem ligação"))?"offline":"error";if(String(e.message)==="pass")syncState="locked"}
-  finally{syncing=false;renderSaveState();if(!$("#modalBg").classList.contains("open")&&JSON.stringify(DB)!==antes)render();if(pending&&syncState==="idle")scheduleSync(300)}
+  finally{syncing=false;renderSaveState();if(!$("#modalBg").classList.contains("open")&&JSON.stringify(DB)!==antes)renderQuandoLivre();if(pending&&syncState==="idle")scheduleSync(300)}
 }
 async function connectSync(repo,token,pass,pass2){
   const prev=SYNC;SYNC={repo:repo.trim(),path:CFG.dataPath||"dados.enc.json",token:token.trim()};
