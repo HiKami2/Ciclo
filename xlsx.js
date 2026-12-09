@@ -156,7 +156,7 @@ function build(y){
   const sInput=st({indent:1,bb:["thin",C.line],fill:"FFFBEA"}),sInputE=st({fmt:EUR,bb:["thin",C.line],fill:"FFFBEA"});
   function header(sh,ncols,title,sub){
     sh.set(0,0,title,sTitle);for(let c=1;c<ncols-1;c++)sh.set(0,c,null,sBand);
-    sh.set(0,ncols-1,"€iclo",sTitleR);sh.merge(0,0,0,ncols-2);sh.heights[0]=40;
+    sh.set(0,ncols-1,"Gestão Financeira",sTitleR);sh.merge(0,0,0,ncols-2);sh.heights[0]=40;
     sh.set(1,0,sub,sSub);sh.merge(1,0,1,ncols-1);sh.heights[1]=20}
 
   /* --- dados --- */
@@ -329,7 +329,7 @@ function buildExtrato(movs,filtros){
   const sit={Pago:st({color:C.green,b:1,indent:1,bb:["thin",C.line]}),Pendente:st({color:C.amber,b:1,indent:1,bb:["thin",C.line]}),Pausado:st({color:C.muted,i:1,indent:1,bb:["thin",C.line]}),Recebido:st({color:C.green,b:1,indent:1,bb:["thin",C.line]}),"Sem valor":st({color:C.muted,indent:1,bb:["thin",C.line]})};
   const E=Sheet("Extrato",C.accent);E.first=true;E.cols=[12,10,36,20,11,13,13,12,34];
   const datas=movs.map(m=>m.data).filter(Boolean).sort();
-  E.set(0,0,"Extrato de movimentos",sTitle);for(let c=1;c<8;c++)E.set(0,c,null,sBand);E.set(0,8,"€iclo",sTitleR);E.merge(0,0,0,7);E.heights[0]=38;
+  E.set(0,0,"Extrato de movimentos",sTitle);for(let c=1;c<8;c++)E.set(0,c,null,sBand);E.set(0,8,"Gestão Financeira",sTitleR);E.merge(0,0,0,7);E.heights[0]=38;
   E.set(1,0,`Exportado a ${fmtD(iso(now))} às ${now.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})} · ${movs.length} ${movs.length===1?"movimento":"movimentos"}${datas.length?` · de ${fmtD(datas[0])} a ${fmtD(datas[datas.length-1])}`:""}`,sSub);E.merge(1,0,1,8);E.heights[1]=18;
   E.set(2,0,`Filtros: ${filtros.length?filtros.join(" · "):"nenhum (todos os movimentos)"}`,sSub);E.merge(2,0,2,8);E.heights[2]=filtros.join(" · ").length>140?30:18;
   const H=8,R0=9,last=R0+Math.max(movs.length,1)-1;
@@ -382,8 +382,8 @@ function pack(book){
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${ct.join("")}</Types>`},
     {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`},
-    {name:"docProps/core.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>€iclo — relatório</dc:title><dc:creator>€iclo</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0,19)}Z</dcterms:created></cp:coreProperties>`},
-    {name:"docProps/app.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>€iclo</Application></Properties>`},
+    {name:"docProps/core.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Gestão Financeira — relatório</dc:title><dc:creator>Gestão Financeira</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0,19)}Z</dcterms:created></cp:coreProperties>`},
+    {name:"docProps/app.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Gestão Financeira</Application></Properties>`},
     {name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheetsXml.join("")}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${wbRels.join("")}</Relationships>`},

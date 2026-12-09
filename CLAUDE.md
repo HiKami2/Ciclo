@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=71`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=72`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -93,4 +93,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 53. Caber em qualquer ecrã (verificado de 320 px a 2560 px, deitado e de pé, sem nada a sair do ecrã): resumo das fixas com `minmax(0,1fr)` (já não alarga o painel em telemóveis pequenos); botão Adicionar só com + até 900 px (tablets e telemóvel deitado); ≤380 px o botão do tema sai do topo para caber a saudação; telemóvel deitado/ecrãs baixos (≤500 px de altura) com barra de baixo e topo mais finos; dica do gráfico anual posicionada por proporção para funcionar com zoom.
 54. Tamanho que se adapta de PC para PC (só >900 px): `theme.js` põe `zoom` no `<html>` e `--z` = min(largura/1440, altura/860) entre 0,9 e 2,4 (arredondado a 0,05; recalcula ao redimensionar, `window.__aplZoom`), para a app ter as mesmas proporções em qualquer ecrã; alturas em `vh` divididas por `var(--z,1)`. Definições → Aspeto → Tamanho no ecrã (PC): Automático, 90–150% (`eciclo.zoom`, por dispositivo; escondido no telemóvel). No telemóvel o zoom é sempre 1.
 55. Ícones com `?v=2` no manifesto e nos `<link rel=icon/apple-touch-icon>`, para o Chrome/Edge detetarem o ícone novo nas apps já instaladas (sobe este número se os ícones voltarem a mudar).
-56. Título da app: "Gestão Financeira" (`<title>` e `name` do manifesto; `short_name` continua "€iclo").
+56. Nome da app: "Gestão Financeira" (`<title>`, `name` e `short_name` do manifesto, `apple-mobile-web-app-title`, logótipo, tutorial e cabeçalho/propriedades do Excel). "€iclo" fica só no código (comentários, chaves `eciclo.*`, nomes dos ficheiros exportados).

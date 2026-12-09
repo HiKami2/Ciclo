@@ -254,7 +254,7 @@ function renderNav(){document.documentElement.classList.toggle("sem-ajuda",!ajud
 /* ---------- Ajuda: tutorial e dicas por separador (DB.config.ajuda, .tutVisto, .dicas) ---------- */
 const ajudaOn=()=>DB.config.ajuda!==false;
 const TUT=[
- ["star","Bem-vindo ao €iclo","Esta app ajuda-te a saber, em cada mês, quanto dinheiro entrou, quanto já saiu e quanto ainda podes gastar até ao próximo ordenado.<br><br>São só alguns passos. Podes voltar a ver este guia quando quiseres, no botão <b>?</b> lá em cima."],
+ ["star","Bem-vindo à Gestão Financeira","Esta app ajuda-te a saber, em cada mês, quanto dinheiro entrou, quanto já saiu e quanto ainda podes gastar até ao próximo ordenado.<br><br>São só alguns passos. Podes voltar a ver este guia quando quiseres, no botão <b>?</b> lá em cima."],
  ["calendar","O mês vai de ordenado a ordenado","Aqui o mês não começa no dia 1: começa no <b>dia em que recebes o ordenado</b> e acaba na véspera do seguinte.<br><br>Exemplo: se recebes a 22, “Novembro” vai de 22 de novembro a 21 de dezembro. Se o dia calhar num fim de semana ou feriado, passa para o dia útil seguinte.<br><br>O dia muda-se em <b>Definições → Mês e ordenado</b>."],
  ["wallet","Primeiro: o teu rendimento","No separador <b>Plano</b> escreves quanto recebes em cada mês (salário e extras). É a partir daqui que a app calcula o resto.<br><br>Toca no mês para pôr o valor. Podes preencher o ano todo de uma vez."],
  ["cash","Registar uma despesa","Carrega em <b>Adicionar movimento</b> (no telemóvel, o botão redondo <b>+</b> lá em cima).<br><br>Escreve o valor, uma descrição (ex.: “Supermercado”) e escolhe a categoria. Guarda e pronto: aparece logo no mês."],
