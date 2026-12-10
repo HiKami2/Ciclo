@@ -705,16 +705,19 @@ function vTransf(){
         <div class="tp-d"><b>${m.data?fmtDs(m.data):"sem data"}</b><small>${out?"enviaste":"recebeste"}${m.cat&&!BAL_CATS.includes(m.cat)?" · "+esc(m.cat):""}</small></div>
         <div class="tp-v">${run[m.id]!=null?`<small title="Balanço com esta pessoa depois desta transferência">${runTxt(run[m.id])}</small>`:""}<b class="${out?"":"in"}">${out?"− ":"+ "}${eur(Math.abs(m.valor))}</b></div></div>`}).join("")}`).join("")}</div></div>`})():`<div class="panel"><div class="empty">Sem transferências TFI com estes filtros. Aparecem aqui os movimentos importados do extrato que começam por “TFI”.</div></div>`;
   const QB=[["","Todas",arr.length],["deves","Deves",nDev],["devem","Devem-te",nDevem]];
-  return `<h1>Transferências</h1><div class="sub">As transferências TFI do extrato, por pessoa. O nome corrige-se no movimento (Mais opções → Pessoa).</div>
+  const pc=(a,b)=>a+b>0?(a/(a+b)*100).toFixed(1):50,liq=Math.round((T.deves-T.devem)*100)/100;
+  const head=`<div class="tp-top"><div><h1>Transferências</h1><div class="sub">As transferências TFI do extrato, por pessoa.</div></div>
   <div class="toolbar"><select id="trAnoSel"><option value="todos" ${f.ano==="todos"?"selected":""}>Todos os anos</option>${ys.map(a=>`<option ${a===+f.ano?"selected":""}>${a}</option>`).join("")}</select>
     <div class="seg" id="trDir"><button data-d="" class="${!f.dir?"on":""}">Todas</button><button data-d="env" class="${f.dir==="env"?"on":""}">Enviadas</button><button data-d="rec" class="${f.dir==="rec"?"on":""}">Recebidas</button></div>
-    <input type="search" id="trQ" placeholder="Procurar pessoa…" value="${esc(f.q)}" style="max-width:260px"></div>
-  <div class="panel msum2 tp-sum"><div class="ms-c">
-    <div><span>Enviado</span><b>${eur(T.env)}</b></div><div><span>Recebido</span><b style="color:var(--green)">${eur(T.rec)}</b></div>
-    <div title="Só Transferências e Entradas"><span>Estás a dever</span><b style="color:var(--red)">${eur(T.deves)}</b></div><div title="Só Transferências e Entradas"><span>Devem-te</span><b style="color:var(--green)">${eur(T.devem)}</b></div>
-    ${T.temA?`<div title="Não conta como dívida"><span>${ico("dice")} Apostas</span><b style="color:var(${T.apo>=0?"--green":"--red"})">${T.apo>=0?"+ ":"− "}${eur(Math.abs(T.apo))}</b></div>`:""}
-    <div class="ms-s"><span>Pessoas</span><b>${arr.length} <small class="muted">· ${all.length} transf.</small></b></div></div></div>
-  <div class="trf-wrap"><div class="panel tp-l"><div class="qf tp-qf">${QB.map(([k,t,n])=>`<button type="button" data-act="trbal" data-b="${k}" class="${(f.bal||"")===k?"on":""}">${t} <small>${n}</small></button>`).join("")}</div>
+    <input type="search" id="trQ" placeholder="Procurar pessoa…" value="${esc(f.q)}"></div></div>
+  `;
+  const heroT=`<div class="tp-hero">
+    <div class="tp-hb ${liq>0.004?"owe":liq<-0.004?"owed":""}"><span>${liq>0.004?"No total, deves":liq<-0.004?"No total, devem-te":"Contas acertadas"}</span><b>${liq?eur(Math.abs(liq)):"✓"}</b><small>${arr.length} ${arr.length===1?"pessoa":"pessoas"} · ${all.length} transferências</small></div>
+    <div class="tp-bars">
+      <div class="tp-bl"><div class="tp-lv"><span>Estás a dever <b class="owe">${eur(T.deves)}</b></span><span>Devem-te <b class="owed">${eur(T.devem)}</b></span></div><div class="tp-bar"><i class="owe" style="width:${pc(T.deves,T.devem)}%"></i><i class="owed"></i></div></div>
+      <div class="tp-bl"><div class="tp-lv"><span>Enviado <b>${eur(T.env)}</b></span><span>Recebido <b class="owed">${eur(T.rec)}</b></span></div><div class="tp-bar"><i class="env" style="width:${pc(T.env,T.rec)}%"></i><i class="rec"></i></div></div>
+    </div></div>`;
+  return head+`<div class="trf-wrap"><div class="panel tp-l">${heroT}<div class="qf tp-qf">${QB.map(([k,t,n])=>`<button type="button" data-act="trbal" data-b="${k}" class="${(f.bal||"")===k?"on":""}">${t} <small>${n}</small></button>`).join("")}</div>
     <div class="tp-list">${lst.map(x=>`<button type="button" class="tp-r ${x.k===f.sel?"on":""}" data-trsel="${esc(x.k)}"><span class="trf-av" style="--h:${hue(x.k)}">${esc(x.p.charAt(0))}</span>
       <span class="tp-n"><b>${esc(x.p)}</b><small>${x.n} ${x.n===1?"transferência":"transferências"}${x.last?" · última "+fmtDs(x.last):""}</small></span><span class="tp-ps">${pill(x)}</span></button>`).join("")||`<div class="empty">Ninguém com estes filtros.</div>`}</div></div>${det}</div>`}
 
