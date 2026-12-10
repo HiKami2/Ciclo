@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=74`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=75`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -96,3 +96,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 56. Nome da app: "Gestão Financeira" (`<title>`, `name` e `short_name` do manifesto, `apple-mobile-web-app-title`, logótipo, tutorial e cabeçalho/propriedades do Excel). "€iclo" fica só no código (comentários, chaves `eciclo.*`, nomes dos ficheiros exportados).
 57. Rendimento do mês: botão "Limpar" na janela (`#plLimpar`) que esvazia todos os campos de todas as origens, desmarca os cartões refeição e apaga as notas; só grava ao carregar em Guardar (Cancelar desfaz).
 58. Contas: o módulo "Saldos dos bancos" passa a "Contas à ordem e investimento" (`bancosPanel`): dois quadros lado a lado (empilhados ≤1100 px), **Contas à ordem** (`tipo:"ordem"`) e **Contas investimento** (`tipo:"prazo"`, mantém-se o valor antigo por compatibilidade), cada um com total, "+ Conta" (`data-tipo`) e ⇄ para mudar de quadro (`bancomover`); total nos bancos por baixo. As de investimento contam no fundo de emergência. Editar nome/saldo grava com `changedQuiet` (sem redesenhar logo, para o Tab passar ao campo seguinte; redesenha ao sair das caixas). Novo ícone `trend`.
+59. Contas à ordem / investimento mais arrumadas: cada linha numa só altura (nome | saldo com € | data | ⇄ | ✕, no telemóvel nome+botões em cima e saldo+data em baixo), os dois quadros com a mesma altura e o rodapé ("N contas · + Conta") sempre no fundo, mensagem de vazio pequena e alinhada à esquerda.

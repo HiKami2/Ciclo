@@ -1215,3 +1215,21 @@ table.folha tfoot td{position:static}
   .banco>[data-act=bancomover]{grid-area:m}.banco>[data-act=bancodel]{grid-area:d}
   .banco-v small{text-align:left;white-space:nowrap}
 }
+/* Contas à ordem / investimento: linhas alinhadas, quadros da mesma altura */
+.bancos-w{align-items:stretch}
+.bancos-w>.panel{display:flex;flex-direction:column}
+.bancos-w .bancos-l{flex:1;align-content:start;padding-top:2px}
+.bancos-w .bancos-t{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.bancos-w .empty{padding:14px 4px;text-align:left;font-size:13px;color:var(--muted)}
+.banco{grid-template-columns:minmax(0,1fr) 140px 48px 34px 34px;grid-template-areas:none;align-items:center;gap:8px;padding:0;border:0}
+.banco>input,.banco-v input{height:40px;box-sizing:border-box;margin:0}
+.banco-v{position:relative;display:block}
+.banco-v input{width:100%;text-align:right;padding-right:26px;font-variant-numeric:tabular-nums;font-weight:600}
+.banco-v i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:13px;pointer-events:none}
+.banco-d{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap}
+.bancos-sum{margin:12px 2px 18px}
+@media (max-width:700px){
+  .banco{grid-template-columns:minmax(0,1fr) 32px 32px;grid-template-areas:"n m d" "v v t";row-gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .banco>.banco-v{grid-area:v}.banco>.banco-d{grid-area:t;text-align:right}
+  .banco>input,.banco-v input{height:38px}
+}

@@ -408,7 +408,7 @@ function bancosPanel(){if(!modOn("bancos"))return"";const L=DB.config.bancos||[]
   const grupo=(tipo,tit,icon,vazio)=>{const g=L.filter(b=>(b.tipo==="prazo"?"prazo":"ordem")===tipo),tot=g.reduce((s,b)=>s+(+b.saldo||0),0);
     return `<div class="panel bancos-p"><h2>${ico(icon)} ${tit} <span class="tot">${eur(tot)}</span></h2>
     <div class="bancos-l">${g.length?g.map(b=>`<div class="banco"><input type="text" data-bn="${b.id}" value="${esc(b.nome)}" placeholder="${tipo==="prazo"?"Ex.: Certificados de Aforro":"Ex.: CGD"}" maxlength="30">
-      <span class="banco-v"><input type="number" inputmode="decimal" step="0.01" data-bs="${b.id}" value="${(+b.saldo||0).toFixed(2)}"><small>${b.data?"atualizado "+fmtDs(b.data):""}</small></span>
+      <span class="banco-v"><input type="number" inputmode="decimal" step="0.01" data-bs="${b.id}" value="${(+b.saldo||0).toFixed(2)}" aria-label="Saldo"><i>€</i></span><small class="banco-d" title="Última atualização do saldo">${b.data?fmtDs(b.data):""}</small>
       <button type="button" class="iconbtn" data-act="bancomover" data-id="${b.id}" title="${tipo==="prazo"?"Passar para Contas à ordem":"Passar para Contas investimento"}" aria-label="Mudar de grupo">⇄</button>
       <button type="button" class="iconbtn" data-act="bancodel" data-id="${b.id}" title="Tirar" aria-label="Tirar">✕</button></div>`).join(""):`<div class="empty">${vazio}</div>`}</div>
     <div class="bancos-t"><span>${g.length} ${g.length===1?"conta":"contas"}</span><button type="button" class="btn small" data-act="bancoadd" data-tipo="${tipo}">+ Conta</button></div></div>`};
