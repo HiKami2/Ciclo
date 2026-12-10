@@ -1248,3 +1248,21 @@ table.folha tfoot td{position:static}
 @media (max-width:700px){.bq h2{flex-wrap:wrap;row-gap:6px}.bq h2 .tot{margin-left:auto}.bq h2 .btn{order:3;width:100%;justify-content:center}}
 .conta.ger{border-color:rgba(var(--accent-rgb),.55)!important;box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25)}
 .ger-chip{margin-left:auto;font-size:10.5px;background:rgba(var(--accent-rgb),.15);color:var(--accent);border-radius:99px;padding:2px 8px;font-weight:700;display:inline-block!important}
+/* contas: detalhe da conta escolhida e "pago com" */
+.bkbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:1px 6px;border-radius:6px;margin-right:2px;vertical-align:middle}
+.bkbadge svg{width:11px;height:11px}
+.bdet{margin-bottom:16px;scroll-margin-top:80px}
+.bdet h2{display:flex;align-items:center;gap:8px}.bdet h2 .iconbtn{margin-left:auto}
+.bdet .bd-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:4px 18px 14px}
+.bd-v{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.bd-v.neg{color:var(--red)}
+.bd-act{display:flex;flex-wrap:wrap;gap:8px}
+.bd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;border-top:1px solid var(--line)}
+.bd-sec{padding:12px 18px;min-width:0}.bd-sec h3{font-size:13px;margin:0 0 8px;font-weight:700}
+.bd-sec .trf-r{padding:7px 0;grid-template-columns:52px minmax(0,1fr) auto}
+.bd-grid+.bd-sec{border-top:1px solid var(--line)}.bd-sec .list{margin:0 -18px}
+.bd-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px;font-variant-numeric:tabular-nums}
+.bd-c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:6px 0;font-size:13px}.bd-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bd-c .gbar{grid-column:1/-1}
+.bd-nota{font-size:12px;padding:0 18px 14px}
+@media (max-width:700px){.bd-grid{grid-template-columns:minmax(0,1fr)}.bd-sec{padding:10px 14px}.bd-sec .list{margin:0 -14px}.bdet .bd-top{padding:4px 14px 12px}.bd-nota{padding:0 14px 12px}}
+.bq .conta.sel{border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.35)}
+.bdet h2 .ger-chip{margin-left:0}

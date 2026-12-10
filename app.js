@@ -206,6 +206,8 @@ const gasto=m=>(!m.pausado&&typeof m.valor==="number"&&m.valor>0)?m.valor:0;
 const recebido=m=>(typeof m.valor==="number"&&m.valor<0)?-m.valor:0;
 const sortedMovs=()=>[...DB.movimentos].sort((a,b)=>(a.data||"9999").localeCompare(b.data||"9999"));
 function movsOf(k){return DB.movimentos.filter(m=>periodOf(m)===k)}
+/* só a conta principal (gerida): os pagos com outras contas não contam no plafond nem no Mensal/Anual */
+function movsP(k){return DB.movimentos.filter(m=>!m.banco&&periodOf(m)===k)}
 function planOf(k){return DB.plano.find(p=>p.per===k)}
 const fontesSum=p=>Object.values((p&&p.fontes)||{}).reduce((s,v)=>s+(+v||0),0);
 function rendOf(k){const p=planOf(k);return p?(+p.salario||0)+(+p.outros||0)+fontesSum(p):0}
@@ -219,15 +221,18 @@ function depRowHTML(p,meta){return `<div class="row dep" data-godep="${esc(p.des
 /* --- saldo transitado do mês anterior --- */
 let SUMC=new Map();
 function trCfg(){const t=DB.config.transitar||{};return{ativo:t.ativo!==false,desde:t.desde||"2026-11",negativo:!!t.negativo}}
-function hasData(k){return rendOf(k)>0||movsOf(k).length>0}
+function hasData(k){return rendOf(k)>0||movsP(k).length>0}
 function carry(k){const c=trCfg();if(!c.ativo||k<c.desde)return 0;const prev=addMonths(k,-1);if(!hasData(prev))return 0;
   const p=sums(prev).plafond;return c.negativo?Math.round(p*100)/100:Math.max(0,Math.round(p*100)/100)}
 /* conta gerida pela app (a dos movimentos, ex.: CGD): saldo = balanço do mês atual; transferências de/para ela contam no mês */
 const GER="__gerida";const gerNome=()=>((DB.config.contaGerida||{}).nome||"Conta principal");
 function trfGerida(k){const [s,e]=periodRange(k),a=iso(s),b=iso(e);let out=0,inn=0;for(const t of (DB.config.bancosTrf||[])){if(t.data<a||t.data>b)continue;if(t.de===GER)out+=+t.valor||0;if(t.para===GER)inn+=+t.valor||0}return{out,in:inn}}
+function bancoEf(id){const t=today0();let v=0;for(const m of DB.movimentos){if(m.banco!==id||m.pausado||!m.data||parseISO(m.data)>t)continue;v+=recebido(m)-gasto(m)}return Math.round(v*100)/100}
+function bSaldo(b){return Math.round(((+b.saldo||0)+bancoEf(b.id))*100)/100}
+const bancoNome=id=>{const b=(DB.config.bancos||[]).find(x=>x.id===id);return b?(b.nome||"Sem nome"):"(conta apagada)"};
 function gerSaldo(){return Math.round(sums(curPeriod()).balanco*100)/100}
 function sums(k){if(SUMC.has(k))return SUMC.get(k);const r=sumsBase(k);r.trans=carry(k);r.plafond=r.plafondBase+r.trans;r.balanco+=r.trans;SUMC.set(k,r);return r}
-function sumsBase(k){const ms=movsOf(k);const r={fixas:0,variaveis:0,rec:0,pago:0,pend:0,n:ms.length};
+function sumsBase(k){const ms=movsP(k);const r={fixas:0,variaveis:0,rec:0,pago:0,pend:0,n:ms.length};
   for(const m of ms){const g=gasto(m);if(m.tipo==="Fixa")r.fixas+=g;else r.variaveis+=g;r.rec+=recebido(m);
     const s=status(m).k;if(s==="pago")r.pago+=g;if(s==="pend")r.pend+=g}
   r.rend=rendOf(k);r.poup=poupOf(k);{const t=trfGerida(k);r.trfOut=t.out;r.trfIn=t.in;r.poup+=t.out;r.rec+=t.in}r.plafondBase=r.rend+r.rec-r.poup-r.fixas-r.variaveis;r.balanco=r.rend+r.rec-r.poup-r.pago;return r}
@@ -244,7 +249,7 @@ function render(){SUMC=new Map();if(UI.view==="transf"&&(window.innerWidth<=900|
   $("#main").innerHTML=banner()+dica()+v();bindView();renderSaveState();renderNav()}
 /* menu lateral: contadores e resumo do mês atual */
 function renderNav(){document.documentElement.classList.toggle("sem-ajuda",!ajudaOn());document.documentElement.classList.toggle("sem-transf",!modOn("transf"));const k=curPeriod(),S=sums(k),[,m]=perParts(k),[,e]=periodRange(k);
-  const pend=movsOf(k).filter(x=>status(x).k==="pend"&&gasto(x)>0).length;
+  const pend=movsP(k).filter(x=>status(x).k==="pend"&&gasto(x)>0).length;
   const nb=$("#nb-mensal");if(nb){nb.textContent=pend?(pend+" por pagar"):"";nb.dataset.n=pend||"";nb.title=pend?pend+" por pagar este mês":""}
   const acab=contasList().map(contaInfo).filter(r=>r.ativa&&r.fim&&r.dias>=0&&r.dias<=14).length;
   const nc=$("#nb-contas");if(nc){nc.textContent="";nc.dataset.n="";nc.title=""}
@@ -266,7 +271,7 @@ const TUT=[
  ["home","Fixas e variáveis","<b>Fixas</b> são as contas que se repetem todos os meses: renda, luz, água, telemóvel, mensalidades.<br><br><b>Variáveis</b> são o dia a dia: compras, combustível, cafés, restaurantes.<br><br>No início de cada mês, o botão <b>Copiar fixas do mês anterior</b> poupa-te o trabalho de as escrever outra vez."],
  ["tag","Pago ou por pagar","Cada despesa tem uma situação: <b>Pago</b> (✓), <b>Pendente</b> (relógio, ainda por pagar), <b>Pausado</b> ou <b>Sem valor</b>.<br><br>Assim vês num instante o que ainda falta pagar este mês. Para mudar, toca na despesa."],
  ["scale","O plafond","No topo do <b>Mensal</b>, o cartão <b>Plafond restante</b> diz quanto ainda podes gastar este mês:<br><br>rendimento − fixas − variáveis − poupança.<br><br>Se ficar a vermelho, já gastaste mais do que entrou."],
- ["bank","Contas","Em <b>Contas</b> tens o saldo de cada banco, em dois quadros: <b>Contas à ordem</b> e <b>Contas investimento</b> (depósitos a prazo, certificados, PPR…).<br><br>Toca numa conta para atualizar o saldo. Para passar dinheiro de uma conta para outra, usa <b>Transferir</b>."],
+ ["bank","Contas","Em <b>Contas</b> tens o saldo de cada banco, em dois quadros: <b>Contas à ordem</b> e <b>Contas investimento</b> (depósitos a prazo, certificados, PPR…).<br><br>A conta principal (a dos movimentos) é a única que conta no plafond. Se pagares algo com outra conta, escolhe-a em <b>Pago com</b> ao adicionar o movimento: o saldo dessa conta desce sozinho. Toca numa conta para ver o detalhe e acertar o saldo. Para passar dinheiro de uma conta para outra, usa <b>Transferir</b>."],
  ["book","Ver tudo e procurar","<b>Movimentos</b> mostra todos os registos, com pesquisa e filtros (mês, categoria, pago/por pagar…).<br><br><b>Anual</b> mostra o ano inteiro num gráfico: toca num mês para o abrir."],
  ["cloud","Os dados guardam-se sozinhos","Tudo o que fazes é guardado logo e enviado, <b>encriptado</b>, para o teu espaço privado. Assim tens os mesmos dados no telemóvel e no PC.<br><br>O botão das <b>setas</b> lá em cima sincroniza na hora e instala as novidades da app."],
  ["heart","Já está!","Começa por pôr o rendimento no <b>Plano</b> e as despesas fixas no <b>Mensal</b>.<br><br>Vão aparecer pequenas dicas em cada separador. Quando já não precisares, desliga-as em <b>Definições → Ajuda</b>."]];
@@ -276,7 +281,7 @@ const DICAS={
  anual:"O ano inteiro num gráfico. Toca num mês para o abrir, ou numa categoria para ver as despesas dela.",
  movimentos:"Todos os registos. Usa a pesquisa e os <b>Filtros</b> para encontrar uma despesa; toca nela para a editar ou apagar.",
  transf:"As transferências por pessoa: o que enviaste, o que recebeste e quem deve a quem.",
- contas:"O dinheiro que tens em cada banco. Toca numa conta para mudar o saldo; usa <b>Transferir</b> para passar dinheiro de uma conta à ordem para outra.",
+ contas:"O dinheiro que tens em cada banco. Toca numa conta para ver o detalhe e acertar o saldo; o que pagas com ela (em “Pago com”) desce o saldo sozinho. Usa <b>Transferir</b> para passar dinheiro de uma conta à ordem para outra.",
  plano:"Começa aqui: toca em cada mês para pôr o salário. É com estes valores que a app calcula o plafond.",
  definicoes:"Toca numa secção para a abrir. Em <b>Ajuda</b> podes rever o tutorial ou desligar estas dicas."};
 function dica(){if(!ajudaOn())return"";const v=UI.view,t=DICAS[v];if(!t||(DB.config.dicas||[]).includes(v))return"";
@@ -355,7 +360,7 @@ function partPct(cat,p){const o=((DB.config.partilha||{}).pctCat||{})[cat];const
 function fundoInfo(){const F=DB.config.fundo||{};const meses=+F.meses||6,cats=F.cats||[],cur=curPeriod();const ess=m=>cats.length?cats.includes(m.cat):m.tipo==="Fixa";
   let tot=0,n=0;for(let i=1;i<=12;i++){const k=perAdd(cur,-i),ms=movsOf(k);if(!ms.length)continue;tot+=ms.filter(ess).reduce((s,m)=>s+gasto(m),0);n++}
   if(!n){tot=movsOf(cur).filter(ess).reduce((s,m)=>s+gasto(m),0);n=1}
-  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0)+(DB.config.bancos||[]).filter(b=>b.tipo==="prazo").reduce((s,b)=>s+(+b.saldo||0),0);
+  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0)+(DB.config.bancos||[]).filter(b=>b.tipo==="prazo").reduce((s,b)=>s+bSaldo(b),0);
   return {meses,cats,n,base,obj:Math.round(base*meses*100)/100,tem}}
 function fundoPanel(){if(!modOn("fundo"))return"";const f=fundoInfo(),cob=f.base?f.tem/f.base:0;
   return `<div class="panel fundo-p"><h2>${ico("heart")} Fundo de emergência <span class="tot">${f.base?cob.toFixed(1).replace(".",",")+" de "+f.meses+" meses":""}</span></h2><div class="fundo-b">
@@ -364,11 +369,11 @@ function fundoPanel(){if(!modOn("fundo"))return"";const f=fundoInfo(),cob=f.base
     <div class="muted" style="font-size:12px">${f.obj&&f.tem>=f.obj?"Objetivo atingido.":"Faltam "+eur(Math.max(0,f.obj-f.tem))+"."} Despesas essenciais de ${eur(f.base)} por mês (${f.cats.length?esc(f.cats.join(", ")):"todas as fixas"}, média dos últimos ${f.n} ${f.n===1?"mês":"meses"}). Conta o saldo das contas investimento.</div></div></div>`}
 /* ---------- Folha diária (como no Excel): dias × categorias ---------- */
 const DIAS_S=["dom","seg","ter","qua","qui","sex","sáb"];
-function folhaCats(k){const usadas=new Set();for(let i=0;i<=3;i++)movsOf(perAdd(k,-i)).forEach(m=>{if(m.tipo!=="Fixa"&&gasto(m)>0&&m.cat)usadas.add(m.cat)});
+function folhaCats(k){const usadas=new Set();for(let i=0;i<=3;i++)movsP(perAdd(k,-i)).forEach(m=>{if(m.tipo!=="Fixa"&&gasto(m)>0&&m.cat)usadas.add(m.cat)});
   const fix=new Set(DB.movimentos.filter(m=>m.tipo==="Fixa").map(m=>m.cat));
   const base=DB.config.categorias.map(c=>c.nome).filter(n=>!["Entradas","Transferências","Ajustes"].includes(n));
   const L=usadas.size?base.filter(n=>usadas.has(n)||!fix.has(n)):base.filter(n=>!fix.has(n));return L.length?L:base}
-function folhaHTML(k){const [s,e]=periodRange(k);const cats=folhaCats(k);const vs=movsOf(k).filter(m=>m.tipo!=="Fixa"&&gasto(m)>0);
+function folhaHTML(k){const [s,e]=periodRange(k);const cats=folhaCats(k);const vs=movsP(k).filter(m=>m.tipo!=="Fixa"&&gasto(m)>0);
   const cell={},porCat={},porDia={};vs.forEach(m=>{const kk=m.data+"|"+m.cat;cell[kk]=(cell[kk]||0)+gasto(m);porCat[m.cat]=(porCat[m.cat]||0)+gasto(m);porDia[m.data]=(porDia[m.data]||0)+gasto(m)});
   const outras=Object.keys(porCat).filter(c=>!cats.includes(c));const cols=[...cats,...outras];const hoje=iso(today0());
   const dias=[];for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1))dias.push(new Date(d));
@@ -469,7 +474,7 @@ const catL=h=>h==null?50:(h>=35&&h<=175?39:50);
 const catIcon=c=>{const h=catHue(c);return `<span class="avm ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</span>`};
 function avatar(c){const h=catHue(c);return `<div class="av ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</div>`}
 function avatarMini(c){return catIcon(c)}
-function rowHTML(x,meta){if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
+function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
   <div class="rt"><div class="v ${x.valor<0?"in":""}">${x.valor==null?"—":(x.valor<0?"+ "+eur(-x.valor):eur(x.valor))}</div>${stIcon(s)}</div></div>`}
 /* estado em ícone (linhas compactas) */
@@ -487,7 +492,7 @@ function vMensal(){
     <div class="txt"><div class="d">Saldo de ${prevName}</div><div class="m">Automático · sobra do plafond do mês anterior</div></div>
     <div class="rt"><div class="v ${S.trans>0?"in":""}">${S.trans>0?"+ "+eur(S.trans):"− "+eur(-S.trans)}</div><span class="chip ${S.trans>0?"rec":"sem"}">${S.trans>0?"Transitado":"Em falta"}</span></div></div>`:"";
   const ys=yearsAvail();
-  const ms=movsOf(k).sort((a,b)=>(a.data||"9999").localeCompare(b.data||"9999"));
+  const ms=movsP(k).sort((a,b)=>(a.data||"9999").localeCompare(b.data||"9999"));
   const fix=ms.filter(x=>x.tipo==="Fixa"),vari=ms.filter(x=>x.tipo!=="Fixa");
   const list=(arr)=>arr.length?arr.map(x=>rowHTML(x,`${fmtDs(x.data)}${x.ajuste?" · ajustado":""}`)).join(""):`<div class="empty">Ainda nada neste mês.</div>`;
   const tot=arr=>arr.reduce((t,x)=>t+gasto(x)-recebido(x),0);
@@ -516,7 +521,7 @@ function vMensal(){
     <div class="card"><div class="lbl">Balanço atual</div><div class="val">${eur(S.balanco)}</div><div class="hint">só o que já foi pago</div></div>
     <div class="card"><div class="lbl">Por pagar</div><div class="val" style="color:var(--amber)">${eur(S.pend)}</div></div>
   </div>
-  ${(()=>{const pm=movsOf(k).filter(x=>x.prest);if(!pm.length||!modOn("prest"))return"";const v=pm.reduce((t,x)=>t+gasto(x),0);
+  ${(()=>{const pm=movsP(k).filter(x=>x.prest);if(!pm.length||!modOn("prest"))return"";const v=pm.reduce((t,x)=>t+gasto(x),0);
     return `<button class="pline" data-act="goprest">${ico("card")} Prestações neste mês: <b>${eur(v)}</b> <span class="muted">(${pm.length})</span><span class="muted" style="margin-left:auto">ver todas ›</span></button>`})()}
   ${partLine(k)}
   ${S.rend===0?`<div class="banner info">Ainda não tens rendimento definido para ${MESES[m-1]} ${y}. <button class="btn small" data-act="goplano">Definir no Plano</button></div>`:""}
@@ -594,7 +599,7 @@ function anualChart(rows,y,catArr){
   const bar=(x,y0,y1,fill,op=1,round=true)=>{const t=Math.min(y0,y1),h=Math.abs(y1-y0);if(h<.5)return"";const r=round?Math.min(3,h):0;
     return y1<y0?`<path d="M${x},${y0}V${t+r}q0,-${r} ${r},-${r}H${x+BW-r}q${r},0 ${r},${r}V${y0}Z" fill="${fill}" fill-opacity="${op}"/>`:`<path d="M${x},${y0}V${y1-r}q0,${r} ${r},${r}H${x+BW-r}q${r},0 ${r},-${r}V${y0}Z" fill="${fill}" fill-opacity="${op}"/>`};
   const tops=catArr.slice(0,4).map(([n])=>n);
-  const catM=rows.map(r=>{const o={};movsOf(r.k).forEach(m=>{const c=m.cat||"Sem categoria",k=tops.includes(c)?c:"Outros";o[k]=(o[k]||0)+gasto(m)});return o});
+  const catM=rows.map(r=>{const o={};movsP(r.k).forEach(m=>{const c=m.cat||"Sem categoria",k=tops.includes(c)?c:"Outros";o[k]=(o[k]||0)+gasto(m)});return o});
   const catCor=n=>n==="Outros"?"var(--muted)":`hsl(${catHue(n)??220} 62% ${catL(catHue(n))}%)`;
   if(modo==="saldo"){
     const sv=rows.map(r=>r.has?r.S.plafondBase:0),mx=Math.max(1,...sv.map(Math.abs))*1.1,mid=top+hh/2,yy=v=>mid-(hh/2)*(v/mx);
@@ -738,7 +743,7 @@ function vMovimentos(){
   ${small?`<div class="panel"><div class="list">${vis.map(x=>{if(x.dep){const [yy,mm]=perParts(x.per);return depRowHTML(x,`${MES3[mm-1]} ${yy} · conta ${esc(x.destino)}${ord==="alt"?" · "+altTxt(x.u):""}`)}const p=periodOf(x);const [yy,mm]=p?perParts(p):[0,0];return rowHTML(x,`${fmtDs(x.data)}${p&&x.data&&+x.data.slice(5,7)!==mm?" → "+MES3[mm-1]:""}${ord==="alt"?" · "+altTxt(x.u):""}`)}).join("")||`<div class="empty">Nada encontrado.</div>`}</div>${more}</div>`:`
   <div class="panel" style="overflow:auto"><table>
     <tr><th>Data</th><th style="text-align:left">Descrição</th><th style="text-align:left">Categoria</th><th style="text-align:left">Tipo</th><th style="text-align:left">Mês</th><th>Situação</th><th>Valor</th></tr>
-    ${vis.map(m=>{if(m.dep){const [y,mm]=perParts(m.per);return `<tr class="click dep" data-godep="${esc(m.destino)}" title="Abrir a conta ${esc(m.destino)}"><td class="muted">—</td><td style="text-align:left">🏦 ${esc(m.desc)}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">Conta ${esc(m.destino)}</td><td style="text-align:left">Depósito</td><td style="text-align:left">${MES3[mm-1]+" "+y}</td><td><span class="chip dep">Depositado</span></td><td class="dep"><b>${eur(+m.valor||0)}</b></td></tr>`}const p=periodOf(m);const [y,mm]=p?perParts(p):[0,0];return `<tr class="click" data-edit="${m.id}"><td>${m.data?fmtD(m.data):"—"}</td><td style="text-align:left">${esc(m.desc)}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">${esc(m.cat||"")}</td><td style="text-align:left">${m.tipo}</td><td style="text-align:left">${p?MES3[mm-1]+" "+y:"—"}</td><td>${chip(m)}</td><td class="${m.valor<0?"pos":""}"><b>${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)}</b></td></tr>`}).join("")}
+    ${vis.map(m=>{if(m.dep){const [y,mm]=perParts(m.per);return `<tr class="click dep" data-godep="${esc(m.destino)}" title="Abrir a conta ${esc(m.destino)}"><td class="muted">—</td><td style="text-align:left">🏦 ${esc(m.desc)}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">Conta ${esc(m.destino)}</td><td style="text-align:left">Depósito</td><td style="text-align:left">${MES3[mm-1]+" "+y}</td><td><span class="chip dep">Depositado</span></td><td class="dep"><b>${eur(+m.valor||0)}</b></td></tr>`}const p=periodOf(m);const [y,mm]=p?perParts(p):[0,0];return `<tr class="click" data-edit="${m.id}"><td>${m.data?fmtD(m.data):"—"}</td><td style="text-align:left">${esc(m.desc)}${m.banco?` <span class="bkbadge">${ico("bank")} ${esc(bancoNome(m.banco))}</span>`:""}${ord==="alt"?`<div class="muted" style="font-size:11.5px">${altTxt(m.u)}</div>`:""}</td><td style="text-align:left">${esc(m.cat||"")}</td><td style="text-align:left">${m.tipo}</td><td style="text-align:left">${p?MES3[mm-1]+" "+y:"—"}</td><td>${chip(m)}</td><td class="${m.valor<0?"pos":""}"><b>${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)}</b></td></tr>`}).join("")}
   </table>${more}${!arr.length?`<div class="empty">Nada encontrado.</div>`:""}</div>`}`}
 
 /* ---------- Plano ---------- */
@@ -836,23 +841,47 @@ function contaCard(c){const r=contaInfo(c),on=UI.conta===c;
     <div class="conta-m">${r.g.guardar?"guardado · não se mexe":r.gasto?`gasto ${eur(r.gasto)} de ${eur(r.entrou)}`:r.obj?`objetivo ${eur(r.obj)}`:"disponível"}</div>
     <div class="gbar">${r.gasto?`<i class="use" style="width:${(r.uso*100).toFixed(1)}%"></i>`:r.obj?`<i style="width:${((r.pct||0)*100).toFixed(1)}%"></i>`:""}</div>
     <div class="conta-m muted">${ico("calendar")} ${fimTxt(r)}</div></div>`}
-function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").reduce((s,b)=>s+(+b.saldo||0),0);
+function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").reduce((s,b)=>s+bSaldo(b),0);
   const tO=sum("ordem")+gerSaldo(),tP=sum("prazo"),nO=L.filter(b=>b.tipo!=="prazo").length+1,nP=L.length-nO+1;const ult=L.map(b=>b.data||"").sort().pop();
-  return `<h1>Contas</h1><div class="sub">O dinheiro que tens em cada banco: contas à ordem e contas de investimento. Toca numa conta para mudar o saldo.</div>
+  return `<h1>Contas</h1><div class="sub">O dinheiro que tens em cada banco: contas à ordem e contas de investimento. Toca numa conta para ver o detalhe.</div>
   <div class="cards"><div class="card hero"><div class="lbl">Total nas contas</div><div class="val">${eur(tO+tP)}</div><div class="hint">${ult?"última atualização "+fmtDs(ult):"junta as tuas contas"}</div></div>
     <div class="card"><div class="lbl">À ordem</div><div class="val">${eur(tO)}</div><div class="hint">${nO} ${nO===1?"conta":"contas"}</div></div>
     <div class="card"><div class="lbl">Investimento</div><div class="val" style="color:var(--blue)">${eur(tP)}</div><div class="hint">${nP} ${nP===1?"conta":"contas"}</div></div></div>
   <div class="bq-w">${bancoQuadro("ordem")}${bancoQuadro("prazo")}</div>
+  ${bancoDet()}
   ${trfLista()}
   ${fundoPanel()}`}
-function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo");if(tipo!=="prazo")L.unshift({id:GER,nome:gerNome(),saldo:gerSaldo(),tipo:"ordem",ger:1});const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
+function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}));if(tipo!=="prazo")L.unshift({id:GER,nome:gerNome(),saldo:gerSaldo(),tipo:"ordem",ger:1});const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
   const card=b=>{const h=CONTA_HUE(b.nome||"?"),pc=tot>0?Math.max(0,(+b.saldo||0)/tot*100):0;
-    return `<div class="conta ${b.ger?"ger":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}</div>
+    return `<div class="conta ${b.ger?"ger":""} ${UI.bancoSel===b.id?"sel":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}</div>
       <div class="conta-v ${(+b.saldo||0)<0?"neg":""}">${eur(+b.saldo||0)}</div><div class="conta-m">${tot>0?Math.round(pc)+"% do quadro":(tipo==="prazo"?"investimento":"conta à ordem")}</div>
       <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.ger?"saldo dos teus movimentos":b.data?"atualizado "+fmtDs(b.data):"sem data"}</div></div>`};
   const podeTrf=(DB.config.bancos||[]).length>=1;
   return `<div class="panel bq"><h2>${ico(tipo==="prazo"?"trend":"bank")} ${tipo==="prazo"?"Contas investimento":"Contas à ordem"}<span class="tot">${eur(tot)}</span>${tipo!=="prazo"&&podeTrf?`<button type="button" class="btn small" data-act="trfnova">${ico("swap")} Transferir</button>`:""}</h2>
     <div class="contas">${L.map(card).join("")}<button type="button" class="conta conta-add" data-act="bancoadd" data-tipo="${tipo}"><span>+</span>Nova conta</button></div></div>`}
+/* detalhe da conta escolhida (UI.bancoSel) */
+function bancoDet(){const id=UI.bancoSel;if(!id)return"";const L=DB.config.bancos||[];
+  const trfs=(DB.config.bancosTrf||[]).filter(t=>t.de===id||t.para===id).sort((a,b)=>(b.data+b.id).localeCompare(a.data+a.id)).slice(0,5);
+  const trfH=trfs.length?`<div class="bd-sec"><h3>Transferências</h3>${trfs.map(t=>{const out=t.de===id,o=out?t.para:t.de;return `<div class="trf-r"><span class="muted">${fmtDs(t.data)}</span><span class="trf-n">${out?"para":"de"} ${esc(o===GER?gerNome():bancoNome(o))}</span><b style="color:${out?"var(--red)":"var(--green)"}">${out?"− ":"+ "}${eur(t.valor)}</b></div>`}).join("")}</div>`:"";
+  const fechar=`<button type="button" class="iconbtn" data-act="bancofecha" title="Fechar" aria-label="Fechar">✕</button>`;
+  if(id===GER){const k=curPeriod(),S=sums(k),[y,m]=perParts(k);
+    const lin=(n,v,c)=>`<div class="bd-l"><span>${n}</span><b ${c?`style="color:${c}"`:""}>${v}</b></div>`;
+    return `<div class="panel bdet" id="bancoDet"><h2>${ico("bank")} ${esc(gerNome())} <span class="chip ger-chip">gerida</span>${fechar}</h2>
+      <div class="bd-top"><div><div class="lbl muted">Saldo (balanço de ${MESES[m-1].toLowerCase()})</div><div class="bd-v ${gerSaldo()<0?"neg":""}">${eur(gerSaldo())}</div></div>
+        <div class="bd-act"><button type="button" class="btn small" data-act="gernome">Nome</button><button type="button" class="btn small primary" data-act="gomensal">Abrir o mês</button></div></div>
+      <div class="bd-grid"><div class="bd-sec"><h3>Este mês</h3>${lin("Rendimento",eur(S.rend),"var(--green)")}${S.trans?lin("Saldo transitado",eur(S.trans)):""}${lin("Recebido",eur(S.rec),"var(--green)")}${lin("Pago",eur(S.pago))}${lin("Poupança e transferências",eur(S.poup))}${lin("Por pagar",eur(S.pend))}</div>${trfH}</div>
+      <div class="muted bd-nota">Só esta conta conta no plafond. Os gastos pagos com outras contas descem o saldo dessa conta e não mexem no mês.</div></div>`}
+  const b=L.find(x=>x.id===id);if(!b){UI.bancoSel=null;return""}
+  const ms=DB.movimentos.filter(x=>x.banco===id).sort((a,c)=>(c.data||"").localeCompare(a.data||""));
+  const k=curPeriod(),mk=ms.filter(x=>periodOf(x)===k),g=mk.reduce((t,x)=>t+gasto(x),0),r=mk.reduce((t,x)=>t+recebido(x),0);
+  const cats={};mk.forEach(x=>{const v=gasto(x);if(v)cats[x.cat||"Sem categoria"]=(cats[x.cat||"Sem categoria"]||0)+v});const ce=Object.entries(cats).sort((a,c)=>c[1]-a[1]),cmax=ce.length?ce[0][1]:1;
+  const [y,m]=perParts(k);
+  return `<div class="panel bdet" id="bancoDet"><h2>${ico(b.tipo==="prazo"?"trend":"bank")} ${esc(b.nome||"Sem nome")}${fechar}</h2>
+    <div class="bd-top"><div><div class="lbl muted">Saldo${b.data?` · acertado a ${fmtDs(b.data)}`:""}</div><div class="bd-v ${bSaldo(b)<0?"neg":""}">${eur(bSaldo(b))}</div></div>
+      <div class="bd-act"><button type="button" class="btn small" data-act="bancoedit" data-id="${id}">Acertar saldo</button><button type="button" class="btn small primary" data-act="bancogasto" data-id="${id}">+ Gasto com esta conta</button></div></div>
+    <div class="bd-grid"><div class="bd-sec"><h3>${MESES[m-1]}</h3><div class="bd-l"><span>Gasto</span><b>${eur(g)}</b></div><div class="bd-l"><span>Recebido</span><b style="color:var(--green)">${eur(r)}</b></div>
+      ${ce.map(([c,v])=>`<div class="bd-c"><span>${catIcon(c)} ${esc(c)}</span><b>${eur(v)}</b><div class="gbar"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div>`).join("")}</div>${trfH}</div>
+    <div class="bd-sec"><h3>Movimentos${ms.length>15?` <span class="muted">(15 mais recentes de ${ms.length})</span>`:""}</h3><div class="list">${ms.slice(0,15).map(x=>rowHTML({...x,banco:undefined},fmtDs(x.data))).join("")||`<div class="empty">Ainda nada pago com esta conta. Ao adicionar um movimento, escolhe esta conta em “Pago com”.</div>`}</div></div></div>`}
 /* janela de uma conta (nome, saldo, tipo, apagar) */
 function openGerida(){editing={ger:1};const S=sums(curPeriod());
   $("#modal").innerHTML=`<header>${esc(gerNome())}<button class="iconbtn x" data-act="close">✕</button></header>
@@ -865,14 +894,14 @@ function openBanco(id,tipo){if(id===GER)return openGerida();const b=(DB.config.b
   $("#modal").innerHTML=`<header>${id?esc(b.nome||"Conta"):"Nova conta"}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="bkForm" autocomplete="off">
     <div class="field"><label>Nome</label><input type="text" id="bkNome" maxlength="30" value="${esc(b.nome)}" placeholder="${b.tipo==="prazo"?"Ex.: Certificados de Aforro":"Ex.: CGD"}"></div>
-    <div class="field"><label>Saldo (€)</label><input type="number" inputmode="decimal" step="0.01" id="bkSaldo" value="${b.saldo===""?"":(+b.saldo||0).toFixed(2)}" placeholder="0,00"></div>
+    <div class="field"><label>Saldo (€)</label><input type="number" inputmode="decimal" step="0.01" id="bkSaldo" value="${b.saldo===""?"":bSaldo(b).toFixed(2)}" placeholder="0,00"></div>
     <div class="field"><label>Tipo</label><div class="seg full" id="bkTipo"><button type="button" data-t="ordem" class="${b.tipo!=="prazo"?"on":""}">À ordem</button><button type="button" data-t="prazo" class="${b.tipo==="prazo"?"on":""}">Investimento</button></div></div>
-    ${id&&b.data?`<div class="muted" style="font-size:12px">Última atualização: ${fmtD(b.data)}. Ao mudar o saldo fica com a data de hoje.</div>`:""}</form>
+    ${id?`<div class="muted" style="font-size:12px">${b.data?`Última atualização: ${fmtD(b.data)}. `:""}O saldo desce sozinho com o que pagas com esta conta${bancoEf(b.id)?` (${eur(bancoEf(b.id))} em movimentos)`:""}. Se não bater certo com o banco, escreve aqui o saldo real: fica acertado com a data de hoje.</div>`:""}</form>
   <div class="actions">${id?`<button class="btn danger" data-act="bancodel" data-id="${b.id}" style="margin-right:auto">Apagar</button>`:""}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="bancosave">Guardar</button></div>`;
   $("#modalBg").classList.add("open");$("#bkTipo").querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>$("#bkTipo").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x))));
   $("#bkForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=bancosave]").click()});setTimeout(()=>$(id?"#bkSaldo":"#bkNome").focus(),40)}
 /* transferências entre contas (DB.config.bancosTrf) */
-function openTrf(){const L=DB.config.bancos||[];const O=[{id:GER,nome:gerNome()+" (gerida)",saldo:gerSaldo()},...L.filter(b=>b.tipo!=="prazo")],P=L.filter(b=>b.tipo==="prazo");editing={trf:1};
+function openTrf(){const L=DB.config.bancos||[];const O=[{id:GER,nome:gerNome()+" (gerida)",saldo:gerSaldo()},...L.filter(b=>b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}))],P=L.filter(b=>b.tipo==="prazo").map(b=>({...b,saldo:bSaldo(b)}));editing={trf:1};
   const opts=sel=>`<optgroup label="Contas à ordem">${O.map(b=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>${P.length?`<optgroup label="Contas investimento">${P.map(b=>`<option value="${b.id}">${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>`:""}`;
   $("#modal").innerHTML=`<header>Transferir entre contas<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="trfForm" autocomplete="off">
@@ -1114,7 +1143,7 @@ function openEditor(mv,preset={}){
       <div id="prestBox" style="display:none;margin-top:10px"><div class="field"><label>Número de prestações</label><div class="seg full" id="prestN">${[2,3,4,6,12].map(n=>`<button type="button" data-n="${n}" class="${n===3?"on":""}">${n}x</button>`).join("")}</div></div>
       <div class="muted" id="prestInfo" style="font-size:12.5px;margin-top:8px"></div></div></div>`:(editing.prest?`<div class="prestwrap"><b>${ico("card")} Prestação ${editing.prest.n}/${editing.prest.total}</b> <span class="muted">de “${esc(editing.prest.nome)}” (${eur(editing.prest.compra)})</span>
       <div style="margin-top:8px"><button type="button" class="btn small danger" data-act="delprest">Apagar todas as prestações desta compra</button></div></div>`:"")}
-    ${isNew&&contasGasto().length?`<div class="field"><label>Pago com</label><select id="fConta"><option value="">Conta principal (conta no mês)</option>${contasGasto().map(c=>`<option value="${esc(c)}" ${preset.conta===c?"selected":""}>${esc(c)} · saldo ${eur(contaInfo(c).saldo)}</option>`).join("")}</select></div>`:""}
+    ${(DB.config.bancos||[]).length?`<div class="field"><label>Pago com</label><select id="fBanco"><option value="">${esc(gerNome())} (principal)</option>${(()=>{const L=DB.config.bancos||[],sb=editing.banco||preset.banco||"",o=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>`<option value="${b.id}" ${b.id===sb?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(bSaldo(b))}</option>`).join("");const a=o("ordem"),z=o("prazo");return (a?`<optgroup label="Contas à ordem">${a}</optgroup>`:"")+(z?`<optgroup label="Contas investimento">${z}</optgroup>`:"")})()}</select></div>`:""}
     <label class="toggle"><input type="checkbox" id="fPaus" ${editing.pausado?"checked":""}> Pausado (não conta nos gastos)</label>
     <details ${editing.ajuste||editing.nota?"open":""}><summary>Mais opções</summary><div style="display:grid;gap:12px;margin-top:10px">
       <div class="field"><label>Contar noutro mês (opcional)</label><div class="two"><select id="fAjM"><option value="">Automático (pela data)</option>${MESES.map((n,i)=>`<option value="${i+1}" ${editing.ajuste&&perParts(editing.ajuste)[1]===i+1?"selected":""}>${n}</option>`).join("")}</select>
@@ -1128,8 +1157,9 @@ function openEditor(mv,preset={}){
   $("#modalBg").classList.add("open");
   const info=()=>{const d=$("#fData").value;const am=$("#fAjM").value;let k=null;
     if(am)k=perKey(+$("#fAjY").value,+am);else if(d)k=periodOfDate(parseISO(d));
-    $("#fInfo").textContent=k?`Conta para ${MESES[perParts(k)[1]-1]} de ${perParts(k)[0]}.`:"Sem data: escolhe o mês em “Mais opções”."};
-  ["fData","fAjM","fAjY"].forEach(id=>$("#"+id).addEventListener("change",info));info();
+    const bk=$("#fBanco")&&$("#fBanco").value;
+    $("#fInfo").textContent=bk?`Pago com ${bancoNome(bk)}: não conta no plafond do mês, só desce o saldo dessa conta.`:k?`Conta para ${MESES[perParts(k)[1]-1]} de ${perParts(k)[0]}.`:"Sem data: escolhe o mês em “Mais opções”."};
+  ["fData","fAjM","fAjY","fBanco"].forEach(id=>$("#"+id)&&$("#"+id).addEventListener("change",info));info();
   if(isNew&&$("#fPrest")){const pinfo=()=>{const on=$("#fPrest").checked;$("#prestBox").style.display=on?"":"none";if(!on)return;
       const n=+$("#prestN .on").dataset.n,v=parseFloat($("#fVal").value)||0,d=$("#fData").value;
       const parts=splitAmount(v,n);let txt=v?`O valor acima é o <b>total da compra</b>: ${n} prestações de <b>${eur(parts[0])}</b>${parts[n-1]!==parts[0]?` (a última de ${eur(parts[n-1])})`:""}.`:"Escreve em cima o valor total da compra.";
@@ -1156,9 +1186,8 @@ function saveEditor(){
   const m={...editing,desc,valor:v==null?null:Math.round(v*100)/100,data:$("#fData").value||null,tipo:$("#fTipo").value,cat:$("#fCat").value,
     pausado:$("#fPaus").checked,ajuste:am?perKey(+$("#fAjY").value,+am):null,nota:$("#fNota").value.trim(),pessoa:$("#fPessoa").value.trim()||undefined};
   if(!m.pessoa)delete m.pessoa;
-  const fc=$("#fConta");
-  if(fc&&fc.value){if(!m.data){toast("Indica a data");return}if($("#fPrest")&&$("#fPrest").checked){toast("As prestações são só para a conta principal");return}
-    DB.contaMovs.push({id:uid(),conta:fc.value,data:m.data,desc,valor:m.valor,cat:m.cat,nota:m.nota});UI.conta=fc.value;closeModal();changed();toast(`Registado na conta ${fc.value} ✔`);return}
+  const fb=$("#fBanco");if(fb){if(fb.value)m.banco=fb.value;else delete m.banco}
+  if(m.banco){if(!m.data){toast("Indica a data");return}if($("#fPrest")&&$("#fPrest").checked){toast("As prestações são só para a conta principal");return}}
   if(!m.data&&!m.ajuste){toast("Indica a data ou o mês");return}
   // se o mês automático for igual ao ajuste, limpa o ajuste
   if(m.ajuste&&m.data&&periodOfDate(parseISO(m.data))===m.ajuste)m.ajuste=null;
@@ -1232,7 +1261,7 @@ document.addEventListener("click",async e=>{
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
   const pe=e.target.closest("[data-planedit]");if(pe){openPlanMes(pe.dataset.planedit);return}
   const fc=e.target.closest("[data-fcell]");if(fc){openFolhaCell(fc.dataset.fcell,fc.dataset.fcat);return}
-  const bk=e.target.closest("[data-banco]");if(bk){openBanco(bk.dataset.banco);return}
+  const bk=e.target.closest("[data-banco]");if(bk){const id=bk.dataset.banco;UI.bancoSel=UI.bancoSel===id?null:id;render();if(UI.bancoSel)setTimeout(()=>{const d=$("#bancoDet");d&&d.scrollIntoView({behavior:"smooth",block:"start"})},40);return}
   const crd=e.target.closest("[data-cred]");if(crd){openCred(crd.dataset.cred);return}
   const tg=e.target.closest("[data-pc],[data-fc]");if(tg){const isP=!!tg.dataset.pc,o=isP?(DB.config.partilha=DB.config.partilha||{pessoas:[],cats:[]}):(DB.config.fundo=DB.config.fundo||{meses:6,cats:[]});o.cats=o.cats||[];const c=isP?tg.dataset.pc:tg.dataset.fc;o.cats=o.cats.includes(c)?o.cats.filter(x=>x!==c):[...o.cats,c];changed();return}
   const ce2=e.target.closest("[data-catedit]");if(ce2){openCat(+ce2.dataset.catedit);return}
@@ -1291,6 +1320,11 @@ document.addEventListener("click",async e=>{
     case"folhaon":case"folhaoff":UI.folha=t.dataset.act==="folhaon";try{localStorage.setItem("eciclo.folha",UI.folha?"1":"")}catch(_){}render();break;
     case"bancoadd":openBanco(null,t.dataset.tipo);break;
     case"trfnova":openTrf();break;
+    case"bancofecha":UI.bancoSel=null;render();break;
+    case"bancoedit":openBanco(t.dataset.id);break;
+    case"bancogasto":openEditor(null,{banco:t.dataset.id});break;
+    case"gernome":openGerida();break;
+    case"gomensal":UI.per=curPeriod();setView("mensal");break;
     case"trfok":{const de=$("#trfDe").value,para=$("#trfPara").value,v=Math.round(+$("#trfVal").value*100)/100,dt=$("#trfData").value||iso(today0());
       if(!(v>0)){toast("Escreve o valor");break}if(de===para){toast("Escolhe duas contas diferentes");break}
       const L=DB.config.bancos||[],G={id:GER,nome:gerNome()},A=de===GER?G:L.find(b=>b.id===de),B=para===GER?G:L.find(b=>b.id===para);if(!A||!B)break;
@@ -1302,10 +1336,10 @@ document.addEventListener("click",async e=>{
     case"gersave":{DB.config.contaGerida={...(DB.config.contaGerida||{}),nome:$("#gerNome").value.trim().slice(0,30)};closeModal();changed();toast("Nome guardado");break}
     case"bancosave":{const nome=$("#bkNome").value.trim().slice(0,30),sv=$("#bkSaldo").value,tp=($("#bkTipo .on")||{}).dataset?.t||"ordem";if(!nome){toast("Escreve o nome da conta");break}
       const L=DB.config.bancos=DB.config.bancos||[];let b=L.find(x=>x.id===editing.banco);const novoSaldo=sv===""?0:Math.round(+sv*100)/100;
-      if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==(+b.saldo||0))b.data=iso(today0());Object.assign(b,{nome,saldo:novoSaldo,tipo:tp})}
+      if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==bSaldo(b)){b.data=iso(today0());b.saldo=Math.round((novoSaldo-bancoEf(b.id))*100)/100}Object.assign(b,{nome,tipo:tp})}
       closeModal();changed();toast("Conta guardada");break}
     case"bancomover":{const b=(DB.config.bancos||[]).find(z=>z.id===t.dataset.id);if(b){b.tipo=b.tipo==="prazo"?"ordem":"prazo";changed();toast(`${b.nome||"Conta"} passou para ${b.tipo==="prazo"?"Contas investimento":"Contas à ordem"}`)}break}
-    case"bancodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Confirmar: apagar";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);closeModal();changed();toast("Conta apagada");break}
+    case"bancodel":{{const n=DB.movimentos.filter(m=>m.banco===t.dataset.id).length;if(n){toast(`Há ${n} ${n===1?"movimento pago":"movimentos pagos"} com esta conta: muda-os para outra conta primeiro`);break}}if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Confirmar: apagar";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);if(UI.bancoSel===t.dataset.id)UI.bancoSel=null;closeModal();changed();toast("Conta apagada");break}
     case"fcadd":folhaAdd();break;
     case"fonadd":{const L=DB.config.fontes=DB.config.fontes||[];let n="Nova origem",c=2;while(L.includes(n))n="Nova origem "+c++;L.push(n);changed();setTimeout(()=>{const x=document.querySelector(`[data-fon="${L.length-1}"]`);x&&(x.focus(),x.select())},50);break}
     case"fondel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const L=DB.config.fontes||[];const n=L.splice(+t.dataset.i,1)[0];if(DB.config.fontesDia)delete DB.config.fontesDia[n];changed();toast(`Tirada a origem ${n} (os valores já guardados mantêm-se)`);break}
@@ -1389,7 +1423,7 @@ document.addEventListener("click",async e=>{
     case"wipe":if(t.dataset.confirm){await logoutDevice()}else{t.dataset.confirm="1";t.textContent="Clica outra vez para confirmar"}break;
   }
 });
-$("#fab").addEventListener("click",()=>{if(UI.view==="contas"&&contasGasto().length)openContaMov(null,{conta:UI.conta});else openEditor(null)});
+$("#fab").addEventListener("click",()=>{if(UI.view==="contas"&&UI.bancoSel&&UI.bancoSel!==GER&&(DB.config.bancos||[]).some(b=>b.id===UI.bancoSel))openEditor(null,{banco:UI.bancoSel});else openEditor(null)});
 $("#modalBg").addEventListener("mousedown",e=>{if(e.target.id==="modalBg")closeModal()});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&editing)closeModal();
