@@ -243,7 +243,7 @@ function renderNav(){document.documentElement.classList.toggle("sem-ajuda",!ajud
   const pend=movsOf(k).filter(x=>status(x).k==="pend"&&gasto(x)>0).length;
   const nb=$("#nb-mensal");if(nb){nb.textContent=pend?(pend+" por pagar"):"";nb.dataset.n=pend||"";nb.title=pend?pend+" por pagar este mês":""}
   const acab=contasList().map(contaInfo).filter(r=>r.ativa&&r.fim&&r.dias>=0&&r.dias<=14).length;
-  const nc=$("#nb-contas");if(nc){nc.textContent=acab?(acab+" a terminar"):"";nc.dataset.n=acab||"";nc.title=acab?acab+" conta(s) a terminar em 14 dias":""}
+  const nc=$("#nb-contas");if(nc){nc.textContent="";nc.dataset.n="";nc.title=""}
   {const hr=new Date().getHours(),sd=hr<6?"Boa noite":hr<12?"Bom dia":hr<20?"Boa tarde":"Boa noite",nome=(DB.config.nome||"").trim();
    const prox=new Date(e);prox.setDate(prox.getDate()+1);const fal=Math.max(0,Math.round((prox-today0())/864e5));
    const sub=DB.config.mesCalendario?(fal<=1?"Último dia do mês":`Fim do mês em ${fal} dias`):fal===0?"Hoje é dia de ordenado":fal===1?"Ordenado amanhã":`Ordenado em ${fal} dias`;
@@ -262,7 +262,7 @@ const TUT=[
  ["home","Fixas e variáveis","<b>Fixas</b> são as contas que se repetem todos os meses: renda, luz, água, telemóvel, mensalidades.<br><br><b>Variáveis</b> são o dia a dia: compras, combustível, cafés, restaurantes.<br><br>No início de cada mês, o botão <b>Copiar fixas do mês anterior</b> poupa-te o trabalho de as escrever outra vez."],
  ["tag","Pago ou por pagar","Cada despesa tem uma situação: <b>Pago</b> (✓), <b>Pendente</b> (relógio, ainda por pagar), <b>Pausado</b> ou <b>Sem valor</b>.<br><br>Assim vês num instante o que ainda falta pagar este mês. Para mudar, toca na despesa."],
  ["scale","O plafond","No topo do <b>Mensal</b>, o cartão <b>Plafond restante</b> diz quanto ainda podes gastar este mês:<br><br>rendimento − fixas − variáveis − poupança.<br><br>Se ficar a vermelho, já gastaste mais do que entrou."],
- ["bank","Contas e poupança","Em <b>Contas</b> guardas o dinheiro que pões de parte (poupança, mealheiro, outra conta) e vês quanto tens em cada uma.<br><br>O que gastas a partir dessas contas não conta no plafond do mês."],
+ ["bank","Contas","Em <b>Contas</b> tens o saldo de cada banco, em dois quadros: <b>Contas à ordem</b> e <b>Contas investimento</b> (depósitos a prazo, certificados, PPR…).<br><br>Toca numa conta para atualizar o saldo. Para passar dinheiro de uma conta para outra, usa <b>Transferir</b>."],
  ["book","Ver tudo e procurar","<b>Movimentos</b> mostra todos os registos, com pesquisa e filtros (mês, categoria, pago/por pagar…).<br><br><b>Anual</b> mostra o ano inteiro num gráfico: toca num mês para o abrir."],
  ["cloud","Os dados guardam-se sozinhos","Tudo o que fazes é guardado logo e enviado, <b>encriptado</b>, para o teu espaço privado. Assim tens os mesmos dados no telemóvel e no PC.<br><br>O botão das <b>setas</b> lá em cima sincroniza na hora e instala as novidades da app."],
  ["heart","Já está!","Começa por pôr o rendimento no <b>Plano</b> e as despesas fixas no <b>Mensal</b>.<br><br>Vão aparecer pequenas dicas em cada separador. Quando já não precisares, desliga-as em <b>Definições → Ajuda</b>."]];
@@ -272,7 +272,7 @@ const DICAS={
  anual:"O ano inteiro num gráfico. Toca num mês para o abrir, ou numa categoria para ver as despesas dela.",
  movimentos:"Todos os registos. Usa a pesquisa e os <b>Filtros</b> para encontrar uma despesa; toca nela para a editar ou apagar.",
  transf:"As transferências por pessoa: o que enviaste, o que recebeste e quem deve a quem.",
- contas:"O dinheiro posto de parte. Escolhe uma conta para ver o saldo e os depósitos; o que gastas daqui não conta no plafond do mês.",
+ contas:"O dinheiro que tens em cada banco. Toca numa conta para mudar o saldo; usa <b>Transferir</b> para passar dinheiro de uma conta à ordem para outra.",
  plano:"Começa aqui: toca em cada mês para pôr o salário. É com estes valores que a app calcula o plafond.",
  definicoes:"Toca numa secção para a abrir. Em <b>Ajuda</b> podes rever o tutorial ou desligar estas dicas."};
 function dica(){if(!ajudaOn())return"";const v=UI.view,t=DICAS[v];if(!t||(DB.config.dicas||[]).includes(v))return"";
@@ -294,8 +294,7 @@ const MODS=[["transf","Transferências por pessoa","Quem te deve e a quem deves,
  ["partilha","Despesas partilhadas","Dividir algumas categorias com outras pessoas, em percentagem. Aparece no Mensal.",false],
  ["fundo","Fundo de emergência","Quantos meses de despesas essenciais tens guardados. Aparece nas Contas.",false],
  ["folha","Folha diária","No Mensal, uma grelha como no Excel: um dia por linha, uma categoria por coluna. Toca numa casa para registar.",false],
- ["quadro","Quadro do ano","No Anual, receita, despesas fixas e variáveis com percentagens, média diária, balanço e médias por trimestre.",false],
- ["bancos","Contas à ordem e investimento","Nas Contas, o saldo de cada conta à ordem e de cada conta de investimento (depósitos a prazo, certificados, fundos…), que atualizas de vez em quando.",false]];
+ ["quadro","Quadro do ano","No Anual, receita, despesas fixas e variáveis com percentagens, média diária, balanço e médias por trimestre.",false]];
 function modOn(k){const v=(DB.config.modulos||{})[k];if(v!==undefined)return !!v;const m=MODS.find(x=>x[0]===k);return m?m[3]:true}
 const mesesEntre=(a,b)=>{const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return (y2-y1)*12+(m2-m1)};
 const fmtMesAno=k=>{const [y,m]=k.split("-").map(Number);return MES3[m-1]+" "+y};
@@ -352,13 +351,13 @@ function partPct(cat,p){const o=((DB.config.partilha||{}).pctCat||{})[cat];const
 function fundoInfo(){const F=DB.config.fundo||{};const meses=+F.meses||6,cats=F.cats||[],cur=curPeriod();const ess=m=>cats.length?cats.includes(m.cat):m.tipo==="Fixa";
   let tot=0,n=0;for(let i=1;i<=12;i++){const k=perAdd(cur,-i),ms=movsOf(k);if(!ms.length)continue;tot+=ms.filter(ess).reduce((s,m)=>s+gasto(m),0);n++}
   if(!n){tot=movsOf(cur).filter(ess).reduce((s,m)=>s+gasto(m),0);n=1}
-  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0)+(modOn("bancos")?(DB.config.bancos||[]).filter(b=>b.tipo==="prazo").reduce((s,b)=>s+(+b.saldo||0),0):0);
+  const base=Math.round(tot/n*100)/100,tem=contasList().map(contaInfo).filter(r=>r.g.guardar).reduce((s,r)=>s+(r.saldo||0),0)+(DB.config.bancos||[]).filter(b=>b.tipo==="prazo").reduce((s,b)=>s+(+b.saldo||0),0);
   return {meses,cats,n,base,obj:Math.round(base*meses*100)/100,tem}}
 function fundoPanel(){if(!modOn("fundo"))return"";const f=fundoInfo(),cob=f.base?f.tem/f.base:0;
   return `<div class="panel fundo-p"><h2>${ico("heart")} Fundo de emergência <span class="tot">${f.base?cob.toFixed(1).replace(".",",")+" de "+f.meses+" meses":""}</span></h2><div class="fundo-b">
     <div class="fundo-v"><b>${eur(f.tem)}</b><span class="muted">de ${eur(f.obj)}</span></div>
     <span class="gbar big"><i style="width:${f.obj?Math.min(100,f.tem/f.obj*100).toFixed(1):0}%"></i></span>
-    <div class="muted" style="font-size:12px">${f.obj&&f.tem>=f.obj?"Objetivo atingido.":"Faltam "+eur(Math.max(0,f.obj-f.tem))+"."} Despesas essenciais de ${eur(f.base)} por mês (${f.cats.length?esc(f.cats.join(", ")):"todas as fixas"}, média dos últimos ${f.n} ${f.n===1?"mês":"meses"}). Conta o saldo das contas só para guardar${modOn("bancos")?" e das contas investimento":""}.</div></div></div>`}
+    <div class="muted" style="font-size:12px">${f.obj&&f.tem>=f.obj?"Objetivo atingido.":"Faltam "+eur(Math.max(0,f.obj-f.tem))+"."} Despesas essenciais de ${eur(f.base)} por mês (${f.cats.length?esc(f.cats.join(", ")):"todas as fixas"}, média dos últimos ${f.n} ${f.n===1?"mês":"meses"}). Conta o saldo das contas investimento.</div></div></div>`}
 /* ---------- Folha diária (como no Excel): dias × categorias ---------- */
 const DIAS_S=["dom","seg","ter","qua","qui","sex","sáb"];
 function folhaCats(k){const usadas=new Set();for(let i=0;i<=3;i++)movsOf(perAdd(k,-i)).forEach(m=>{if(m.tipo!=="Fixa"&&gasto(m)>0&&m.cat)usadas.add(m.cat)});
@@ -833,21 +832,46 @@ function contaCard(c){const r=contaInfo(c),on=UI.conta===c;
     <div class="conta-m">${r.g.guardar?"guardado · não se mexe":r.gasto?`gasto ${eur(r.gasto)} de ${eur(r.entrou)}`:r.obj?`objetivo ${eur(r.obj)}`:"disponível"}</div>
     <div class="gbar">${r.gasto?`<i class="use" style="width:${(r.uso*100).toFixed(1)}%"></i>`:r.obj?`<i style="width:${((r.pct||0)*100).toFixed(1)}%"></i>`:""}</div>
     <div class="conta-m muted">${ico("calendar")} ${fimTxt(r)}</div></div>`}
-function vContas(){
-  const cs=contasList();if(UI.conta&&!cs.includes(UI.conta))UI.conta=null;
-  if(!UI.conta&&cs.length){const inf=cs.map(c=>({c,r:contaInfo(c)}));const pick=inf.filter(x=>x.r.fim&&x.r.dias>=0).sort((a,b)=>a.r.dias-b.r.dias)[0]||inf.sort((a,b)=>b.r.saldo-a.r.saldo)[0];UI.conta=pick.c}
-  const all=cs.map(contaInfo);const tot=k=>all.reduce((s,r)=>s+(r[k]||0),0);
-  const head=`<h1>Gerir contas</h1><div class="sub">Contas secundárias: o dinheiro que pões de parte e o que gastas com ele. Os gastos daqui não contam no plafond do mês.</div>`;
-  if(!cs.length)return head+bancosPanel()+fundoPanel()+`<div class="panel"><div class="empty">Ainda não tens contas. Cria uma para cada objetivo (ex.: Itália, Carro, Fundo de emergência).<br><br><button class="btn primary" data-act="newgoal">+ Nova conta</button></div></div>`;
-  return head+`<div class="cards">
-    <div class="card hero"><div class="lbl">Saldo nas contas</div><div class="val">${eur(tot("saldo"))}</div><div class="hint">${ico("lock")} ${eur(all.filter(r=>r.g.guardar).reduce((s,r)=>s+r.saldo,0))} guardados · ${eur(all.filter(r=>!r.g.guardar).reduce((s,r)=>s+r.saldo,0))} para gastar</div></div>
-    <div class="card"><div class="lbl">Entrou</div><div class="val" style="color:var(--blue)">${eur(tot("entrou"))}</div><div class="hint">depósitos até hoje</div></div>
-    <div class="card"><div class="lbl">Gasto das contas</div><div class="val">${eur(tot("gasto"))}</div><div class="hint">fora do plafond do mês</div></div>
-  </div>
-  ${bancosPanel()}
-  ${fundoPanel()}
-  <div class="contas-wrap"><div class="panel"><h2>As tuas contas <button class="btn small" data-act="newgoal" style="margin-left:auto">+ Nova conta</button></h2><div class="contas">${cs.map(contaCard).join("")}</div></div>
-  ${contaDetail(UI.conta)}</div>`}
+function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").reduce((s,b)=>s+(+b.saldo||0),0);
+  const tO=sum("ordem"),tP=sum("prazo"),nO=L.filter(b=>b.tipo!=="prazo").length,nP=L.length-nO;const ult=L.map(b=>b.data||"").sort().pop();
+  return `<h1>Contas</h1><div class="sub">O dinheiro que tens em cada banco: contas à ordem e contas de investimento. Toca numa conta para mudar o saldo.</div>
+  <div class="cards"><div class="card hero"><div class="lbl">Total nas contas</div><div class="val">${eur(tO+tP)}</div><div class="hint">${ult?"última atualização "+fmtDs(ult):"junta as tuas contas"}</div></div>
+    <div class="card"><div class="lbl">À ordem</div><div class="val">${eur(tO)}</div><div class="hint">${nO} ${nO===1?"conta":"contas"}</div></div>
+    <div class="card"><div class="lbl">Investimento</div><div class="val" style="color:var(--blue)">${eur(tP)}</div><div class="hint">${nP} ${nP===1?"conta":"contas"}</div></div></div>
+  <div class="bq-w">${bancoQuadro("ordem")}${bancoQuadro("prazo")}</div>
+  ${trfLista()}
+  ${fundoPanel()}`}
+function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo");const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
+  const card=b=>{const h=CONTA_HUE(b.nome||"?"),pc=tot>0?Math.max(0,(+b.saldo||0)/tot*100):0;
+    return `<div class="conta" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div></div>
+      <div class="conta-v ${(+b.saldo||0)<0?"neg":""}">${eur(+b.saldo||0)}</div><div class="conta-m">${tot>0?Math.round(pc)+"% do quadro":(tipo==="prazo"?"investimento":"conta à ordem")}</div>
+      <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.data?"atualizado "+fmtDs(b.data):"sem data"}</div></div>`};
+  const podeTrf=(DB.config.bancos||[]).filter(b=>b.tipo!=="prazo").length>=2;
+  return `<div class="panel bq"><h2>${ico(tipo==="prazo"?"trend":"bank")} ${tipo==="prazo"?"Contas investimento":"Contas à ordem"}<span class="tot">${eur(tot)}</span>${tipo!=="prazo"&&podeTrf?`<button type="button" class="btn small" data-act="trfnova">${ico("swap")} Transferir</button>`:""}</h2>
+    <div class="contas">${L.map(card).join("")}<button type="button" class="conta conta-add" data-act="bancoadd" data-tipo="${tipo}"><span>+</span>Nova conta</button></div></div>`}
+/* janela de uma conta (nome, saldo, tipo, apagar) */
+function openBanco(id,tipo){const b=(DB.config.bancos||[]).find(x=>x.id===id)||{nome:"",saldo:"",tipo:tipo==="prazo"?"prazo":"ordem"};editing={banco:id||null};
+  $("#modal").innerHTML=`<header>${id?esc(b.nome||"Conta"):"Nova conta"}<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="bkForm" autocomplete="off">
+    <div class="field"><label>Nome</label><input type="text" id="bkNome" maxlength="30" value="${esc(b.nome)}" placeholder="${b.tipo==="prazo"?"Ex.: Certificados de Aforro":"Ex.: CGD"}"></div>
+    <div class="field"><label>Saldo (€)</label><input type="number" inputmode="decimal" step="0.01" id="bkSaldo" value="${b.saldo===""?"":(+b.saldo||0).toFixed(2)}" placeholder="0,00"></div>
+    <div class="field"><label>Tipo</label><div class="seg full" id="bkTipo"><button type="button" data-t="ordem" class="${b.tipo!=="prazo"?"on":""}">À ordem</button><button type="button" data-t="prazo" class="${b.tipo==="prazo"?"on":""}">Investimento</button></div></div>
+    ${id&&b.data?`<div class="muted" style="font-size:12px">Última atualização: ${fmtD(b.data)}. Ao mudar o saldo fica com a data de hoje.</div>`:""}</form>
+  <div class="actions">${id?`<button class="btn danger" data-act="bancodel" data-id="${b.id}" style="margin-right:auto">Apagar</button>`:""}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="bancosave">Guardar</button></div>`;
+  $("#modalBg").classList.add("open");$("#bkTipo").querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>$("#bkTipo").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x))));
+  $("#bkForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=bancosave]").click()});setTimeout(()=>$(id?"#bkSaldo":"#bkNome").focus(),40)}
+/* transferências entre contas (DB.config.bancosTrf) */
+function openTrf(){const L=DB.config.bancos||[];const O=L.filter(b=>b.tipo!=="prazo"),P=L.filter(b=>b.tipo==="prazo");editing={trf:1};
+  const opts=sel=>`<optgroup label="Contas à ordem">${O.map(b=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>${P.length?`<optgroup label="Contas investimento">${P.map(b=>`<option value="${b.id}">${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>`:""}`;
+  $("#modal").innerHTML=`<header>Transferir entre contas<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="trfForm" autocomplete="off">
+    <div class="two"><div class="field"><label>De</label><select id="trfDe">${opts(O[0]&&O[0].id)}</select></div><div class="field"><label>Para</label><select id="trfPara">${opts(O[1]&&O[1].id)}</select></div></div>
+    <div class="two"><div class="field"><label>Valor (€)</label><input type="number" inputmode="decimal" step="0.01" min="0" id="trfVal" placeholder="0,00"></div><div class="field"><label>Data</label><input type="date" id="trfData" value="${iso(today0())}"></div></div>
+    <div class="muted" style="font-size:12px">Tira o valor de uma conta e junta-o à outra. Não conta como gasto nem como rendimento.</div></form>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="trfok">Transferir</button></div>`;
+  $("#modalBg").classList.add("open");$("#trfForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=trfok]").click()});setTimeout(()=>$("#trfVal").focus(),40)}
+function trfLista(){const T=(DB.config.bancosTrf||[]).slice().sort((a,b)=>(b.data+b.id).localeCompare(a.data+a.id)).slice(0,5);if(!T.length)return"";const nm=id=>{const b=(DB.config.bancos||[]).find(x=>x.id===id);return b?esc(b.nome||"Sem nome"):"(conta apagada)"};
+  return `<div class="panel trf-l"><h2>${ico("swap")} Últimas transferências</h2>${T.map(t=>`<div class="trf-r"><span class="muted">${fmtDs(t.data)}</span><span class="trf-n">${nm(t.de)} → ${nm(t.para)}</span><b>${eur(t.valor)}</b><button type="button" class="iconbtn" data-act="trfdel" data-id="${t.id}" title="Anular (devolve o valor)" aria-label="Anular">✕</button></div>`).join("")}</div>`}
 function contaDetail(c){const r=contaInfo(c);
   const per=c2=>{const [s]=periodRange(c2.per);return iso(s)};
   const ent=DB.poupancas.filter(p=>p.destino===c).map(p=>({k:"dep",data:per(p),valor:p.valor,per:p.per,fut:p.per>curPeriod()}));
@@ -1197,6 +1221,7 @@ document.addEventListener("click",async e=>{
   const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
   const pe=e.target.closest("[data-planedit]");if(pe){openPlanMes(pe.dataset.planedit);return}
   const fc=e.target.closest("[data-fcell]");if(fc){openFolhaCell(fc.dataset.fcell,fc.dataset.fcat);return}
+  const bk=e.target.closest("[data-banco]");if(bk){openBanco(bk.dataset.banco);return}
   const crd=e.target.closest("[data-cred]");if(crd){openCred(crd.dataset.cred);return}
   const tg=e.target.closest("[data-pc],[data-fc]");if(tg){const isP=!!tg.dataset.pc,o=isP?(DB.config.partilha=DB.config.partilha||{pessoas:[],cats:[]}):(DB.config.fundo=DB.config.fundo||{meses:6,cats:[]});o.cats=o.cats||[];const c=isP?tg.dataset.pc:tg.dataset.fc;o.cats=o.cats.includes(c)?o.cats.filter(x=>x!==c):[...o.cats,c];changed();return}
   const ce2=e.target.closest("[data-catedit]");if(ce2){openCat(+ce2.dataset.catedit);return}
@@ -1253,9 +1278,22 @@ document.addEventListener("click",async e=>{
     case"partdel":{const P=DB.config.partilha;P.pessoas.splice(+t.dataset.i,1);changed();break}
     case"partver":{const [y,m]=perParts(UI.per);UI.filtro={...UI.filtro,q:"",anos:[y],meses:[m],tipo:"",cats:[...((DB.config.partilha||{}).cats||[])],sit:[],dir:"",min:"",max:"",prest:false};setView("movimentos");break}
     case"folhaon":case"folhaoff":UI.folha=t.dataset.act==="folhaon";try{localStorage.setItem("eciclo.folha",UI.folha?"1":"")}catch(_){}render();break;
-    case"bancoadd":{const L=DB.config.bancos=DB.config.bancos||[];L.push({id:uid(),nome:"",saldo:0,tipo:t.dataset.tipo==="prazo"?"prazo":"ordem",data:iso(today0())});changed();const nid=L[L.length-1].id;setTimeout(()=>{const x=document.querySelector(`[data-bn="${nid}"]`);x&&x.focus()},50);break}
+    case"bancoadd":openBanco(null,t.dataset.tipo);break;
+    case"trfnova":openTrf();break;
+    case"trfok":{const de=$("#trfDe").value,para=$("#trfPara").value,v=Math.round(+$("#trfVal").value*100)/100,dt=$("#trfData").value||iso(today0());
+      if(!(v>0)){toast("Escreve o valor");break}if(de===para){toast("Escolhe duas contas diferentes");break}
+      const L=DB.config.bancos||[],A=L.find(b=>b.id===de),B=L.find(b=>b.id===para);if(!A||!B)break;
+      A.saldo=Math.round(((+A.saldo||0)-v)*100)/100;B.saldo=Math.round(((+B.saldo||0)+v)*100)/100;A.data=B.data=iso(today0());
+      (DB.config.bancosTrf=DB.config.bancosTrf||[]).push({id:uid(),data:dt,de,para,valor:v});if(DB.config.bancosTrf.length>300)DB.config.bancosTrf.shift();
+      closeModal();changed();toast(`${eur(v)}: ${A.nome} → ${B.nome} ✔`);break}
+    case"trfdel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Anular?";break}const T=DB.config.bancosTrf||[],i=T.findIndex(x=>x.id===t.dataset.id);if(i<0)break;const x=T[i],L=DB.config.bancos||[],A=L.find(b=>b.id===x.de),B=L.find(b=>b.id===x.para);
+      if(A)A.saldo=Math.round(((+A.saldo||0)+x.valor)*100)/100;if(B)B.saldo=Math.round(((+B.saldo||0)-x.valor)*100)/100;T.splice(i,1);changed();toast("Transferência anulada");break}
+    case"bancosave":{const nome=$("#bkNome").value.trim().slice(0,30),sv=$("#bkSaldo").value,tp=($("#bkTipo .on")||{}).dataset?.t||"ordem";if(!nome){toast("Escreve o nome da conta");break}
+      const L=DB.config.bancos=DB.config.bancos||[];let b=L.find(x=>x.id===editing.banco);const novoSaldo=sv===""?0:Math.round(+sv*100)/100;
+      if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==(+b.saldo||0))b.data=iso(today0());Object.assign(b,{nome,saldo:novoSaldo,tipo:tp})}
+      closeModal();changed();toast("Conta guardada");break}
     case"bancomover":{const b=(DB.config.bancos||[]).find(z=>z.id===t.dataset.id);if(b){b.tipo=b.tipo==="prazo"?"ordem":"prazo";changed();toast(`${b.nome||"Conta"} passou para ${b.tipo==="prazo"?"Contas investimento":"Contas à ordem"}`)}break}
-    case"bancodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);changed();break}
+    case"bancodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Confirmar: apagar";break}DB.config.bancos=(DB.config.bancos||[]).filter(b=>b.id!==t.dataset.id);closeModal();changed();toast("Conta apagada");break}
     case"fcadd":folhaAdd();break;
     case"fonadd":{const L=DB.config.fontes=DB.config.fontes||[];let n="Nova origem",c=2;while(L.includes(n))n="Nova origem "+c++;L.push(n);changed();setTimeout(()=>{const x=document.querySelector(`[data-fon="${L.length-1}"]`);x&&(x.focus(),x.select())},50);break}
     case"fondel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const L=DB.config.fontes||[];const n=L.splice(+t.dataset.i,1)[0];if(DB.config.fontesDia)delete DB.config.fontesDia[n];changed();toast(`Tirada a origem ${n} (os valores já guardados mantêm-se)`);break}
