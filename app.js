@@ -222,11 +222,15 @@ function trCfg(){const t=DB.config.transitar||{};return{ativo:t.ativo!==false,de
 function hasData(k){return rendOf(k)>0||movsOf(k).length>0}
 function carry(k){const c=trCfg();if(!c.ativo||k<c.desde)return 0;const prev=addMonths(k,-1);if(!hasData(prev))return 0;
   const p=sums(prev).plafond;return c.negativo?Math.round(p*100)/100:Math.max(0,Math.round(p*100)/100)}
+/* conta gerida pela app (a dos movimentos, ex.: CGD): saldo = balanço do mês atual; transferências de/para ela contam no mês */
+const GER="__gerida";const gerNome=()=>((DB.config.contaGerida||{}).nome||"Conta principal");
+function trfGerida(k){const [s,e]=periodRange(k),a=iso(s),b=iso(e);let out=0,inn=0;for(const t of (DB.config.bancosTrf||[])){if(t.data<a||t.data>b)continue;if(t.de===GER)out+=+t.valor||0;if(t.para===GER)inn+=+t.valor||0}return{out,in:inn}}
+function gerSaldo(){return Math.round(sums(curPeriod()).balanco*100)/100}
 function sums(k){if(SUMC.has(k))return SUMC.get(k);const r=sumsBase(k);r.trans=carry(k);r.plafond=r.plafondBase+r.trans;r.balanco+=r.trans;SUMC.set(k,r);return r}
 function sumsBase(k){const ms=movsOf(k);const r={fixas:0,variaveis:0,rec:0,pago:0,pend:0,n:ms.length};
   for(const m of ms){const g=gasto(m);if(m.tipo==="Fixa")r.fixas+=g;else r.variaveis+=g;r.rec+=recebido(m);
     const s=status(m).k;if(s==="pago")r.pago+=g;if(s==="pend")r.pend+=g}
-  r.rend=rendOf(k);r.poup=poupOf(k);r.plafondBase=r.rend+r.rec-r.poup-r.fixas-r.variaveis;r.balanco=r.rend+r.rec-r.poup-r.pago;return r}
+  r.rend=rendOf(k);r.poup=poupOf(k);{const t=trfGerida(k);r.trfOut=t.out;r.trfIn=t.in;r.poup+=t.out;r.rec+=t.in}r.plafondBase=r.rend+r.rec-r.poup-r.fixas-r.variaveis;r.balanco=r.rend+r.rec-r.poup-r.pago;return r}
 function curPeriod(){return periodOfDate(today0())}
 
 /* ================= Estado da interface ================= */
@@ -508,7 +512,7 @@ function vMensal(){
     <div class="card"><div class="lbl">Rendimento</div><div class="val">${eur(S.rend)}</div><div class="hint">${[S.trans>0?"+ "+eur(S.trans)+" do mês anterior":S.trans<0?"− "+eur(-S.trans)+" do mês anterior":"",S.rec?"+ "+eur(S.rec)+" recebido":""].filter(Boolean).join("<br>")||"&nbsp;"}</div></div>
     <div class="card"><div class="lbl">Despesas fixas</div><div class="val">${eur(S.fixas)}</div></div>
     <div class="card"><div class="lbl">Variáveis</div><div class="val">${eur(S.variaveis)}</div></div>
-    <div class="card"><div class="lbl">Poupança</div><div class="val" style="color:var(--blue)">${eur(S.poup)}</div></div>
+    <div class="card"><div class="lbl">Poupança</div><div class="val" style="color:var(--blue)">${eur(S.poup)}</div>${S.trfOut?`<div class="hint">inclui ${eur(S.trfOut)} transferidos</div>`:""}</div>
     <div class="card"><div class="lbl">Balanço atual</div><div class="val">${eur(S.balanco)}</div><div class="hint">só o que já foi pago</div></div>
     <div class="card"><div class="lbl">Por pagar</div><div class="val" style="color:var(--amber)">${eur(S.pend)}</div></div>
   </div>
@@ -833,7 +837,7 @@ function contaCard(c){const r=contaInfo(c),on=UI.conta===c;
     <div class="gbar">${r.gasto?`<i class="use" style="width:${(r.uso*100).toFixed(1)}%"></i>`:r.obj?`<i style="width:${((r.pct||0)*100).toFixed(1)}%"></i>`:""}</div>
     <div class="conta-m muted">${ico("calendar")} ${fimTxt(r)}</div></div>`}
 function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").reduce((s,b)=>s+(+b.saldo||0),0);
-  const tO=sum("ordem"),tP=sum("prazo"),nO=L.filter(b=>b.tipo!=="prazo").length,nP=L.length-nO;const ult=L.map(b=>b.data||"").sort().pop();
+  const tO=sum("ordem")+gerSaldo(),tP=sum("prazo"),nO=L.filter(b=>b.tipo!=="prazo").length+1,nP=L.length-nO+1;const ult=L.map(b=>b.data||"").sort().pop();
   return `<h1>Contas</h1><div class="sub">O dinheiro que tens em cada banco: contas à ordem e contas de investimento. Toca numa conta para mudar o saldo.</div>
   <div class="cards"><div class="card hero"><div class="lbl">Total nas contas</div><div class="val">${eur(tO+tP)}</div><div class="hint">${ult?"última atualização "+fmtDs(ult):"junta as tuas contas"}</div></div>
     <div class="card"><div class="lbl">À ordem</div><div class="val">${eur(tO)}</div><div class="hint">${nO} ${nO===1?"conta":"contas"}</div></div>
@@ -841,16 +845,23 @@ function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="pr
   <div class="bq-w">${bancoQuadro("ordem")}${bancoQuadro("prazo")}</div>
   ${trfLista()}
   ${fundoPanel()}`}
-function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo");const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
+function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo");if(tipo!=="prazo")L.unshift({id:GER,nome:gerNome(),saldo:gerSaldo(),tipo:"ordem",ger:1});const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
   const card=b=>{const h=CONTA_HUE(b.nome||"?"),pc=tot>0?Math.max(0,(+b.saldo||0)/tot*100):0;
-    return `<div class="conta" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div></div>
+    return `<div class="conta ${b.ger?"ger":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}</div>
       <div class="conta-v ${(+b.saldo||0)<0?"neg":""}">${eur(+b.saldo||0)}</div><div class="conta-m">${tot>0?Math.round(pc)+"% do quadro":(tipo==="prazo"?"investimento":"conta à ordem")}</div>
-      <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.data?"atualizado "+fmtDs(b.data):"sem data"}</div></div>`};
-  const podeTrf=(DB.config.bancos||[]).filter(b=>b.tipo!=="prazo").length>=2;
+      <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.ger?"saldo dos teus movimentos":b.data?"atualizado "+fmtDs(b.data):"sem data"}</div></div>`};
+  const podeTrf=(DB.config.bancos||[]).length>=1;
   return `<div class="panel bq"><h2>${ico(tipo==="prazo"?"trend":"bank")} ${tipo==="prazo"?"Contas investimento":"Contas à ordem"}<span class="tot">${eur(tot)}</span>${tipo!=="prazo"&&podeTrf?`<button type="button" class="btn small" data-act="trfnova">${ico("swap")} Transferir</button>`:""}</h2>
     <div class="contas">${L.map(card).join("")}<button type="button" class="conta conta-add" data-act="bancoadd" data-tipo="${tipo}"><span>+</span>Nova conta</button></div></div>`}
 /* janela de uma conta (nome, saldo, tipo, apagar) */
-function openBanco(id,tipo){const b=(DB.config.bancos||[]).find(x=>x.id===id)||{nome:"",saldo:"",tipo:tipo==="prazo"?"prazo":"ordem"};editing={banco:id||null};
+function openGerida(){editing={ger:1};const S=sums(curPeriod());
+  $("#modal").innerHTML=`<header>${esc(gerNome())}<button class="iconbtn x" data-act="close">✕</button></header>
+  <form class="body" id="gerForm" autocomplete="off">
+    <div class="field"><label>Nome da conta</label><input type="text" id="gerNome" maxlength="30" value="${esc((DB.config.contaGerida||{}).nome||"")}" placeholder="Ex.: CGD"></div>
+    <div class="banner info" style="margin:0;font-size:13px;display:block">É a conta onde registas os movimentos (salário, despesas, recebidos). O saldo não se escreve à mão: é o <b>balanço atual</b> do mês, <b>${eur(gerSaldo())}</b>. As transferências de e para esta conta entram nas contas do mês (como poupança ou como recebido).</div></form>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="gersave">Guardar</button></div>`;
+  $("#modalBg").classList.add("open");$("#gerForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=gersave]").click()});setTimeout(()=>$("#gerNome").focus(),40)}
+function openBanco(id,tipo){if(id===GER)return openGerida();const b=(DB.config.bancos||[]).find(x=>x.id===id)||{nome:"",saldo:"",tipo:tipo==="prazo"?"prazo":"ordem"};editing={banco:id||null};
   $("#modal").innerHTML=`<header>${id?esc(b.nome||"Conta"):"Nova conta"}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="bkForm" autocomplete="off">
     <div class="field"><label>Nome</label><input type="text" id="bkNome" maxlength="30" value="${esc(b.nome)}" placeholder="${b.tipo==="prazo"?"Ex.: Certificados de Aforro":"Ex.: CGD"}"></div>
@@ -861,7 +872,7 @@ function openBanco(id,tipo){const b=(DB.config.bancos||[]).find(x=>x.id===id)||{
   $("#modalBg").classList.add("open");$("#bkTipo").querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>$("#bkTipo").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x))));
   $("#bkForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=bancosave]").click()});setTimeout(()=>$(id?"#bkSaldo":"#bkNome").focus(),40)}
 /* transferências entre contas (DB.config.bancosTrf) */
-function openTrf(){const L=DB.config.bancos||[];const O=L.filter(b=>b.tipo!=="prazo"),P=L.filter(b=>b.tipo==="prazo");editing={trf:1};
+function openTrf(){const L=DB.config.bancos||[];const O=[{id:GER,nome:gerNome()+" (gerida)",saldo:gerSaldo()},...L.filter(b=>b.tipo!=="prazo")],P=L.filter(b=>b.tipo==="prazo");editing={trf:1};
   const opts=sel=>`<optgroup label="Contas à ordem">${O.map(b=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>${P.length?`<optgroup label="Contas investimento">${P.map(b=>`<option value="${b.id}">${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`).join("")}</optgroup>`:""}`;
   $("#modal").innerHTML=`<header>Transferir entre contas<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="trfForm" autocomplete="off">
@@ -870,7 +881,7 @@ function openTrf(){const L=DB.config.bancos||[];const O=L.filter(b=>b.tipo!=="pr
     <div class="muted" style="font-size:12px">Tira o valor de uma conta e junta-o à outra. Não conta como gasto nem como rendimento.</div></form>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="trfok">Transferir</button></div>`;
   $("#modalBg").classList.add("open");$("#trfForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=trfok]").click()});setTimeout(()=>$("#trfVal").focus(),40)}
-function trfLista(){const T=(DB.config.bancosTrf||[]).slice().sort((a,b)=>(b.data+b.id).localeCompare(a.data+a.id)).slice(0,5);if(!T.length)return"";const nm=id=>{const b=(DB.config.bancos||[]).find(x=>x.id===id);return b?esc(b.nome||"Sem nome"):"(conta apagada)"};
+function trfLista(){const T=(DB.config.bancosTrf||[]).slice().sort((a,b)=>(b.data+b.id).localeCompare(a.data+a.id)).slice(0,5);if(!T.length)return"";const nm=id=>{if(id===GER)return esc(gerNome());const b=(DB.config.bancos||[]).find(x=>x.id===id);return b?esc(b.nome||"Sem nome"):"(conta apagada)"};
   return `<div class="panel trf-l"><h2>${ico("swap")} Últimas transferências</h2>${T.map(t=>`<div class="trf-r"><span class="muted">${fmtDs(t.data)}</span><span class="trf-n">${nm(t.de)} → ${nm(t.para)}</span><b>${eur(t.valor)}</b><button type="button" class="iconbtn" data-act="trfdel" data-id="${t.id}" title="Anular (devolve o valor)" aria-label="Anular">✕</button></div>`).join("")}</div>`}
 function contaDetail(c){const r=contaInfo(c);
   const per=c2=>{const [s]=periodRange(c2.per);return iso(s)};
@@ -1282,12 +1293,13 @@ document.addEventListener("click",async e=>{
     case"trfnova":openTrf();break;
     case"trfok":{const de=$("#trfDe").value,para=$("#trfPara").value,v=Math.round(+$("#trfVal").value*100)/100,dt=$("#trfData").value||iso(today0());
       if(!(v>0)){toast("Escreve o valor");break}if(de===para){toast("Escolhe duas contas diferentes");break}
-      const L=DB.config.bancos||[],A=L.find(b=>b.id===de),B=L.find(b=>b.id===para);if(!A||!B)break;
-      A.saldo=Math.round(((+A.saldo||0)-v)*100)/100;B.saldo=Math.round(((+B.saldo||0)+v)*100)/100;A.data=B.data=iso(today0());
+      const L=DB.config.bancos||[],G={id:GER,nome:gerNome()},A=de===GER?G:L.find(b=>b.id===de),B=para===GER?G:L.find(b=>b.id===para);if(!A||!B)break;
+      if(de!==GER){A.saldo=Math.round(((+A.saldo||0)-v)*100)/100;A.data=iso(today0())}if(para!==GER){B.saldo=Math.round(((+B.saldo||0)+v)*100)/100;B.data=iso(today0())}
       (DB.config.bancosTrf=DB.config.bancosTrf||[]).push({id:uid(),data:dt,de,para,valor:v});if(DB.config.bancosTrf.length>300)DB.config.bancosTrf.shift();
       closeModal();changed();toast(`${eur(v)}: ${A.nome} → ${B.nome} ✔`);break}
     case"trfdel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Anular?";break}const T=DB.config.bancosTrf||[],i=T.findIndex(x=>x.id===t.dataset.id);if(i<0)break;const x=T[i],L=DB.config.bancos||[],A=L.find(b=>b.id===x.de),B=L.find(b=>b.id===x.para);
       if(A)A.saldo=Math.round(((+A.saldo||0)+x.valor)*100)/100;if(B)B.saldo=Math.round(((+B.saldo||0)-x.valor)*100)/100;T.splice(i,1);changed();toast("Transferência anulada");break}
+    case"gersave":{DB.config.contaGerida={...(DB.config.contaGerida||{}),nome:$("#gerNome").value.trim().slice(0,30)};closeModal();changed();toast("Nome guardado");break}
     case"bancosave":{const nome=$("#bkNome").value.trim().slice(0,30),sv=$("#bkSaldo").value,tp=($("#bkTipo .on")||{}).dataset?.t||"ordem";if(!nome){toast("Escreve o nome da conta");break}
       const L=DB.config.bancos=DB.config.bancos||[];let b=L.find(x=>x.id===editing.banco);const novoSaldo=sv===""?0:Math.round(+sv*100)/100;
       if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==(+b.saldo||0))b.data=iso(today0());Object.assign(b,{nome,saldo:novoSaldo,tipo:tp})}

@@ -1246,3 +1246,5 @@ table.folha tfoot td{position:static}
 @media (max-width:1000px){.bq-w{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.bq .contas{grid-template-columns:repeat(2,minmax(0,1fr))}.trf-r{padding:8px 14px;grid-template-columns:52px minmax(0,1fr) auto 30px}}
 @media (max-width:700px){.bq h2{flex-wrap:wrap;row-gap:6px}.bq h2 .tot{margin-left:auto}.bq h2 .btn{order:3;width:100%;justify-content:center}}
+.conta.ger{border-color:rgba(var(--accent-rgb),.55)!important;box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25)}
+.ger-chip{margin-left:auto;font-size:10.5px;background:rgba(var(--accent-rgb),.15);color:var(--accent);border-radius:99px;padding:2px 8px;font-weight:700;display:inline-block!important}
