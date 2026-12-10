@@ -844,7 +844,7 @@ function contaCard(c){const r=contaInfo(c),on=UI.conta===c;
 function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").reduce((s,b)=>s+bSaldo(b),0);
   const tO=sum("ordem")+gerSaldo(),tP=sum("prazo"),nO=L.filter(b=>b.tipo!=="prazo").length+1,nP=L.length-nO+1;const ult=L.map(b=>b.data||"").sort().pop();
   return `<h1>Contas</h1><div class="sub">O dinheiro que tens em cada banco: contas à ordem e contas de investimento. Toca numa conta para ver o detalhe.</div>
-  <div class="cards"><div class="card hero"><div class="lbl">Total nas contas</div><div class="val">${eur(tO+tP)}</div><div class="hint">${ult?"última atualização "+fmtDs(ult):"junta as tuas contas"}</div></div>
+  <div class="cards c3"><div class="card hero"><div class="lbl">Total nas contas</div><div class="val">${eur(tO+tP)}</div><div class="hint">${ult?"última atualização "+fmtDs(ult):"junta as tuas contas"}</div></div>
     <div class="card"><div class="lbl">À ordem</div><div class="val">${eur(tO)}</div><div class="hint">${nO} ${nO===1?"conta":"contas"}</div></div>
     <div class="card"><div class="lbl">Investimento</div><div class="val" style="color:var(--blue)">${eur(tP)}</div><div class="hint">${nP} ${nP===1?"conta":"contas"}</div></div></div>
   <div class="bq-w">${bancoQuadro("ordem")}${bancoQuadro("prazo")}</div>
@@ -1086,31 +1086,39 @@ function openFilters(){
     else{f[key]=v;box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}read()});
   $("#filtBody").addEventListener("input",read);read()}
 function vPlano(){
-  const y=UI.ano;const ys=yearsAvail();
+  const y=UI.ano;const ys=yearsAvail();const cur=curPeriod(),[cy,cm]=perParts(cur);const c0=x=>eur(x).replace(/,00(?=\s*€)/,"");
+  const ks=MESES.map((_,i)=>perKey(y,i+1)),rs=ks.map(rendOf),totR=rs.reduce((a,b)=>a+b,0),nR=rs.filter(Boolean).length,maxR=Math.max(1,...rs);
+  const extras=ks.reduce((t,k)=>t+(+(planOf(k)||{}).outros||0),0),cartao=ks.reduce((t,k)=>t+(+(planOf(k)||{}).cartao||0),0);
+  const ps=DB.poupancas.filter(p=>perParts(p.per)[0]===y),totP=ps.reduce((s,p)=>s+(+p.valor||0),0);
+  const mesDef=y===cy?cm:1;
   return `<h1>Plano</h1><div class="sub">Rendimento e poupança de cada mês de ${y}.</div>
   <div class="toolbar"><button class="iconbtn" data-act="yprev">‹</button><select id="selAnoA">${ys.map(a=>`<option ${a===y?"selected":""}>${a}</option>`).join("")}</select><button class="iconbtn" data-act="ynext">›</button>
     <button class="btn small" data-act="copysal">Repetir salário de janeiro</button></div>
+  <div class="cards c3"><div class="card hero"><div class="lbl">Rendimento em ${y}</div><div class="val">${eur(totR)}</div><div class="hint">${nR?`média ${c0(totR/nR)}/mês · ${nR} ${nR===1?"mês":"meses"}`:"ainda sem rendimentos"}</div></div>
+    <div class="card"><div class="lbl">Poupado em ${y}</div><div class="val" style="color:var(--blue)">${eur(totP)}</div><div class="hint">${totR>0?`${(totP/totR*100).toLocaleString("pt-PT",{maximumFractionDigits:1})}% do rendimento`:"—"}</div></div>
+    <div class="card"><div class="lbl">Extras e subsídios</div><div class="val" style="color:var(--green)">${eur(extras)}</div><div class="hint">${cartao?`cartão refeição ${c0(cartao)}`:"outros rendimentos do ano"}</div></div></div>
   ${prestPanel()}
   ${credPanel()}
-  <div class="panel" style="margin-bottom:16px"><h2>Rendimentos <span class="tot">${eur(MESES.reduce((t,_,i)=>t+rendOf(perKey(y,i+1)),0))}</span></h2>
-    ${(()=>{const k=curPeriod();if(perParts(k)[0]!==y)return"";const est=rendEstado(k);if(!est.length)return"";const ja=est.filter(x=>x.entrou),fa=est.filter(x=>!x.entrou);
-      return `<div class="rend-est">${ico("calendar")}<span>${MESES[perParts(k)[1]-1]}: já entrou <b>${eur(ja.reduce((t,x)=>t+x.v,0))}</b>${fa.length?` · falta entrar <b>${eur(fa.reduce((t,x)=>t+x.v,0))}</b> (${fa.map(x=>`${esc(x.nome)} a ${fmtDs(iso(x.d))}`).join(", ")})`:" · tudo recebido"}</span></div>`})()}
-    <div class="rend-wrap"><div class="rend-g">${MESES.map((n,i)=>{const k=perKey(y,i+1);const p=planOf(k)||{};const est=rendEstado(k),falta=est.filter(x=>!x.entrou).reduce((t,x)=>t+x.v,0);const extra=[falta&&est.some(x=>x.entrou)?"falta "+eur(falta).replace(/,00(?=\s*€)/,""):"",+p.outros>0?"+ "+eur(+p.outros).replace(/,00(?=\s*€)/,"")+" extra":"",+p.cartao>0?"🍽️ "+eur(+p.cartao).replace(/,00(?=\s*€)/,""):"",p.notas?"📝":""].filter(Boolean).join(" · ");
-      return `<button type="button" class="rend-m ${k===curPeriod()?"cur":""} ${rendOf(k)?"":"vazio"}" data-planedit="${k}" title="${esc(p.notas||"Editar "+n)}"><small>${MES3[i]}</small><b>${rendOf(k)?eur(rendOf(k)).replace(/,00(?=\s*€)/,""):"–"}</b>${extra?`<span class="rend-x">${extra}</span>`:""}</button>`}).join("")}</div>
+  <div class="panel" style="margin-bottom:16px"><h2>${ico("cash")} Rendimentos <span class="tot">${eur(totR)}</span></h2>
+    ${(()=>{if(perParts(cur)[0]!==y)return"";const est=rendEstado(cur);if(!est.length)return"";const ja=est.filter(x=>x.entrou),fa=est.filter(x=>!x.entrou);
+      return `<div class="rend-est">${ico("calendar")}<span>${MESES[cm-1]}: já entrou <b>${eur(ja.reduce((t,x)=>t+x.v,0))}</b>${fa.length?` · falta entrar <b>${eur(fa.reduce((t,x)=>t+x.v,0))}</b> (${fa.map(x=>`${esc(x.nome)} a ${fmtDs(iso(x.d))}`).join(", ")})`:" · tudo recebido"}</span></div>`})()}
+    <div class="rend-wrap"><div class="rend-g">${MESES.map((n,i)=>{const k=ks[i],r=rs[i];const p=planOf(k)||{};const est=rendEstado(k),falta=est.filter(x=>!x.entrou).reduce((t,x)=>t+x.v,0);
+      const pills=[falta&&est.some(x=>x.entrou)?`<span class="rp fa">falta ${c0(falta)}</span>`:"",+p.outros>0?`<span class="rp ex">+ ${c0(+p.outros)}</span>`:"",+p.cartao>0?`<span class="rp ct" title="Cartão refeição">${ico("food")} ${c0(+p.cartao)}</span>`:"",p.notas?`<span class="rp nt" title="${esc(p.notas)}">${ico("book")}</span>`:""].join("");
+      return `<button type="button" class="rend-m ${k===cur?"cur":""} ${k>cur?"fut":""} ${r?"":"vazio"}" data-planedit="${k}" title="${esc(p.notas||"Editar "+n)}"><span class="rm-h"><small>${MES3[i]}</small>${k===cur?`<em>este mês</em>`:""}</span><b>${r?c0(r):"–"}</b><span class="rm-bar"><i style="width:${(r/maxR*100).toFixed(1)}%"></i></span>${pills?`<span class="rend-x">${pills}</span>`:""}</button>`}).join("")}</div>
     <div class="muted" style="font-size:12px">Toca num mês para mudar o salário, outros rendimentos (subsídios, extras), o cartão refeição ou notas.</div></div></div>
-  <div class="panel"><h2>Poupança do ano <span class="tot">${eur(DB.poupancas.filter(p=>perParts(p.per)[0]===y).reduce((s,p)=>s+(+p.valor||0),0))}</span></h2>
-    <div class="poup-l">${(()=>{const ps=DB.poupancas.filter(p=>perParts(p.per)[0]===y);const ds=[...new Set(ps.map(p=>p.destino))];
-      if(!ds.length)return `<div class="empty">Sem poupanças neste ano.</div>`;
+  <div class="panel"><h2>${ico("wallet")} Poupança do ano <span class="tot">${eur(totP)}</span></h2>
+    <div class="poup-l">${(()=>{const ds=[...new Set(ps.map(p=>p.destino))];
+      if(!ds.length)return `<div class="empty">Sem poupanças neste ano. Junta a primeira em baixo.</div>`;
       return ds.map(d=>{const it=ps.filter(p=>p.destino===d).sort((a,b)=>a.per.localeCompare(b.per));const tot=it.reduce((s,p)=>s+(+p.valor||0),0);
-        const vals=[...new Set(it.map(p=>+p.valor))];const ms=new Set(it.map(p=>perParts(p.per)[1]));const open=UI.poupOpen===d;
-        return `<div class="poup-d ${open?"open":""}"><button type="button" class="poup-h" data-act="poupopen" data-d="${esc(d)}"><span class="poup-n">${esc(d)} <span class="muted">· ${vals.length===1&&it.length>1?eur(vals[0]).replace(/,00(?=\s*€)/,"")+"/mês × "+it.length:it.length+(it.length===1?" depósito":" depósitos")}</span></span><b>${eur(tot)}</b>
-          <span class="poup-ms">${MES3.map((n,i)=>`<i class="${ms.has(i+1)?"on":""}" title="${MESES[i]}">${n.charAt(0)}</i>`).join("")}</span></button>
+        const vals=[...new Set(it.map(p=>+p.valor))];const pm=Array(12).fill(0);it.forEach(p=>pm[perParts(p.per)[1]-1]+=(+p.valor||0));const mx=Math.max(1,...pm);const open=UI.poupOpen===d;
+        return `<div class="poup-d ${open?"open":""}"><button type="button" class="poup-h" data-act="poupopen" data-d="${esc(d)}"><span class="poup-n"><span class="poup-ic" style="--h:${CONTA_HUE(d)}">${esc(d.trim().charAt(0).toUpperCase())}</span>${esc(d)} <span class="muted">· ${vals.length===1&&it.length>1?c0(vals[0])+"/mês × "+it.length:it.length+(it.length===1?" depósito":" depósitos")}</span></span><b>${eur(tot)}</b>
+          <span class="poup-ms">${MES3.map((n,i)=>`<span class="pm ${pm[i]?"on":""} ${perKey(y,i+1)===cur?"cur":""}" title="${MESES[i]}${pm[i]?": "+eur(pm[i]):""}"><span class="pm-b"><i style="height:${pm[i]?Math.max(14,pm[i]/mx*100).toFixed(0):0}%"></i></span><small>${n.charAt(0)}</small></span>`).join("")}</span></button>
           ${open?`<div class="poup-it">${it.map(p=>`<div><span>${MESES[perParts(p.per)[1]-1]}</span><span>${eur(p.valor)}</span><button class="delbtn" title="Remover" aria-label="Remover" data-delpoup="${p.id}">${TRASH}</button></div>`).join("")}</div>`:""}</div>`}).join("")})()}</div>
-  <div class="foot" style="flex-wrap:wrap;align-items:center">
-    <select id="npMes">${MESES.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("")}</select>
-    <select id="npDest">${DB.config.destinos.map(d=>`<option>${esc(d)}</option>`).join("")}</select>
-    <input type="number" inputmode="decimal" step="0.01" id="npVal" placeholder="Valor (€)">
-    <button class="btn small primary" data-act="addpoup">+ Adicionar</button></div></div>`}
+  <div class="np-form"><div class="np-t">Novo depósito</div>
+    <label class="np-f"><span>Mês</span><select id="npMes">${MESES.map((n,i)=>`<option value="${i+1}" ${i+1===mesDef?"selected":""}>${n}</option>`).join("")}</select></label>
+    <label class="np-f"><span>Destino</span><select id="npDest">${DB.config.destinos.map(d=>`<option>${esc(d)}</option>`).join("")}</select></label>
+    <label class="np-f"><span>Valor</span><input type="number" inputmode="decimal" step="0.01" id="npVal" placeholder="0,00 €"></label>
+    <button class="btn primary" data-act="addpoup">+ Adicionar</button></div></div>`}
 
 /* ---------- Definições ---------- */
 function vDefinicoes(){
