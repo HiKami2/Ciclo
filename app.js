@@ -668,7 +668,7 @@ function transfMovs(){const nomes={};const out=[];
 function vTransf(){
   const f=UI.trf||(UI.trf={ano:perParts(curPeriod())[0],dir:"",q:"",sel:null});
   const ys=yearsAvail();
-  let all=transfMovs().filter(t=>{const p=periodOf(t.m);return f.ano==="todos"||(p&&perParts(p)[0]===+f.ano)});
+  let all=transfMovs().filter(t=>{const p=periodOf(t.m);if(t.m.cat==="Apostas")return false;return f.ano==="todos"||(p&&perParts(p)[0]===+f.ano)});
   if(f.dir)all=all.filter(t=>f.dir==="env"?t.m.valor>0:t.m.valor<0);
   if(f.q){const q=N0(f.q);all=all.filter(t=>N0(t.p).includes(q)||N0(t.m.desc).includes(q))}
   const g={};for(const t of all){const x=g[t.k]||(g[t.k]={k:t.k,p:t.p,env:0,rec:0,envA:0,recA:0,envT:0,recT:0,nT:0,n:0,last:"",items:[]});
@@ -678,38 +678,45 @@ function vTransf(){
   arr.forEach(x=>{x.bal=Math.round((x.recT-x.envT)*100)/100;x.apo=Math.round((x.recA-x.envA)*100)/100;x.temA=x.envA>0||x.recA>0;x.temT=x.nT>0;x.fora=x.items.filter(m=>!BAL_CATS.includes(m.cat)&&m.cat!=="Apostas").length});
   const T={env:arr.reduce((s,x)=>s+x.env,0),rec:arr.reduce((s,x)=>s+x.rec,0),deves:arr.reduce((s,x)=>s+Math.max(0,x.bal),0),devem:arr.reduce((s,x)=>s+Math.max(0,-x.bal),0),apo:arr.reduce((s,x)=>s+x.apo,0),temA:arr.some(x=>x.temA)};
   // balanço: só a categoria Transferências conta (recebeste mais do que enviaste = estás a dever); apostas = ganho/perda
-  const balTxt=x=>{const out=[];if(x.temT)out.push(x.bal>0.004?`<span class="owe">Deves ${eur(x.bal)}</span>`:x.bal<-0.004?`<span class="owed">Devem-te ${eur(-x.bal)}</span>`:`<span class="muted">Acertado ✓</span>`);
-    if(x.temA)out.push(`<span class="${x.apo>=0?"owed":"owe"}">🎲 ${x.apo>=0?"ganho "+eur(x.apo):"perda "+eur(-x.apo)}</span>`);
-    if(!out.length)out.push(`<span class="muted" title="Só os movimentos com as categorias Transferências ou Entradas contam para o balanço">fora do balanço</span>`);return out.join("<br>")};
-  if(!arr.some(x=>x.k===f.sel))f.sel=arr[0]?arr[0].k:null;
-  const max=Math.max(1,...arr.map(x=>Math.max(x.env,x.rec)));
+  const nDev=arr.filter(x=>x.bal>0.004).length,nDevem=arr.filter(x=>x.bal<-0.004).length,nApo=arr.filter(x=>x.temA).length;
+  const lst=arr.filter(x=>f.bal==="deves"?x.bal>0.004:f.bal==="devem"?x.bal<-0.004:true);
+  if(!lst.some(x=>x.k===f.sel))f.sel=lst[0]?lst[0].k:null;
   const hue=k=>{let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))%360;return h};
-  const sel=arr.find(x=>x.k===f.sel);
-  const det=sel?(()=>{const its=sel.items.sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  const pill=x=>{const out=[];if(x.temT)out.push(x.bal>0.004?`<span class="tp-p owe">Deves ${eur(x.bal)}</span>`:x.bal<-0.004?`<span class="tp-p owed">Devem-te ${eur(-x.bal)}</span>`:`<span class="tp-p ok">Acertado ✓</span>`);
+    if(x.temA)out.push(`<span class="tp-p ${x.apo>=0?"owed":"owe"}">${ico("dice")} ${x.apo>=0?"+ ":"− "}${eur(Math.abs(x.apo))}</span>`);
+    if(!out.length)out.push(`<span class="tp-p ok" title="Só os movimentos com as categorias Transferências ou Entradas contam para o balanço">fora do balanço</span>`);return out.join("")};
+  const balTxt=x=>x.temT?(x.bal>0.004?`<span class="owe">Deves ${eur(x.bal)}</span>`:x.bal<-0.004?`<span class="owed">Devem-te ${eur(-x.bal)}</span>`:`<span class="muted">Acertado ✓</span>`):`<span class="muted">—</span>`;
+  const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>',DN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5.5 12.5L12 19l6.5-6.5"/></svg>';
+  const sel=lst.find(x=>x.k===f.sel);
+  const det=sel?(()=>{const asc=sel.items.slice().sort((a,b)=>(a.data||"").localeCompare(b.data||"")||String(a.id).localeCompare(String(b.id)));
+    let b=0;const run={};asc.forEach(m=>{if(BAL_CATS.includes(m.cat)){b=Math.round((b-m.valor)*100)/100}run[m.id]=BAL_CATS.includes(m.cat)?b:null});
+    const its=asc.slice().reverse();
     const yv=f.ano==="todos"?null:+f.ano;
     const mm=yv?MES3.map((n,i)=>{const k=perKey(yv,i+1);const v=its.filter(m=>periodOf(m)===k);return{n,e:v.reduce((s,m)=>s+(m.valor>0?m.valor:0),0),r:v.reduce((s,m)=>s+(m.valor<0?-m.valor:0),0)}}):null;
     const mx=mm?Math.max(1,...mm.map(x=>Math.max(x.e,x.r))):1;
+    const grp=[];its.forEach(m=>{const d=m.data||"";const k=d.slice(0,7);const g=grp[grp.length-1];if(g&&g.k===k)g.it.push(m);else grp.push({k,it:[m]})});
+    const runTxt=v=>v==null?"":v>0.004?`deves ${eur(v)}`:v<-0.004?`devem-te ${eur(-v)}`:"acertado";
     return `<div class="panel trf-det"><h2><span class="trf-av" style="--h:${hue(sel.k)}">${esc(sel.p.charAt(0))}</span>${esc(sel.p)}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
-      <div class="cd-stats" style="padding:4px 18px 0"><div><span>Enviaste</span><b>${eur(sel.env)}</b></div><div><span>Recebeste</span><b style="color:var(--green)">${eur(sel.rec)}</b></div><div><span>Balanço</span><b>${balTxt(sel)}</b></div></div>
+      <div class="tp-stats"><div><span>Enviaste</span><b>${eur(sel.env)}</b></div><div><span>Recebeste</span><b style="color:var(--green)">${eur(sel.rec)}</b></div>${sel.temT?`<div><span>Balanço</span><b>${balTxt(sel)}</b></div>`:""}${sel.temA?`<div><span>${ico("dice")} Apostas</span><b class="${sel.apo>=0?"owed":"owe"}">${sel.apo>=0?"ganho ":"perda "}${eur(Math.abs(sel.apo))}</b></div>`:""}</div>
       ${mm?`<div class="trf-mes">${mm.map(x=>`<div title="${x.n}: enviado ${eur(x.e)} · recebido ${eur(x.r)}"><div class="bars"><i class="e" style="height:${(x.e/mx*100).toFixed(1)}%"></i><i class="r" style="height:${(x.r/mx*100).toFixed(1)}%"></i></div><span>${x.n}</span></div>`).join("")}</div>
         <div class="trf-leg"><span><i class="e"></i>Enviado</span><span><i class="r"></i>Recebido</span></div>`:""}
       ${sel.fora?`<div class="trf-note">${sel.fora} ${sel.fora===1?"movimento não está":"movimentos não estão"} em Transferências ou Entradas e não ${sel.fora===1?"conta":"contam"} para o balanço. <button class="btn small" data-act="trfcat" data-k="${esc(sel.k)}">Passar para Transferências</button></div>`:""}
-      <div class="list">${its.map(m=>rowHTML(m,`${m.data?fmtD(m.data):"sem data"} · ${esc(m.cat||"Sem categoria")}`)).join("")}</div></div>`})():`<div class="panel"><div class="empty">Sem transferências TFI com estes filtros. Aparecem aqui os movimentos importados do extrato que começam por “TFI”.</div></div>`;
-  return `<h1>Transferências</h1><div class="sub">Só as transferências bancárias TFI, por pessoa: o que enviaste e o que recebeste. O nome vem do extrato; podes corrigi-lo no movimento (Mais opções → Pessoa).</div>
+      <div class="tp-its">${grp.map(g=>`<div class="tp-mh">${g.k?MESES[+g.k.slice(5,7)-1]+" "+g.k.slice(0,4):"Sem data"}</div>${g.it.map(m=>{const out=m.valor>0;return `<div class="tp-it" data-edit="${m.id}"><span class="tp-ar ${out?"o":"i"}">${out?UP:DN}</span>
+        <div class="tp-d"><b>${m.data?fmtDs(m.data):"sem data"}</b><small>${out?"enviaste":"recebeste"}${m.cat&&!BAL_CATS.includes(m.cat)?" · "+esc(m.cat):""}</small></div>
+        <div class="tp-v">${run[m.id]!=null?`<small title="Balanço com esta pessoa depois desta transferência">${runTxt(run[m.id])}</small>`:""}<b class="${out?"":"in"}">${out?"− ":"+ "}${eur(Math.abs(m.valor))}</b></div></div>`}).join("")}`).join("")}</div></div>`})():`<div class="panel"><div class="empty">Sem transferências TFI com estes filtros. Aparecem aqui os movimentos importados do extrato que começam por “TFI”.</div></div>`;
+  const QB=[["","Todas",arr.length],["deves","Deves",nDev],["devem","Devem-te",nDevem]];
+  return `<h1>Transferências</h1><div class="sub">As transferências TFI do extrato, por pessoa. O nome corrige-se no movimento (Mais opções → Pessoa).</div>
   <div class="toolbar"><select id="trAnoSel"><option value="todos" ${f.ano==="todos"?"selected":""}>Todos os anos</option>${ys.map(a=>`<option ${a===+f.ano?"selected":""}>${a}</option>`).join("")}</select>
     <div class="seg" id="trDir"><button data-d="" class="${!f.dir?"on":""}">Todas</button><button data-d="env" class="${f.dir==="env"?"on":""}">Enviadas</button><button data-d="rec" class="${f.dir==="rec"?"on":""}">Recebidas</button></div>
     <input type="search" id="trQ" placeholder="Procurar pessoa…" value="${esc(f.q)}" style="max-width:260px"></div>
-  <div class="cards">
-    <div class="card"><div class="lbl">Enviado</div><div class="val">${eur(T.env)}</div></div>
-    <div class="card"><div class="lbl">Recebido</div><div class="val" style="color:var(--green)">${eur(T.rec)}</div></div>
-    <div class="card"><div class="lbl">Estás a dever</div><div class="val" style="color:var(--red)">${eur(T.deves)}</div><div class="hint">Transferências e Entradas</div></div>
-    <div class="card"><div class="lbl">Devem-te</div><div class="val" style="color:var(--green)">${eur(T.devem)}</div><div class="hint">Transferências e Entradas</div></div>
-    ${T.temA?`<div class="card"><div class="lbl">🎲 Apostas</div><div class="val" style="color:var(${T.apo>=0?"--green":"--red"})">${T.apo>=0?"+ ":"− "}${eur(Math.abs(T.apo))}</div><div class="hint">${T.apo>=0?"ganho":"perda"} · não conta como dívida</div></div>`:""}
-    <div class="card"><div class="lbl">Pessoas</div><div class="val">${arr.length}</div><div class="hint">${all.length} transferências</div></div></div>
-  <div class="trf-wrap"><div class="panel"><table class="trf-t"><thead><tr><th>Pessoa</th><th>N.º</th><th>Enviado</th><th>Recebido</th><th>Balanço</th><th>Última</th></tr></thead><tbody>
-    ${arr.map(x=>`<tr data-trsel="${esc(x.k)}" class="${x.k===f.sel?"on":""}"><td><div class="trf-n"><span class="trf-av" style="--h:${hue(x.k)}">${esc(x.p.charAt(0))}</span><div><b>${esc(x.p)}</b><div class="trf-bar"><i class="e" style="width:${(x.env/max*100).toFixed(1)}%"></i><i class="r" style="width:${(x.rec/max*100).toFixed(1)}%"></i></div></div></div></td>
-      <td>${x.n}</td><td>${x.env?eur(x.env):"–"}</td><td class="pos">${x.rec?eur(x.rec):"–"}</td><td>${balTxt(x)}</td><td class="muted">${x.last?fmtD(x.last):"–"}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Nada encontrado.</td></tr>`}
-  </tbody></table></div>${det}</div>`}
+  <div class="panel msum2 tp-sum"><div class="ms-c">
+    <div><span>Enviado</span><b>${eur(T.env)}</b></div><div><span>Recebido</span><b style="color:var(--green)">${eur(T.rec)}</b></div>
+    <div title="Só Transferências e Entradas"><span>Estás a dever</span><b style="color:var(--red)">${eur(T.deves)}</b></div><div title="Só Transferências e Entradas"><span>Devem-te</span><b style="color:var(--green)">${eur(T.devem)}</b></div>
+    ${T.temA?`<div title="Não conta como dívida"><span>${ico("dice")} Apostas</span><b style="color:var(${T.apo>=0?"--green":"--red"})">${T.apo>=0?"+ ":"− "}${eur(Math.abs(T.apo))}</b></div>`:""}
+    <div class="ms-s"><span>Pessoas</span><b>${arr.length} <small class="muted">· ${all.length} transf.</small></b></div></div></div>
+  <div class="trf-wrap"><div class="panel tp-l"><div class="qf tp-qf">${QB.map(([k,t,n])=>`<button type="button" data-act="trbal" data-b="${k}" class="${(f.bal||"")===k?"on":""}">${t} <small>${n}</small></button>`).join("")}</div>
+    <div class="tp-list">${lst.map(x=>`<button type="button" class="tp-r ${x.k===f.sel?"on":""}" data-trsel="${esc(x.k)}"><span class="trf-av" style="--h:${hue(x.k)}">${esc(x.p.charAt(0))}</span>
+      <span class="tp-n"><b>${esc(x.p)}</b><small>${x.n} ${x.n===1?"transferência":"transferências"}${x.last?" · última "+fmtDs(x.last):""}</small></span><span class="tp-ps">${pill(x)}</span></button>`).join("")||`<div class="empty">Ninguém com estes filtros.</div>`}</div></div>${det}</div>`}
 
 function altTxt(u){if(!u)return"sem registo de alteração";const d=new Date(u);return "alterado a "+d.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}
 function depPassa(p,f){const [y,mm]=perParts(p.per);
@@ -1387,6 +1394,7 @@ document.addEventListener("click",async e=>{
       else{const [y,m]=perParts(curPeriod());f.anos=[y];f.meses=[m]}UI.movLim=60;render();break}
     case"movall":UI.filtro.anos=[];UI.filtro.meses=[];UI.movLim=60;render();break;
     case"movhoje":{const [y,m]=perParts(curPeriod());UI.filtro.anos=[y];UI.filtro.meses=[m];UI.movLim=60;render();break}
+    case"trbal":UI.trf.bal=t.dataset.b;UI.trf.sel=null;render();break;
     case"clearfilt":UI.filtro={q:"",anos:[],meses:[],tipo:"",cats:[],sit:[],dir:"",min:"",max:"",prest:false,ord:UI.filtro.ord};render();break;
     case"transinfo":{const S=sums(UI.per);toast(S.trans>0?`Sobraram ${eur(S.trans)} no mês anterior: entram aqui como receita.`:`O mês anterior fechou em negativo: ${eur(-S.trans)} descontados aqui.`);break}
     case"savetrans":{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔");break}
