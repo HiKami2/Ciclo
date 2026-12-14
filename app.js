@@ -800,6 +800,13 @@ function vMovimentos(){
 
 /* ---------- Plano ---------- */
 /* ---------- Objetivos de poupança ---------- */
+/* linha do objetivo de um destino na Poupança do Plano */
+function goalLine(d){const r=goalInfo(d);const ed=`<button type="button" class="pg-e" data-act="goaledit" data-d="${esc(d)}">${r.obj||r.fim?"Editar objetivo":"+ Objetivo"}</button>`;
+  if(!r.obj&&!r.fim)return `<div class="pg pg-0">${ed}</div>`;
+  const est={ok:["pago","Atingido"],plan:["pago","No bom caminho"],short:["pend","Falta planear"],late:["sem","Prazo ultrapassado"],open:["paus","Sem data final"]}[r.estado]||["paus",""];
+  return `<div class="pg"><div class="pg-t"><span>${r.obj?`<b>${eur(r.guardado)}</b> guardados de <b>${eur(r.obj)}</b> · ${Math.round(r.pct*100)}%`:`<b>${eur(r.guardado)}</b> guardados`}</span><span class="chip ${est[0]}">${est[1]}</span></div>
+    ${r.obj?`<div class="gbar"><i class="plan" style="width:${(r.pctPlan*100).toFixed(1)}%"></i><i style="width:${(r.pct*100).toFixed(1)}%"></i></div>`:""}
+    <div class="pg-m"><span>${r.fim?`${ico("calendar")} ${fimTxt(r)}`:""}${r.obj&&r.prazo&&r.falta>0?`${r.fim?" · ":""}guarda ≈ <b>${eur(r.porMes)}/mês</b>`:""}${r.obj&&!r.prazo&&r.falta>0?`faltam ${eur(r.falta)}`:""}${r.planeado>r.guardado?` · com o planeado: ${eur(r.planeado)}`:""}</span>${ed}</div></div>`}
 function metaOf(d){return DB.config.metas[d]||{}}
 function monthsBetween(a,b){const [y1,m1]=perParts(a),[y2,m2]=perParts(b);return (y2-y1)*12+(m2-m1)}
 function goalInfo(d){
@@ -835,20 +842,20 @@ function goalCard(i){
     ${r.planeado>r.guardado?`<div class="goal-m muted">Com o que já está planeado: ${eur(r.planeado)}</div>`:""}
     ${!r.obj?`<div class="goal-m muted">${r.media?`Média recente: ${eur(r.media)}/mês`:"Ainda sem depósitos"}</div>`:""}
   </div>`}
-function openGoal(name){
+function openGoal(name,ctx){const pl=!!(ctx&&ctx.plano);
   const isNew=name==null;const g=isNew?{}:metaOf(name);const cur=curPeriod();const [cy]=perParts(cur);
   const fimV=g.fim||(g.prazo?iso(new Date(perParts(g.prazo)[0],perParts(g.prazo)[1],0)):"");
-  editing={goal:true,orig:name};
-  $("#modal").innerHTML=`<header>${isNew?"Nova conta":"Editar conta"}<button class="iconbtn x" data-act="close">✕</button></header>
+  editing={goal:true,orig:name,plano:pl};
+  $("#modal").innerHTML=`<header>${pl?(isNew?"Novo objetivo":"Objetivo · "+esc(name)):isNew?"Nova conta":"Editar conta"}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="goalForm" autocomplete="off">
-    <div class="field"><label>Nome</label><input type="text" id="gNome" value="${esc(name||"")}" placeholder="Ex.: Itália, Fundo de emergência, Carro…"></div>
+    <div class="field"><label>Nome</label><input type="text" id="gNome" value="${esc(name||"")}" placeholder="Ex.: Itália, Fundo de emergência, Carro…"></div>${pl?`<div class="muted" style="font-size:12px;margin-top:-6px">É o destino dos depósitos da Poupança: os depósitos para este nome contam para o objetivo.</div>`:""}
     <div class="field"><label>Objetivo (opcional)</label><label class="amount" style="padding:4px 16px"><input type="number" inputmode="decimal" step="0.01" min="0" id="gObj" value="${g.objetivo||""}" placeholder="Sem valor definido" style="font-size:26px !important;min-height:44px"><span style="font-size:20px">€</span></label></div>
     <div class="field"><label>Fim</label><div class="seg full" id="gTipo"><button type="button" data-p="sem" class="${fimV?"":"on"}">Sem data final</button><button type="button" data-p="ate" class="${fimV?"on":""}">Até um dia</button></div></div>
     <div class="field" id="gData" style="${fimV?"":"display:none"}"><input type="date" id="gFim" value="${fimV}"></div>
     <label class="toggle"><input type="checkbox" id="gGuardar" ${g.guardar?"checked":""}> ${ico("lock")} Só para guardar (o dinheiro fica depositado, não se gasta daqui)</label>
     <div class="muted" id="gInfo" style="font-size:12.5px"></div>
   </form>
-  <div class="actions">${isNew?"":`<button class="btn danger left" data-act="delgoal">Apagar</button>`}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savegoal">Guardar</button></div>`;
+  <div class="actions">${isNew?"":pl?(g.objetivo||g.fim?`<button class="btn danger left" data-act="goalclear">Tirar objetivo</button>`:""):`<button class="btn danger left" data-act="delgoal">Apagar</button>`}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savegoal">Guardar</button></div>`;
   $("#modalBg").classList.add("open");
   const info=()=>{const ate=$("#gTipo .on").dataset.p==="ate";$("#gData").style.display=ate?"":"none";
     const obj=+$("#gObj").value||0;const nm=$("#gNome").value.trim()||name;let t="";
@@ -867,13 +874,13 @@ function openGoal(name){
 function saveGoal(){
   const nome=$("#gNome").value.trim();const orig=editing.orig;
   if(!nome){toast("Falta o nome");return}
-  if(nome!==orig&&DB.config.destinos.includes(nome)){toast("Já existe uma conta com esse nome");return}
+  if(nome!==orig&&DB.config.destinos.includes(nome)){toast(editing.plano?"Já existe um destino com esse nome: escolhe-o na lista e carrega em “+ Objetivo”":"Já existe uma conta com esse nome");return}
   const obj=parseFloat($("#gObj").value);const ate=$("#gTipo .on").dataset.p==="ate";
   const fim=ate?$("#gFim").value:"";if(ate&&!fim){toast("Escolhe o dia do fim");return}
   const meta={objetivo:obj>0?Math.round(obj*100)/100:null,fim:fim||null,prazo:fim?periodOfDate(parseISO(fim)):null,guardar:$("#gGuardar").checked};
   if(orig==null)DB.config.destinos.push(nome);
   else if(nome!==orig){DB.config.destinos=DB.config.destinos.map(d=>d===orig?nome:d);DB.poupancas.forEach(p=>{if(p.destino===orig)p.destino=nome});DB.contaMovs.forEach(c=>{if(c.conta===orig)c.conta=nome});delete DB.config.metas[orig];if(UI.conta===orig)UI.conta=nome}
-  DB.config.metas[nome]=meta;if(orig==null)UI.conta=nome;closeModal();changed();toast("Conta guardada ✔")}
+  DB.config.metas[nome]={...(DB.config.metas[nome]||{}),...meta};if(orig==null&&!editing.plano)UI.conta=nome;const pl=editing.plano;closeModal();changed();toast(pl?"Objetivo guardado ✔":"Conta guardada ✔")}
 
 /* ---------- Contas (contas secundárias) ---------- */
 function contasList(){return DB.config.destinos||[]}
@@ -1159,13 +1166,14 @@ function vPlano(){
       const pills=[falta&&est.some(x=>x.entrou)?`<span class="rp fa">falta ${c0(falta)}</span>`:"",+p.outros>0?`<span class="rp ex">+ ${c0(+p.outros)}</span>`:"",+p.cartao>0?`<span class="rp ct" title="Cartão refeição">${ico("food")} ${c0(+p.cartao)}</span>`:"",p.notas?`<span class="rp nt" title="${esc(p.notas)}">${ico("book")}</span>`:""].join("");
       return `<button type="button" class="rend-m ${k===cur?"cur":""} ${k>cur?"fut":""} ${r?"":"vazio"}" data-planedit="${k}" title="${esc(p.notas||"Editar "+n)}"><span class="rm-h"><small>${MES3[i]}</small>${k===cur?`<em>este mês</em>`:""}</span><b>${r?c0(r):"–"}</b><span class="rm-bar"><i style="width:${(r/maxR*100).toFixed(1)}%"></i></span>${pills?`<span class="rend-x">${pills}</span>`:""}</button>`}).join("")}</div>
     <div class="muted" style="font-size:12px">Toca num mês para mudar o salário, outros rendimentos (subsídios, extras), o cartão refeição ou notas.</div></div></div>
-  <div class="panel"><h2>${ico("wallet")} Poupança do ano <span class="tot">${eur(totP)}</span></h2>
-    <div class="poup-l">${(()=>{const ds=[...new Set(ps.map(p=>p.destino))];
-      if(!ds.length)return `<div class="empty">Sem poupanças neste ano. Junta a primeira em baixo.</div>`;
+  <div class="panel"><h2>${ico("wallet")} Poupança e objetivos <span class="tot">${eur(totP)}</span><button type="button" class="btn small pg-new" data-act="goalnew">+ Objetivo</button></h2>
+    <div class="poup-l">${(()=>{const temMeta=d=>{const g=metaOf(d);return +g.objetivo>0||!!g.fim};const ds=[...new Set([...ps.map(p=>p.destino),...(DB.config.destinos||[]).filter(temMeta)])];
+      if(!ds.length)return `<div class="empty">Sem poupanças neste ano. Junta a primeira em baixo, ou cria um objetivo (ex.: viagem, carro) para veres quanto falta.</div>`;
       return ds.map(d=>{const it=ps.filter(p=>p.destino===d).sort((a,b)=>a.per.localeCompare(b.per));const tot=it.reduce((s,p)=>s+(+p.valor||0),0);
         const vals=[...new Set(it.map(p=>+p.valor))];const pm=Array(12).fill(0);it.forEach(p=>pm[perParts(p.per)[1]-1]+=(+p.valor||0));const mx=Math.max(1,...pm);const open=UI.poupOpen===d;
-        return `<div class="poup-d ${open?"open":""}"><button type="button" class="poup-h" data-act="poupopen" data-d="${esc(d)}"><span class="poup-n"><span class="poup-ic" style="--h:${CONTA_HUE(d)}">${esc(d.trim().charAt(0).toUpperCase())}</span>${esc(d)} <span class="muted">· ${vals.length===1&&it.length>1?c0(vals[0])+"/mês × "+it.length:it.length+(it.length===1?" depósito":" depósitos")}</span></span><b>${eur(tot)}</b>
-          <span class="poup-ms">${MES3.map((n,i)=>`<span class="pm ${pm[i]?"on":""} ${perKey(y,i+1)===cur?"cur":""}" title="${MESES[i]}${pm[i]?": "+eur(pm[i]):""}"><span class="pm-b"><i style="height:${pm[i]?Math.max(14,pm[i]/mx*100).toFixed(0):0}%"></i></span><small>${n.charAt(0)}</small></span>`).join("")}</span></button>
+        return `<div class="poup-d ${open?"open":""}"><button type="button" class="poup-h" data-act="poupopen" data-d="${esc(d)}"><span class="poup-n"><span class="poup-ic" style="--h:${CONTA_HUE(d)}">${esc(d.trim().charAt(0).toUpperCase())}</span>${esc(d)} <span class="muted">· ${!it.length?"sem depósitos em "+y:vals.length===1&&it.length>1?c0(vals[0])+"/mês × "+it.length:it.length+(it.length===1?" depósito":" depósitos")}</span></span><b>${eur(tot)}</b>
+          ${it.length?`<span class="poup-ms">${MES3.map((n,i)=>`<span class="pm ${pm[i]?"on":""} ${perKey(y,i+1)===cur?"cur":""}" title="${MESES[i]}${pm[i]?": "+eur(pm[i]):""}"><span class="pm-b"><i style="height:${pm[i]?Math.max(14,pm[i]/mx*100).toFixed(0):0}%"></i></span><small>${n.charAt(0)}</small></span>`).join("")}</span>`:""}</button>
+          ${goalLine(d)}
           ${open?`<div class="poup-it">${it.map(p=>`<div><span>${MESES[perParts(p.per)[1]-1]}</span><span>${eur(p.valor)}</span><button class="delbtn" title="Remover" aria-label="Remover" data-delpoup="${p.id}">${TRASH}</button></div>`).join("")}</div>`:""}</div>`}).join("")})()}</div>
   <div class="np-form"><div class="np-t">Novo depósito</div>
     <label class="np-f"><span>Mês</span><select id="npMes">${MESES.map((n,i)=>`<option value="${i+1}" ${i+1===mesDef?"selected":""}>${n}</option>`).join("")}</select></label>
@@ -1368,7 +1376,7 @@ document.addEventListener("click",async e=>{
   const es=e.target.closest("[data-estilo-set]");if(es){setEstilo(es.dataset.estiloSet);return}
   const co=e.target.closest("[data-cor-set]");if(co){setCor(co.dataset.corSet);return}
   const gl=e.target.closest("[data-goal]");if(gl&&!e.target.closest("[data-act]")){openGoal(gl.dataset.goal);return}
-  if(e.target.closest("[data-gogoal]")){setView("contas");return}
+  if(e.target.closest("[data-gogoal]")){setView("plano");return}
   const gc=e.target.closest("[data-gocat]");if(gc){UI.filtro={...UI.filtro,q:"",anos:[UI.ano],meses:[],tipo:"",cats:[gc.dataset.gocat],sit:[],dir:"",min:"",max:"",prest:false};setView("movimentos");return}
   const ts=e.target.closest("[data-trsel]");if(ts){UI.trf.sel=ts.dataset.trsel;render();return}
   const cs=e.target.closest("[data-conta]");if(cs&&!e.target.closest("[data-act]")){UI.conta=cs.dataset.conta;render();if(true){const el=$("#contaDet");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
@@ -1411,6 +1419,9 @@ document.addEventListener("click",async e=>{
       if(Object.keys(fo).length)p.fontes=fo;else delete p.fontes;if(Object.keys(fd).length)p.fontesDet=fd;else delete p.fontesDet;
       p.cartao=Math.round(carT*100)/100;p.notas=$("#plNot").value.trim();
       closeModal();changed();toast("Rendimento guardado");break}
+    case"goalnew":openGoal(null,{plano:1});break;
+    case"goaledit":openGoal(t.dataset.d,{plano:1});break;
+    case"goalclear":{const n=editing.orig;if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar? (os depósitos ficam)";break}const g=DB.config.metas[n]||{};DB.config.metas[n]={...g,objetivo:null,fim:null,prazo:null};closeModal();changed();toast("Objetivo tirado");break}
     case"poupopen":UI.poupOpen=UI.poupOpen===t.dataset.d?null:t.dataset.d;render();break;
     case"agrupar":UI.agrupar=!UI.agrupar;UI.grpOpen=null;try{localStorage.setItem("eciclo.agrupar",UI.agrupar?"1":"")}catch(_){}render();break;
     case"grpopen":UI.grpOpen=UI.grpOpen===t.dataset.c?null:t.dataset.c;render();break;

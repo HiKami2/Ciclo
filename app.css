@@ -1407,3 +1407,14 @@ table.folha tfoot td{position:static}
 .tp-bar i.owe{background:var(--red)}.tp-bar i.owed,.tp-bar i.rec{background:var(--green)}.tp-bar i.env{background:var(--accent)}
 .tp-r{padding:8px 14px}
 @media (max-width:700px){.tp-hero{grid-template-columns:minmax(0,1fr)}.tp-hb{border-right:0;padding-right:0}.tp-top #trQ{max-width:none;flex:1}}
+/* Plano: objetivos dentro da Poupança */
+.panel h2 .pg-new{margin-left:10px}
+.pg{display:grid;gap:6px;padding:0 18px 12px}
+.pg .gbar{height:8px;background:var(--soft2)}
+.pg-t,.pg-m{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-size:12.5px}
+.pg-t b{font-variant-numeric:tabular-nums}
+.pg-m{color:var(--muted)}.pg-m svg{width:13px;height:13px;vertical-align:-2px}.pg-m b{color:var(--ink)}
+.pg-e{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);padding:2px 0}.pg-e:hover{text-decoration:underline}
+.pg-0{padding-top:0;margin-top:-6px;justify-items:start}
+@media (max-width:700px){.pg{padding:0 14px 10px}}
+@media (max-width:400px){.panel h2 .pg-new{padding:5px 9px;font-size:12px;margin-left:6px}.panel h2:has(.pg-new) .tot{font-size:13px}}
