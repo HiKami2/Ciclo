@@ -228,7 +228,12 @@ function carry(k){const c=trCfg();if(!c.ativo||k<c.desde)return 0;if(c.anos[perP
 const GER="__gerida";const gerNome=()=>((DB.config.contaGerida||{}).nome||"Conta principal");
 function trfGerida(k){const [s,e]=periodRange(k),a=iso(s),b=iso(e);let out=0,inn=0;for(const t of (DB.config.bancosTrf||[])){if(t.data<a||t.data>b)continue;if(t.de===GER)out+=+t.valor||0;if(t.para===GER)inn+=+t.valor||0}return{out,in:inn}}
 function bancoEf(id){const t=today0();let v=0;for(const m of DB.movimentos){if(m.banco!==id||m.pausado||!m.data||parseISO(m.data)>t)continue;v+=recebido(m)-gasto(m)}return Math.round(v*100)/100}
-function bSaldo(b){return Math.round(((+b.saldo||0)+bancoEf(b.id))*100)/100}
+/* conta do cartão refeição (b.refeicao): recebe o cartão refeição do Plano no dia do ordenado de cada período depois de b.refDesde; só serve para gastar */
+function refCreds(b){if(!b||!b.refeicao||!b.refDesde)return[];const out=[],t=today0(),cur=curPeriod();let k=addMonths(b.refDesde,1),n=0;
+  while(k<=cur&&n<600){const d=periodRange(k)[0];if(d<=t){const v=+((planOf(k)||{}).cartao)||0;if(v)out.push({k,data:iso(d),valor:v})}k=addMonths(k,1);n++}return out}
+const refTot=b=>Math.round(refCreds(b).reduce((s,x)=>s+x.valor,0)*100)/100;
+function refProx(b){const k=addMonths(curPeriod(),1);return{data:iso(periodRange(k)[0]),valor:+((planOf(k)||{}).cartao)||0}}
+function bSaldo(b){return Math.round(((+b.saldo||0)+bancoEf(b.id)+refTot(b))*100)/100}
 const bancoNome=id=>{const b=(DB.config.bancos||[]).find(x=>x.id===id);return b?(b.nome||"Sem nome"):"(conta apagada)"};
 function gerSaldo(){return Math.round(sums(curPeriod()).balanco*100)/100}
 function sums(k){if(SUMC.has(k))return SUMC.get(k);const r=sumsBase(k);r.trans=carry(k);r.plafond=r.plafondBase+r.trans;r.balanco+=r.trans;SUMC.set(k,r);return r}
@@ -912,9 +917,9 @@ function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="pr
   ${fundoPanel()}`}
 function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}));if(tipo!=="prazo")L.unshift({id:GER,nome:gerNome(),saldo:gerSaldo(),tipo:"ordem",ger:1});const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
   const card=b=>{const h=CONTA_HUE(b.nome||"?"),pc=tot>0?Math.max(0,(+b.saldo||0)/tot*100):0;
-    return `<div class="conta ${b.ger?"ger":""} ${UI.bancoSel===b.id?"sel":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}</div>
+    return `<div class="conta ${b.ger?"ger":""} ${UI.bancoSel===b.id?"sel":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}${b.refeicao?`<span class="chip ref-chip" title="Cartão refeição: recebe o subsídio no dia do ordenado e só serve para gastar">${ico("food")} refeição</span>`:""}</div>
       <div class="conta-v ${(+b.saldo||0)<0?"neg":""}">${eur(+b.saldo||0)}</div><div class="conta-m">${tot>0?Math.round(pc)+"% do quadro":(tipo==="prazo"?"investimento":"conta à ordem")}</div>
-      <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.ger?"saldo dos teus movimentos":b.data?"atualizado "+fmtDs(b.data):"sem data"}</div>${tipo==="prazo"&&+b.taxa?`<div class="conta-m jur">${ico("trend")} ${fmtPct(b.taxa)} · ≈ ${eur(jurosInfo(b.id).liq)}/ano</div>`:""}</div>`};
+      <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.ger?"saldo dos teus movimentos":b.refeicao&&refProx(b).valor?`+ ${eur(refProx(b).valor)} a ${fmtDs(refProx(b).data)}`:b.data?"atualizado "+fmtDs(b.data):"sem data"}</div>${tipo==="prazo"&&+b.taxa?`<div class="conta-m jur">${ico("trend")} ${fmtPct(b.taxa)} · ≈ ${eur(jurosInfo(b.id).liq)}/ano</div>`:""}</div>`};
   const podeTrf=(DB.config.bancos||[]).length>=1;
   return `<div class="panel bq"><h2>${ico(tipo==="prazo"?"trend":"bank")} ${tipo==="prazo"?"Contas investimento":"Contas à ordem"}<span class="tot">${eur(tot)}</span>${tipo!=="prazo"&&podeTrf?`<button type="button" class="btn small" data-act="trfnova">${ico("swap")} Transferir</button>`:""}</h2>
     <div class="contas">${L.map(card).join("")}<button type="button" class="conta conta-add" data-act="bancoadd" data-tipo="${tipo}"><span>+</span>Nova conta</button></div></div>`}
@@ -963,11 +968,15 @@ function bancoDet(){const id=UI.bancoSel;if(!id)return"";const L=DB.config.banco
       ${lin("Recebidos em "+new Date().getFullYear(),eur(J.recAno),"var(--green)")}${J.fim?lin("Fim do prazo",fmtD(J.fim)):""}</div>${trfH}</div>
     ${jl.length?`<div class="bd-sec"><h3>Juros registados</h3>${jl.map(j=>`<div class="trf-r j"><span class="muted">${fmtDs(j.data)}</span><span class="trf-n">Juros</span><b style="color:var(--green)">+ ${eur(j.valor)}</b><button type="button" class="iconbtn" data-act="jurdel" data-id="${j.id}" title="Anular (tira do saldo)" aria-label="Anular">✕</button></div>`).join("")}</div>`:""}
     <div class="muted bd-nota">Conta investimento: não tem gastos. O dinheiro só sai para uma conta à ordem (Levantar) e entra por reforços ou juros.</div></div>`}
-  return `<div class="panel bdet" id="bancoDet"><h2>${ico(b.tipo==="prazo"?"trend":"bank")} ${esc(b.nome||"Sem nome")}${fechar}</h2>
+  const rc=b.refeicao?refCreds(b).slice(-6).reverse():[],rp=b.refeicao?refProx(b):null;
+  const refH=b.refeicao?`<div class="bd-sec"><h3>${ico("food")} Cartão refeição</h3><div class="bd-l"><span>Próximo carregamento</span><b style="color:var(--green)">${rp.valor?`${eur(rp.valor)} · ${fmtDs(rp.data)}`:`<span class="muted" style="font-weight:500">sem valor no Plano</span>`}</b></div>
+    ${rc.map(x=>`<div class="trf-r"><span class="muted">${fmtDs(x.data)}</span><span class="trf-n">Subsídio de ${MESES[perParts(x.k)[1]-1].toLowerCase()}</span><b style="color:var(--green)">+ ${eur(x.valor)}</b></div>`).join("")}
+    <div class="muted" style="font-size:12px;margin-top:6px">O valor vem do “Recebe cartão refeição” no rendimento de cada mês, no Plano.</div></div>`:"";
+  return `<div class="panel bdet" id="bancoDet"><h2>${ico(b.tipo==="prazo"?"trend":b.refeicao?"food":"bank")} ${esc(b.nome||"Sem nome")}${fechar}</h2>
     <div class="bd-top"><div><div class="lbl muted">Saldo${b.data?` · acertado a ${fmtDs(b.data)}`:""}</div><div class="bd-v ${bSaldo(b)<0?"neg":""}">${eur(bSaldo(b))}</div></div>
       <div class="bd-act"><button type="button" class="btn small" data-act="bancoedit" data-id="${id}">Acertar saldo</button><button type="button" class="btn small primary" data-act="bancogasto" data-id="${id}">+ Gasto com esta conta</button></div></div>
     <div class="bd-grid"><div class="bd-sec"><h3>${MESES[m-1]}</h3><div class="bd-l"><span>Gasto</span><b>${eur(g)}</b></div><div class="bd-l"><span>Recebido</span><b style="color:var(--green)">${eur(r)}</b></div>
-      ${ce.map(([c,v])=>`<div class="bd-c"><span>${catIcon(c)} ${esc(c)}</span><b>${eur(v)}</b><div class="gbar"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div>`).join("")}</div>${trfH}</div>
+      ${ce.map(([c,v])=>`<div class="bd-c"><span>${catIcon(c)} ${esc(c)}</span><b>${eur(v)}</b><div class="gbar"><i style="width:${(v/cmax*100).toFixed(1)}%"></i></div></div>`).join("")}</div>${refH||trfH}</div>
     <div class="bd-sec"><h3>Movimentos${ms.length>15?` <span class="muted">(15 mais recentes de ${ms.length})</span>`:""}</h3><div class="list">${ms.slice(0,15).map(x=>rowHTML({...x,banco:undefined},fmtDs(x.data))).join("")||`<div class="empty">Ainda nada pago com esta conta. Ao adicionar um movimento, escolhe esta conta em “Pago com”.</div>`}</div></div></div>`}
 /* janela de uma conta (nome, saldo, tipo, apagar) */
 function openGerida(){editing={ger:1};const S=sums(curPeriod());
@@ -983,18 +992,19 @@ function openBanco(id,tipo){if(id===GER)return openGerida();const b=(DB.config.b
     <div class="field"><label>Nome</label><input type="text" id="bkNome" maxlength="30" value="${esc(b.nome)}" placeholder="${b.tipo==="prazo"?"Ex.: Certificados de Aforro":"Ex.: CGD"}"></div>
     <div class="field"><label>Saldo (€)</label><input type="number" inputmode="decimal" step="0.01" id="bkSaldo" value="${b.saldo===""?"":bSaldo(b).toFixed(2)}" placeholder="0,00"></div>
     <div class="field"><label>Tipo</label><div class="seg full" id="bkTipo"><button type="button" data-t="ordem" class="${b.tipo!=="prazo"?"on":""}">À ordem</button><button type="button" data-t="prazo" class="${b.tipo==="prazo"?"on":""}">Investimento</button></div></div>
+    <label class="toggle" id="bkRefW" style="display:${b.tipo==="prazo"?"none":"flex"}"><input type="checkbox" id="bkRef" ${b.refeicao?"checked":""}> ${ico("food")} Cartão refeição: recebe o subsídio no dia do ordenado e só serve para gastar</label>
     <div id="bkInv" style="display:${b.tipo==="prazo"?"grid":"none"};gap:12px">
       <div class="two"><div class="field"><label>Taxa de juro anual (%)</label><input type="number" inputmode="decimal" step="0.001" min="0" id="bkTaxa" value="${b.taxa!=null&&b.taxa!==""?b.taxa:""}" placeholder="Ex.: 2,5"></div>
         <div class="field"><label>Pagamento dos juros</label><select id="bkJPer">${Object.entries(JPER).map(([k,v])=>`<option value="${k}" ${(b.jurosPer||"ano")===k?"selected":""}>${v[0]}</option>`).join("")}</select></div></div>
       <div class="two"><div class="field"><label>Início <span class="muted" style="font-weight:500">(opcional)</span></label><input type="date" id="bkIni" value="${b.inicio||""}"></div><div class="field"><label>Fim do prazo <span class="muted" style="font-weight:500">(opcional)</span></label><input type="date" id="bkFim" value="${b.fim||""}"></div></div>
       <label class="toggle"><input type="checkbox" id="bkRet" ${b.retencao===false?"":"checked"}> Descontar IRS (28%) nos juros</label></div>
     ${id&&b.tipo==="prazo"?`<div class="muted" style="font-size:12px">${b.data?`Última atualização: ${fmtD(b.data)}. `:""}Se o saldo não bater certo com o banco, escreve aqui o valor real.</div>`:""}
-    ${id&&b.tipo!=="prazo"?`<div class="muted" style="font-size:12px">${b.data?`Última atualização: ${fmtD(b.data)}. `:""}O saldo desce sozinho com o que pagas com esta conta${bancoEf(b.id)?` (${eur(bancoEf(b.id))} em movimentos)`:""}. Se não bater certo com o banco, escreve aqui o saldo real: fica acertado com a data de hoje.</div>`:""}</form>
+    ${id&&b.tipo!=="prazo"?`<div class="muted" style="font-size:12px">${b.data?`Última atualização: ${fmtD(b.data)}. `:""}O saldo desce sozinho com o que pagas com esta conta${bancoEf(b.id)?` (${eur(bancoEf(b.id))} em movimentos)`:""}${b.refeicao?" e sobe com o cartão refeição do Plano em cada dia de ordenado":""}. Se não bater certo com o banco, escreve aqui o saldo real: fica acertado com a data de hoje.</div>`:""}</form>
   <div class="actions">${id?`<button class="btn danger" data-act="bancodel" data-id="${b.id}" style="margin-right:auto">Apagar</button>`:""}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="bancosave">Guardar</button></div>`;
-  $("#modalBg").classList.add("open");$("#bkTipo").querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>{$("#bkTipo").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));$("#bkInv").style.display=x.dataset.t==="prazo"?"grid":"none"}));
+  $("#modalBg").classList.add("open");$("#bkTipo").querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>{$("#bkTipo").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));$("#bkInv").style.display=x.dataset.t==="prazo"?"grid":"none";$("#bkRefW").style.display=x.dataset.t==="prazo"?"none":"flex"}));
   $("#bkForm").addEventListener("submit",e=>{e.preventDefault();$("[data-act=bancosave]").click()});setTimeout(()=>$(id?"#bkSaldo":"#bkNome").focus(),40)}
 /* transferências entre contas (DB.config.bancosTrf) */
-function openTrf(pre={}){const L=DB.config.bancos||[];const O=[{id:GER,nome:gerNome()+" (gerida)",saldo:gerSaldo()},...L.filter(b=>b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}))],P=L.filter(b=>b.tipo==="prazo").map(b=>({...b,saldo:bSaldo(b)}));editing={trf:1};
+function openTrf(pre={}){const L=(DB.config.bancos||[]).filter(b=>!b.refeicao);const O=[{id:GER,nome:gerNome()+" (gerida)",saldo:gerSaldo()},...L.filter(b=>b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}))],P=L.filter(b=>b.tipo==="prazo").map(b=>({...b,saldo:bSaldo(b)}));editing={trf:1};
   const op=(b,sel)=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(+b.saldo||0)}</option>`;
   const opts=(sel,soO)=>`<optgroup label="Contas à ordem">${O.map(b=>op(b,sel)).join("")}</optgroup>${P.length&&!soO?`<optgroup label="Contas investimento">${P.map(b=>op(b,sel)).join("")}</optgroup>`:""}`;
   const lev=pre.de&&P.some(b=>b.id===pre.de),ref=pre.para&&P.some(b=>b.id===pre.para);
@@ -1483,6 +1493,7 @@ document.addEventListener("click",async e=>{
     case"trfok":{const de=$("#trfDe").value,para=$("#trfPara").value,v=Math.round(+$("#trfVal").value*100)/100,dt=$("#trfData").value||iso(today0());
       if(!(v>0)){toast("Escreve o valor");break}if(de===para){toast("Escolhe duas contas diferentes");break}
       const L=DB.config.bancos||[],G={id:GER,nome:gerNome()},A=de===GER?G:L.find(b=>b.id===de),B=para===GER?G:L.find(b=>b.id===para);if(!A||!B)break;
+      if(A.refeicao||B.refeicao){toast("A conta do cartão refeição não recebe nem envia transferências: só serve para gastar");break}
       if(A.tipo==="prazo"&&B.tipo==="prazo"){toast("Das contas investimento só podes levantar para uma conta à ordem");break}
       if(de!==GER){A.saldo=Math.round(((+A.saldo||0)-v)*100)/100;A.data=iso(today0())}if(para!==GER){B.saldo=Math.round(((+B.saldo||0)+v)*100)/100;B.data=iso(today0())}
       (DB.config.bancosTrf=DB.config.bancosTrf||[]).push({id:uid(),data:dt,de,para,valor:v});if(DB.config.bancosTrf.length>300)DB.config.bancosTrf.shift();
@@ -1493,7 +1504,9 @@ document.addEventListener("click",async e=>{
     case"bancosave":{const nome=$("#bkNome").value.trim().slice(0,30),sv=$("#bkSaldo").value,tp=($("#bkTipo .on")||{}).dataset?.t||"ordem";if(!nome){toast("Escreve o nome da conta");break}
       if(tp==="prazo"&&editing.banco){const n=DB.movimentos.filter(m=>m.banco===editing.banco&&gasto(m)>0).length;if(n){toast(`Esta conta tem ${n} ${n===1?"gasto":"gastos"}: as contas investimento não podem ter gastos. Muda-os para outra conta primeiro`);break}}
       const L=DB.config.bancos=DB.config.bancos||[];let b=L.find(x=>x.id===editing.banco);const novoSaldo=sv===""?0:Math.round(+sv*100)/100;
-      if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==bSaldo(b)){b.data=iso(today0());b.saldo=Math.round((novoSaldo-bancoEf(b.id))*100)/100}Object.assign(b,{nome,tipo:tp})}
+      const refN=tp!=="prazo"&&$("#bkRef")&&$("#bkRef").checked;
+      if(!b){b={id:uid(),nome,saldo:novoSaldo,tipo:tp,data:iso(today0())};L.push(b)}else{if(novoSaldo!==bSaldo(b)){b.data=iso(today0());b.saldo=Math.round((novoSaldo-bancoEf(b.id)-refTot(b))*100)/100}Object.assign(b,{nome,tipo:tp})}
+      if(refN&&!b.refeicao){b.refeicao=true;b.refDesde=curPeriod()}else if(!refN&&b.refeicao){b.saldo=Math.round(((+b.saldo||0)+refTot(b))*100)/100;b.refeicao=false;b.refDesde=null}
       if(tp==="prazo"){const tx=$("#bkTaxa").value;b.taxa=tx===""?null:Math.max(0,Math.round(+tx*1000)/1000);b.jurosPer=$("#bkJPer").value;b.inicio=$("#bkIni").value||null;b.fim=$("#bkFim").value||null;b.retencao=$("#bkRet").checked}
       closeModal();changed();toast("Conta guardada");break}
     case"bancomover":{const b=(DB.config.bancos||[]).find(z=>z.id===t.dataset.id);if(b){b.tipo=b.tipo==="prazo"?"ordem":"prazo";changed();toast(`${b.nome||"Conta"} passou para ${b.tipo==="prazo"?"Contas investimento":"Contas à ordem"}`)}break}

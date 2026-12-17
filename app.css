@@ -1423,3 +1423,4 @@ table.folha tfoot td{position:static}
 .tr-al{display:flex;flex-wrap:wrap;gap:6px 18px}.tr-al .toggle{margin:0}
 @media (max-width:700px){.tr-anos{padding-left:0}}
 #modal .actions .btn{white-space:nowrap}
+.ref-chip{display:inline-flex;align-items:center;gap:3px;color:var(--green);background:var(--green-soft)}.ref-chip svg{width:11px;height:11px}
