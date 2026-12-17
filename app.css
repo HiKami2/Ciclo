@@ -1422,3 +1422,4 @@ table.folha tfoot td{position:static}
 .tr-anos .lbl2{margin:0;font-size:12px}
 .tr-al{display:flex;flex-wrap:wrap;gap:6px 18px}.tr-al .toggle{margin:0}
 @media (max-width:700px){.tr-anos{padding-left:0}}
+#modal .actions .btn{white-space:nowrap}

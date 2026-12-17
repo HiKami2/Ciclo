@@ -1252,7 +1252,7 @@ function openEditor(mv,preset={}){
       <div id="prestBox" style="display:none;margin-top:10px"><div class="field"><label>Número de prestações</label><div class="seg full" id="prestN">${[2,3,4,6,12].map(n=>`<button type="button" data-n="${n}" class="${n===3?"on":""}">${n}x</button>`).join("")}</div></div>
       <div class="muted" id="prestInfo" style="font-size:12.5px;margin-top:8px"></div></div></div>`:(editing.prest?`<div class="prestwrap"><b>${ico("card")} Prestação ${editing.prest.n}/${editing.prest.total}</b> <span class="muted">de “${esc(editing.prest.nome)}” (${eur(editing.prest.compra)})</span>
       <div style="margin-top:8px"><button type="button" class="btn small danger" data-act="delprest">Apagar todas as prestações desta compra</button></div></div>`:"")}
-    ${(DB.config.bancos||[]).length?`<div class="field"><label>Pago com</label><select id="fBanco"><option value="">${esc(gerNome())} (principal)</option>${(()=>{const L=DB.config.bancos||[],sb=editing.banco||preset.banco||"",o=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>`<option value="${b.id}" ${b.id===sb?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(bSaldo(b))}</option>`).join("");const a=o("ordem"),z=L.filter(b=>b.tipo==="prazo"&&b.id===sb).map(b=>`<option value="${b.id}" selected>${esc(b.nome||"Sem nome")} · ${eur(bSaldo(b))}</option>`).join("");return (a?`<optgroup label="Contas à ordem">${a}</optgroup>`:"")+(z?`<optgroup label="Contas investimento">${z}</optgroup>`:"")})()}</select></div>`:""}
+    ${(DB.config.bancos||[]).length?`<div class="field"><label>Pago com</label><select id="fBanco"><option value="">${esc(gerNome())}${/principal/i.test(gerNome())?"":" (principal)"}</option>${(()=>{const L=DB.config.bancos||[],sb=editing.banco||preset.banco||"",o=t=>L.filter(b=>t==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>`<option value="${b.id}" ${b.id===sb?"selected":""}>${esc(b.nome||"Sem nome")} · ${eur(bSaldo(b))}</option>`).join("");const a=o("ordem"),z=L.filter(b=>b.tipo==="prazo"&&b.id===sb).map(b=>`<option value="${b.id}" selected>${esc(b.nome||"Sem nome")} · ${eur(bSaldo(b))}</option>`).join("");return (a?`<optgroup label="Contas à ordem">${a}</optgroup>`:"")+(z?`<optgroup label="Contas investimento">${z}</optgroup>`:"")})()}</select></div>`:""}
     <label class="toggle"><input type="checkbox" id="fPaus" ${editing.pausado?"checked":""}> Pausado (não conta nos gastos)</label>
     <details ${editing.ajuste||editing.nota?"open":""}><summary>Mais opções</summary><div style="display:grid;gap:12px;margin-top:10px">
       <div class="field"><label>Contar noutro mês (opcional)</label><div class="two"><select id="fAjM"><option value="">Automático (pela data)</option>${MESES.map((n,i)=>`<option value="${i+1}" ${editing.ajuste&&perParts(editing.ajuste)[1]===i+1?"selected":""}>${n}</option>`).join("")}</select>
@@ -1261,7 +1261,7 @@ function openEditor(mv,preset={}){
       <div class="field"><label>Notas</label><input type="text" id="fNota" value="${esc(editing.nota||"")}"></div></div></details>
     <div class="muted" id="fInfo" style="font-size:12px"></div>
   </form>
-  <div class="actions">${isNew?"":`<button class="btn danger left" data-act="del">Apagar</button>${fixaSeg(editing).length?`<button class="btn danger left" data-act="delseg" title="Apaga esta fixa e a mesma nos meses seguintes">Apagar este e seguintes</button>`:""}<button class="btn left" data-act="dup">Duplicar</button>`}
+  <div class="actions">${isNew?"":`<button class="btn danger left" data-act="del">Apagar</button><button class="btn left" data-act="dup">Duplicar</button>`}
     <button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="savemv">Guardar</button></div>`;
   $("#modalBg").classList.add("open");
   const info=()=>{const d=$("#fData").value;const am=$("#fAjM").value;let k=null;
@@ -1535,9 +1535,16 @@ document.addEventListener("click",async e=>{
       if(t.dataset.confirm){DB.config.destinos=DB.config.destinos.filter(d=>d!==n);delete DB.config.metas[n];closeModal();changed();toast("Conta apagada")}else{t.dataset.confirm="1";t.textContent="Confirmar apagar"}break}
     case"fxeste":fixaAplica(false);break;
     case"fxseg":fixaAplica(true);break;
-    case"delseg":{const o=DB.movimentos.find(x=>x.id===editing.id);const seg=fixaSeg(o);if(!t.dataset.confirm){t.dataset.confirm="1";t.textContent=`Apagar ${seg.length+1}?`;break}
+    case"delseg":{const o=DB.movimentos.find(x=>x.id===editing.id);const seg=fixaSeg(o);
       const ids=new Set([editing.id,...seg.map(x=>x.id)]);DB.movimentos=DB.movimentos.filter(x=>!ids.has(x.id));closeModal();changed();toast(`Apagada neste mês e em ${seg.length} ${seg.length===1?"seguinte":"seguintes"}`);break}
-    case"del":if(t.dataset.confirm){DB.movimentos=DB.movimentos.filter(m=>m.id!==editing.id);closeModal();changed();toast("Apagado")}else{t.dataset.confirm="1";t.textContent="Confirmar apagar"}break;
+    case"del1":DB.movimentos=DB.movimentos.filter(m=>m.id!==editing.id);closeModal();changed();toast("Apagado só neste mês");break;
+    case"del":{const o=DB.movimentos.find(x=>x.id===editing.id),seg=fixaSeg(o);if(seg.length){const ms=[...new Set(seg.map(x=>periodOf(x)))].sort();
+      const lst=ms.slice(0,4).map(k=>{const [y,mm]=perParts(k);return MES3[mm-1]+(y!==perParts(periodOf(o))[0]?" "+y:"")}).join(", ")+(ms.length>4?"…":"");
+      $("#modal").innerHTML=`<header>Apagar a despesa fixa<button class="iconbtn x" data-act="close">✕</button></header>
+      <div class="body"><div style="font-size:14.5px"><b>${esc(o.desc)}</b> · ${o.valor==null?"—":eur(Math.abs(o.valor))}</div>
+        <div class="muted" style="font-size:13px">Esta fixa também está em ${ms.length} ${ms.length===1?"mês seguinte":"meses seguintes"} (${lst}). Os meses anteriores não são apagados.</div></div>
+      <div class="actions fx-act"><button class="btn" data-act="del1">Só este mês</button><button class="btn danger" data-act="delseg">Este e os seguintes</button></div>`;break}}
+    if(t.dataset.act==="del")if(t.dataset.confirm){DB.movimentos=DB.movimentos.filter(m=>m.id!==editing.id);closeModal();changed();toast("Apagado")}else{t.dataset.confirm="1";t.textContent="Confirmar apagar"}break;
     case"dup":{const c={...editing,id:uid()};delete c.prest;closeModal();openEditor(null,{...c,id:uid()});break}
     case"prev":UI.per=addMonths(UI.per,-1);render();break;
     case"next":UI.per=addMonths(UI.per,1);render();break;
