@@ -220,9 +220,9 @@ function depRowHTML(p,meta){return `<div class="row dep" data-godep="${esc(p.des
   <div class="rt"><div class="v dep">${eur(+p.valor||0)}</div><span class="chip dep">Depositado</span></div></div>`}
 /* --- saldo transitado do mês anterior --- */
 let SUMC=new Map();
-function trCfg(){const t=DB.config.transitar||{};return{ativo:t.ativo!==false,desde:t.desde||"2026-11",negativo:!!t.negativo}}
+function trCfg(){const t=DB.config.transitar||{};return{ativo:t.ativo!==false,desde:t.desde||"2026-11",negativo:!!t.negativo,ano:t.ano!==false}}
 function hasData(k){return rendOf(k)>0||movsP(k).length>0}
-function carry(k){const c=trCfg();if(!c.ativo||k<c.desde)return 0;const prev=addMonths(k,-1);if(!hasData(prev))return 0;
+function carry(k){const c=trCfg();if(!c.ativo||k<c.desde)return 0;if(!c.ano&&perParts(k)[1]===1)return 0;const prev=addMonths(k,-1);if(!hasData(prev))return 0;
   const p=sums(prev).plafond;return c.negativo?Math.round(p*100)/100:Math.max(0,Math.round(p*100)/100)}
 /* conta gerida pela app (a dos movimentos, ex.: CGD): saldo = balanço do mês atual; transferências de/para ela contam no mês */
 const GER="__gerida";const gerNome=()=>((DB.config.contaGerida||{}).nome||"Conta principal");
@@ -1215,10 +1215,11 @@ function vDefinicoes(){
     <div class="seg full tam-seg" id="tamSeg">${[["auto","Automático"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"],["1.5","150%"]].map(([k,n])=>`<button type="button" data-zoom-set="${k}" class="${(localStorage.getItem("eciclo.zoom")||"auto")===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Automático ajusta tudo ao tamanho do ecrã de cada PC (letra, botões, espaços). No telemóvel fica sempre igual. Guardado só neste dispositivo.</div></div>
     <div class="muted" style="font-size:12px">Cada estilo tem a sua cor; se escolheres uma aqui, substitui a do estilo. O modo, o estilo e a cor ficam guardados neste dispositivo.</div></div></div>
-  ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">${ico("carry")} Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":""):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
+  ${(()=>{const c=trCfg();return `<div class="panel sec ${secOn("saldo")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="saldo">${ico("carry")} Saldo do mês anterior<span class="sec-s">${c.ativo?"Ligado"+(c.negativo?" · desconta negativo":"")+(c.ano?"":" · cada ano à parte"):"Desligado"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="trOn" ${c.ativo?"checked":""}> Passar o que sobra para o mês seguinte</label>
     <label class="toggle"><input type="checkbox" id="trNeg" ${c.negativo?"checked":""} ${c.ativo?"":"disabled"}> Se fechar em negativo, descontar no seguinte</label>
-    <div class="muted" style="font-size:12px">Aparece no Mensal como “Saldo de …”. Grava logo ao marcar.</div></div></div>`})()}
+    <label class="toggle"><input type="checkbox" id="trAno" ${c.ano?"checked":""} ${c.ativo?"":"disabled"}> Passar o saldo de dezembro para janeiro do ano seguinte</label>
+    <div class="muted" style="font-size:12px">Aparece no Mensal como “Saldo de …”. Sem a última caixa, cada ano começa do zero em janeiro. Grava logo ao marcar.</div></div></div>`})()}
   <div class="panel sec ${secOn("mes")?"open":""}"><h2 class="sec-h" data-act="secopen" data-sec="mes">${ico("calendar")} Mês e ordenado<span class="sec-s">${(DB.config.mesCalendario?"Mês de calendário":"Dia "+DB.config.diaOrdenado)+" · "+DB.config.feriados.filter(f=>+f.slice(0,4)===new Date().getFullYear()).length+" feriados este ano"}</span><span class="sec-c">›</span></h2><div class="body">
     <label class="toggle"><input type="checkbox" id="cfgCal" ${DB.config.mesCalendario?"checked":""}> Usar o mês de calendário (do dia 1 ao último dia do mês)</label>
     ${DB.config.mesCalendario?`<div class="muted" style="font-size:12px">Cada mês vai de 1 a 31 (ou 28, 29, 30), como numa folha de Excel. Desliga para contar de ordenado a ordenado.</div>`:`<div class="field" style="max-width:260px"><label>Dia do ordenado</label><input type="number" min="1" max="31" id="cfgDia" value="${DB.config.diaOrdenado}"></div>
@@ -1352,8 +1353,9 @@ function bindView(){
   on("#cfgCal","change",e=>{DB.config.mesCalendario=e.target.checked;UI.per=curPeriod();UI.ano=perParts(UI.per)[0];changed();toast(e.target.checked?"Meses de 1 ao fim do mês":"Meses de ordenado a ordenado")});
   on("#cfgAjuda","change",e=>{DB.config.ajuda=e.target.checked;changed();toast(e.target.checked?"Ajuda ligada":"Ajuda desligada")});
   on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
-  on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
-  on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔")});
+  on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
+  on("#trAno","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ano:$("#trAno").checked};changed();toast($("#trAno").checked?"O saldo de dezembro passa para janeiro ✔":"Cada ano começa do zero em janeiro ✔")});
+  on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast("Guardado ✔")});
   on("#trAnoSel","change",e=>{UI.trf.ano=e.target.value==="todos"?"todos":+e.target.value;render()});
   on("#trDir","click",e=>{const b=e.target.closest("button");if(b){UI.trf.dir=b.dataset.d;render()}});
   on("#trQ","input",e=>{UI.trf.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#trQ");q.focus();q.setSelectionRange(pos,pos)});
@@ -1408,7 +1410,7 @@ document.addEventListener("click",async e=>{
     case"trbal":UI.trf.bal=t.dataset.b;UI.trf.sel=null;render();break;
     case"clearfilt":UI.filtro={q:"",anos:[],meses:[],tipo:"",cats:[],sit:[],dir:"",min:"",max:"",prest:false,ord:UI.filtro.ord};render();break;
     case"transinfo":{const S=sums(UI.per);toast(S.trans>0?`Sobraram ${eur(S.trans)} no mês anterior: entram aqui como receita.`:`O mês anterior fechou em negativo: ${eur(-S.trans)} descontados aqui.`);break}
-    case"savetrans":{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked};changed();toast("Guardado ✔");break}
+    case"savetrans":{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast("Guardado ✔");break}
     case"delprest":{if(t.dataset.confirm){const g=editing.prest.grupo;const n=DB.movimentos.filter(x=>x.prest&&x.prest.grupo===g).length;DB.movimentos=DB.movimentos.filter(x=>!(x.prest&&x.prest.grupo===g));closeModal();changed();toast(`${n} prestações apagadas`)}else{t.dataset.confirm="1";t.textContent="Confirmar: apagar todas"}break}
     case"plansave":{const k=editing.plan;let p=planOf(k);if(!p){p={per:k,salario:0,outros:0,cartao:0,notas:""};DB.plano.push(p)}
       const r2=v=>v===""||v==null?0:Math.round(+v*100)/100,val=(b,k)=>{const x=b.querySelector(`[data-pl=${k}]`);return x?r2(x.value):0};let carT=0;const fo={},fd={...(p.fontesDet||{})};
