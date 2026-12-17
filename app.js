@@ -645,7 +645,7 @@ function filtroAtivo(f){const out=[];
   if(f.tipo)out.push(["tipo",f.tipo,f.tipo==="Fixa"?"Fixas":"Variáveis"]);f.cats.forEach(v=>out.push(["cats",v,v]));
   f.sit.forEach(v=>out.push(["sit",v,SIT.find(x=>x[0]===v)[1]]));if(f.dir)out.push(["dir",f.dir,f.dir==="g"?"Só gastos":"Só recebidos"]);
   if(f.min!=="")out.push(["min",f.min,"≥ "+eur(+f.min)]);if(f.max!=="")out.push(["max",f.max,"≤ "+eur(+f.max)]);if(f.prest)out.push(["prest",1,"Prestações"]);return out}
-function passa(m,f){const p=periodOf(m);const [y,mm]=p?perParts(p):[null,null];
+function passa(m,f){if(f.conta&&(f.conta===GER?!!m.banco:m.banco!==f.conta))return false;const p=periodOf(m);const [y,mm]=p?perParts(p):[null,null];
   if(f.anos.length&&!f.anos.includes(y))return false;if(f.meses.length&&!f.meses.includes(mm))return false;
   if(f.tipo&&m.tipo!==f.tipo)return false;if(f.cats.length&&!f.cats.includes(m.cat))return false;
   if(f.sit.length&&!f.sit.includes(status(m).k))return false;
@@ -727,13 +727,13 @@ function vTransf(){
       <span class="tp-n"><b>${esc(x.p)}</b><small>${x.n} ${x.n===1?"transferência":"transferências"}${x.last?" · última "+fmtDs(x.last):""}</small></span><span class="tp-ps">${pill(x)}</span></button>`).join("")||`<div class="empty">Ninguém com estes filtros.</div>`}</div></div>${det}</div>`}
 
 function altTxt(u){if(!u)return"sem registo de alteração";const d=new Date(u);return "alterado a "+d.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}
-function depPassa(p,f){const [y,mm]=perParts(p.per);
+function depPassa(p,f){if(f.conta&&f.conta!==GER)return false;const [y,mm]=perParts(p.per);
   if(f.anos.length&&!f.anos.includes(y))return false;if(f.meses.length&&!f.meses.includes(mm))return false;
   if(f.tipo||f.cats.length||f.sit.length||f.dir||f.prest)return false;
   const a=Math.abs(+p.valor||0);if(f.min!==""&&a<+f.min)return false;if(f.max!==""&&a>+f.max)return false;
   if(f.q){const q=N0(f.q);if(!N0(depDesc(p)).includes(q)&&!N0("poupança").includes(q))return false}return true}
 // rendimento (Plano) dos meses abrangidos: só quando o filtro é por ano/mês/pesquisa vazia; sem ano/mês escolhido, só até ao mês atual
-function rendFiltrado(f){if(f.q||f.tipo||f.cats.length||f.sit.length||f.dir||f.prest||f.min!==""||f.max!=="")return null;
+function rendFiltrado(f){if(f.conta&&f.conta!==GER)return null;if(f.q||f.tipo||f.cats.length||f.sit.length||f.dir||f.prest||f.min!==""||f.max!=="")return null;
   const cur=curPeriod(),livre=!f.anos.length&&!f.meses.length;
   return DB.plano.filter(p=>{const [y,m]=perParts(p.per);return (!f.anos.length||f.anos.includes(y))&&(!f.meses.length||f.meses.includes(m))&&(!livre||p.per<=cur)})
     .reduce((t,p)=>t+rendOf(p.per),0)}
@@ -797,9 +797,12 @@ function vMovimentos(){
     <button class="btn small" data-act="expextrato" ${movs.length?"":"disabled"} title="Exporta para Excel só os movimentos que estão filtrados (sem os depósitos em contas)">${ico("export")}<span class="hide-s"> Exportar</span></button>
   </div></div>
   <div class="qf">${QF.map(([k,t])=>`<button type="button" data-act="qf" data-q="${k}" class="${qa===k?"on":""}">${t}</button>`).join("")}</div>
+  ${(()=>{const usadas=new Set(DB.movimentos.filter(m=>m.banco).map(m=>m.banco));const bs=(DB.config.bancos||[]).filter(b=>usadas.has(b.id)||f.conta===b.id);if(!bs.length&&!f.conta)return"";
+    const op=[["","Todas as contas"],[GER,gerNome()],...bs.map(b=>[b.id,b.nome||"Sem nome"])];
+    return `<div class="qf qf-c">${ico("bank")}${op.map(([k,t])=>`<button type="button" data-act="qconta" data-c="${esc(k)}" class="${(f.conta||"")===k?"on":""}">${esc(t)}</button>`).join("")}</div>`})()}
   ${act.length?`<div class="fchips">${act.map(([k,v,t])=>`<button class="fchip" data-rmf="${k}" data-rmv="${esc(String(v))}">${esc(t)} <span>✕</span></button>`).join("")}<button class="fchip clear" data-act="clearfilt">Limpar tudo</button></div>`:""}
   <div class="panel msum2">
-    <div class="ms-c">${rd!=null?`<div><span>Rendimento</span><b style="color:var(--green)">${eur(rd)}</b></div>`:""}<div><span>Gasto</span><b>${eur(tg)}</b></div><div><span>Recebido</span><b style="color:var(--green)">${eur(tr)}</b></div>${deps.length?`<div><span>Depositado</span><b style="color:var(--blue)">${eur(td)}</b></div>`:""}<div class="ms-s" title="${rd!=null?"Rendimento + Recebido − Gasto − Depositado":"Recebido − Gasto − Depositado (sem rendimento, porque há filtros de categoria, tipo, situação, valor ou pesquisa)"}"><span>Saldo · ${arr.length} ${arr.length===1?"registo":"registos"}</span><b class="${saldo<0?"neg":""}">${eur(saldo)}</b></div></div>
+    <div class="ms-c">${rd!=null?`<div><span>Rendimento</span><b style="color:var(--green)">${eur(rd)}</b></div>`:""}<div><span>Gasto</span><b>${eur(tg)}</b></div><div><span>Recebido</span><b style="color:var(--green)">${eur(tr)}</b></div>${deps.length?`<div><span>Depositado</span><b style="color:var(--blue)">${eur(td)}</b></div>`:""}<div class="ms-s" title="${rd!=null?"Rendimento + Recebido − Gasto − Depositado":"Recebido − Gasto − Depositado (sem rendimento, porque há filtros de categoria, tipo, situação, valor ou pesquisa)"}"><span>Saldo · ${f.conta?esc(f.conta===GER?gerNome():bancoNome(f.conta)):((DB.config.bancos||[]).length&&DB.movimentos.some(m=>m.banco)?"todas as contas":"")}${f.conta||((DB.config.bancos||[]).length&&DB.movimentos.some(m=>m.banco))?" · ":""}${arr.length} ${arr.length===1?"registo":"registos"}</span><b class="${saldo<0?"neg":""}">${eur(saldo)}</b></div></div>
     ${barra}</div>
   <div class="panel mlist">${porDia&&lista?`<div class="mdays">${lista}</div>`:lista||`<div class="empty">Nada encontrado.</div>`}${more}</div>`}
 
@@ -1434,6 +1437,7 @@ document.addEventListener("click",async e=>{
     case"openfilt":openFilters();break;
     case"applyfilt":{const f=editing.filt;f.min=$("#fMin").value;f.max=$("#fMax").value;f.prest=$("#fPrestF").checked;UI.filtro={...f,q:UI.filtro.q,ord:f.ord||"data"};closeModal();render();break}
     case"resetfilt":{UI.filtro={q:UI.filtro.q,anos:[],meses:[],tipo:"",cats:[],sit:[],dir:"",min:"",max:"",prest:false,ord:UI.filtro.ord};closeModal();render();toast("Filtros limpos");break}
+    case"qconta":UI.filtro.conta=t.dataset.c;UI.movLim=60;render();break;
     case"qf":{const q=t.dataset.q,f=UI.filtro;f.dir="";f.tipo="";f.sit=[];if(q==="g"||q==="r")f.dir=q;else if(q==="pend")f.sit=["pend"];else if(q)f.tipo=q;UI.movLim=60;render();break}
     case"movcat":{const f=UI.filtro,c=t.dataset.c;f.cats=f.cats.length===1&&f.cats[0]===c?[]:[c];UI.movLim=60;render();break}
     case"movprev":case"movnext":{const f=UI.filtro,d=t.dataset.act==="movnext"?1:-1;

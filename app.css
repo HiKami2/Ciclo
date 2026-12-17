@@ -1424,3 +1424,6 @@ table.folha tfoot td{position:static}
 @media (max-width:700px){.tr-anos{padding-left:0}}
 #modal .actions .btn{white-space:nowrap}
 .ref-chip{display:inline-flex;align-items:center;gap:3px;color:var(--green);background:var(--green-soft)}.ref-chip svg{width:11px;height:11px}
+.qf-c{align-items:center;margin-top:-4px}.qf-c>svg{width:15px;height:15px;color:var(--muted);flex:none;margin-right:2px}
+.qf-c button{font-size:12px;padding:4px 11px}
+.qf-c button.on{background:var(--blue);border-color:var(--blue)}
