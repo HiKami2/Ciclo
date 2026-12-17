@@ -1418,3 +1418,7 @@ table.folha tfoot td{position:static}
 .pg-0{padding-top:0;margin-top:-6px;justify-items:start}
 @media (max-width:700px){.pg{padding:0 14px 10px}}
 @media (max-width:400px){.panel h2 .pg-new{padding:5px 9px;font-size:12px;margin-left:6px}.panel h2:has(.pg-new) .tot{font-size:13px}}
+.tr-anos{display:grid;gap:6px;padding:2px 0 2px 34px}
+.tr-anos .lbl2{margin:0;font-size:12px}
+.tr-al{display:flex;flex-wrap:wrap;gap:6px 18px}.tr-al .toggle{margin:0}
+@media (max-width:700px){.tr-anos{padding-left:0}}

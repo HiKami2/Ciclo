@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=85`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=86`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -107,3 +107,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 67. Transferências mais compactas: título e filtros na mesma linha (`.tp-top`); o resumo passa para o topo da lista das pessoas (`.tp-hero`: número grande "No total, deves / devem-te X" ou "Contas acertadas", pessoas e transferências, e duas barras de comparação `.tp-bar` — dever vs devem-te e enviado vs recebido).
 68. Objetivos de poupança de volta, no Plano (desde a v76 não tinham sítio): o painel passa a "Poupança e objetivos" com "+ Objetivo" (`goalnew`); mostra os destinos com depósitos no ano e os que têm objetivo (`metas[d].objetivo` ou `fim`), estes sem a faixa dos meses quando não há depósitos; cada destino tem `goalLine` (guardado de X · %, estado, barra com o planeado, prazo e "guarda ≈ X/mês", "Editar objetivo"/"+ Objetivo" → `openGoal(d,{plano:1})`, que no Plano tem títulos próprios e "Tirar objetivo" (`goalclear`, mantém o destino e os depósitos) em vez de Apagar). Os cartões da poupança no Anual levam ao Plano.
 69. Anos à parte: nova caixa em Definições → Saldo do mês anterior, "Passar o saldo de dezembro para janeiro do ano seguinte" (`config.transitar.ano`, por omissão ligada para não mudar nada a quem já usa); desligada, `carry` devolve 0 em janeiro e cada ano começa do zero (resumo da secção mostra "cada ano à parte").
+70. Saldo transitado por ano: com "Passar o que sobra" ligado aparece logo por baixo "Em que anos" com uma caixa por ano (`yearsAvail`, `config.transitar.anos` {ano:false}; sem valor = ligado); num ano desmarcado `carry` devolve 0 em todos os meses desse ano; o resumo da secção mostra "2026 sem saldo".
