@@ -1775,3 +1775,51 @@ setTimeout(()=>setTheme(getTheme()),0);
 
 /* Barra do topo: fundo só depois de descer a página (PC) */
 (()=>{let on=false;const f=()=>{const s=window.scrollY>4;if(s!==on){on=s;document.documentElement.classList.toggle("scrolled",s)}};window.addEventListener("scroll",f,{passive:true});f()})();
+
+/* ---------- Gestos no telemóvel (≤900 px, ecrã tátil) ---------- */
+function toastDesfazer(t,fn){const e=$("#toast");e.innerHTML=`<span>${esc(t)}</span><button type="button" class="tu-b">Desfazer</button>`;e.classList.add("show","undo");clearTimeout(e._t);
+  e.querySelector(".tu-b").onclick=ev=>{ev.stopPropagation();fn();e.classList.remove("show","undo");toast("Desfeito")};
+  e._t=setTimeout(()=>e.classList.remove("show","undo"),5000)}
+(function gestos(){
+  const tactil=()=>window.matchMedia("(max-width:900px)").matches&&("ontouchstart" in window||navigator.maxTouchPoints>0);
+  /* 1) deslizar uma linha: → marcar pago (ou pausar/retomar), ← apagar (com Desfazer) */
+  let sw=null;const LIM=84;
+  const acaoDir=m=>{const s=status(m).k;return s==="pend"?{t:"Pago",c:"ok",i:"pago"}:m.pausado?{t:"Retomar",c:"am",i:"paus"}:{t:"Pausar",c:"am",i:"paus"}};
+  document.addEventListener("touchstart",e=>{if(!tactil()||e.touches.length!==1)return;const row=e.target.closest("#main .row[data-edit]");if(!row)return;
+    const m=DB.movimentos.find(x=>x.id===row.dataset.edit);if(!m)return;const t=e.touches[0];sw={row,m,x0:t.clientX,y0:t.clientY,dx:0,mode:null}},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x0,dy=t.clientY-sw.y0;
+    if(!sw.mode){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;sw.mode=Math.abs(dx)>Math.abs(dy)*1.4?"h":"v";
+      if(sw.mode==="h"){const r=sw.row,par=r.parentNode;sw.par=par;sw.pp=par.style.position;if(getComputedStyle(par).position==="static")par.style.position="relative";
+        const bg=document.createElement("div");bg.className="sw-bg";bg.style.top=r.offsetTop+"px";bg.style.height=r.offsetHeight+"px";const a=acaoDir(sw.m);
+        bg.innerHTML=`<span class="sw-l ${a.c}">${stIcon({k:a.i,txt:a.t})} ${a.t}</span><span class="sw-r">${TRASH} Apagar</span>`;par.insertBefore(bg,r);sw.bg=bg;r.classList.add("swiping")}}
+    if(sw.mode!=="h")return;e.preventDefault();sw.dx=dx;const v=Math.max(-160,Math.min(160,dx));sw.row.style.transform=`translateX(${v}px)`;
+    sw.bg.classList.toggle("dir",dx>0);sw.bg.classList.toggle("esq",dx<0);sw.bg.classList.toggle("pronto",Math.abs(dx)>LIM)},{passive:false});
+  const fim=()=>{if(!sw)return;const s=sw;sw=null;if(s.mode!=="h")return;
+    const limpa=()=>{s.row.style.transition="transform .18s";s.row.style.transform="";setTimeout(()=>{s.bg&&s.bg.remove();s.row.classList.remove("swiping");s.row.style.transition="";if(s.par)s.par.style.position=s.pp||""},190)};
+    if(Math.abs(s.dx)<=LIM){limpa();return}
+    const m=s.m,antes=JSON.parse(JSON.stringify(m));
+    if(s.dx<0){const i=DB.movimentos.findIndex(x=>x.id===m.id);s.row.style.transition="transform .18s";s.row.style.transform="translateX(-110%)";
+      setTimeout(()=>{if(i<0)return;DB.movimentos.splice(i,1);changed();toastDesfazer(`Apagado: ${m.desc}`,()=>{if(DB.apagados)delete DB.apagados[m.id];DB.movimentos.splice(Math.min(i,DB.movimentos.length),0,antes);changed()})},170);return}
+    const a=acaoDir(m);limpa();
+    setTimeout(()=>{const x=DB.movimentos.find(z=>z.id===m.id);if(!x)return;
+      if(a.t==="Pago"){const p=periodOf(x),hoje=iso(today0());x.data=hoje;if(periodOf(x)!==p)x.ajuste=p}else x.pausado=!x.pausado;
+      changed();toastDesfazer(a.t==="Pago"?`${x.desc}: pago hoje`:x.pausado?`${x.desc}: pausado`:`${x.desc}: retomado`,()=>{const k=DB.movimentos.findIndex(z=>z.id===m.id);if(k>=0){DB.movimentos[k]=antes;changed()}})},190)};
+  document.addEventListener("touchend",fim);document.addEventListener("touchcancel",()=>{if(sw&&sw.mode==="h"){sw.dx=0}fim()});
+  /* 2) puxar para baixo no topo da página: atualizar */
+  let pr=null;const ptr=document.createElement("div");ptr.className="ptr";ptr.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg>`;document.body.appendChild(ptr);
+  const sc=()=>document.querySelector("main");
+  document.addEventListener("touchstart",e=>{if(!tactil()||e.touches.length!==1||$("#modalBg").classList.contains("open"))return;const m=sc();if(!m||!m.contains(e.target)||m.scrollTop>0||e.target.closest(".row[data-edit],.qf,.mcat-l,.tbl-wrap,input,select,textarea"))return;pr={y0:e.touches[0].clientY,x0:e.touches[0].clientX,d:0}},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!pr)return;const t=e.touches[0],d=t.clientY-pr.y0;if(sc().scrollTop>0||d<0||Math.abs(t.clientX-pr.x0)>Math.abs(d)){if(!pr.on){pr=null;return}}
+    if(d>8){pr.on=true;e.preventDefault()}pr.d=d;const v=Math.min(110,d*.55);ptr.style.transform=`translate(-50%,${v}px) rotate(${d*2}deg)`;ptr.style.opacity=Math.min(1,d/70);ptr.classList.toggle("pronto",v>=64)},{passive:false});
+  document.addEventListener("touchend",()=>{if(!pr)return;const ok=pr.on&&pr.d*.55>=64;pr=null;ptr.style.transition="transform .25s,opacity .25s";
+    if(ok){ptr.classList.add("gira");ptr.style.transform="translate(-50%,64px)";refreshApp();setTimeout(()=>{ptr.classList.remove("gira","pronto");ptr.style.transform="";ptr.style.opacity=0},1200)}
+    else{ptr.style.transform="";ptr.style.opacity=0;ptr.classList.remove("pronto")}setTimeout(()=>ptr.style.transition="",260)});
+  /* 3) arrastar a janela para baixo: fechar */
+  let sh=null;
+  document.addEventListener("touchstart",e=>{if(!tactil())return;const md=e.target.closest("#modal");if(!md||!$("#modalBg").classList.contains("open"))return;const r=md.getBoundingClientRect(),y=e.touches[0].clientY;
+    if(md.scrollTop>0&&y-r.top>60)return;if(e.target.closest("input,select,textarea,.catchips"))return;sh={md,y0:y,d:0,top:md.scrollTop<=0}},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!sh)return;const d=e.touches[0].clientY-sh.y0;if(d<=0){if(sh.on){sh.md.style.transform=""}if(!sh.on)sh=null;return}
+    if(!sh.top&&!sh.on)return;sh.on=true;e.preventDefault();sh.d=d;sh.md.style.transition="none";sh.md.style.transform=`translateY(${d}px)`},{passive:false});
+  document.addEventListener("touchend",()=>{if(!sh)return;const s=sh;sh=null;if(!s.on)return;s.md.style.transition="transform .2s";
+    if(s.d>110){s.md.style.transform="translateY(100%)";setTimeout(()=>{closeModal();s.md.style.transform="";s.md.style.transition=""},190)}else{s.md.style.transform="";setTimeout(()=>s.md.style.transition="",210)}});
+})();
