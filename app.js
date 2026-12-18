@@ -1823,3 +1823,9 @@ function toastDesfazer(t,fn){const e=$("#toast");e.innerHTML=`<span>${esc(t)}</s
   document.addEventListener("touchend",()=>{if(!sh)return;const s=sh;sh=null;if(!s.on)return;s.md.style.transition="transform .2s";
     if(s.d>110){s.md.style.transform="translateY(100%)";setTimeout(()=>{closeModal();s.md.style.transform="";s.md.style.transition=""},190)}else{s.md.style.transform="";setTimeout(()=>s.md.style.transition="",210)}});
 })();
+/* ampliar com dois dedos: ao largar volta ao tamanho normal */
+(function zoomVolta(){const vv=window.visualViewport,meta=document.getElementById("vpMeta");if(!vv||!meta)return;const base=meta.getAttribute("content");let t=null;
+  const repor=()=>{if(vv.scale<=1.01)return;meta.setAttribute("content",base+", maximum-scale=1");clearTimeout(t);t=setTimeout(()=>meta.setAttribute("content",base),350)};
+  document.addEventListener("touchend",e=>{if(e.touches.length===0)setTimeout(repor,60)},{passive:true});
+  document.addEventListener("gestureend",()=>setTimeout(repor,60));
+})();

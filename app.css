@@ -1441,3 +1441,5 @@ table.folha tfoot td{position:static}
 .ptr.gira svg{animation:rfspin .8s linear infinite}
 @media (min-width:901px){.ptr{display:none}}
 .toast.undo{width:max-content;max-width:calc(100vw - 24px)}.toast.undo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.toast .tu-b{flex:none}
+/* telemóvel: sem ampliar com dois toques */
+html,body{touch-action:manipulation}
