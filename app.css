@@ -1467,3 +1467,4 @@ html,body{touch-action:manipulation}
 .list.org .row.drag{z-index:5;cursor:grabbing;box-shadow:var(--shadow-lg);border-radius:var(--r-sm,10px);transition:none;opacity:.97}
 .list.org .row:not(.drag){transition:transform .12s}
 .list.org{outline:2px dashed rgba(var(--accent-rgb),.35);outline-offset:-2px;border-radius:var(--r-sm,10px)}
+@media (max-width:900px){.org-tx{display:none}.panel h2 .org-t:not(.on){padding:5px 8px}.panel h2:has(.org-t){flex-wrap:wrap;row-gap:6px}}

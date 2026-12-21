@@ -209,7 +209,7 @@ function movsOf(k){return DB.movimentos.filter(m=>periodOf(m)===k)}
 /* só a conta principal (gerida): os pagos com outras contas não contam no plafond nem no Mensal/Anual */
 /* ordem escolhida à mão (m.ord); os sem ordem ficam no fim (novosNoFim) ou no princípio */
 function ordSort(arr,novosNoFim){if(!arr.some(x=>typeof x.ord==="number"))return arr;const k=x=>typeof x.ord==="number"?x.ord:(novosNoFim?1e12:-1);return arr.map((x,i)=>[x,i]).sort((a,b)=>k(a[0])-k(b[0])||a[1]-b[1]).map(z=>z[0])}
-const orgBtn=key=>`<button type="button" class="btn small org-t ${UI.org===key?"on":""}" data-act="orgtoggle" data-k="${esc(key)}" title="Arrastar as linhas para mudar a ordem">${UI.org===key?"Feito":ico("grip")+" Organizar"}</button>`;
+const orgBtn=key=>`<button type="button" class="btn small org-t ${UI.org===key?"on":""}" data-act="orgtoggle" data-k="${esc(key)}" title="Arrastar as linhas para mudar a ordem">${UI.org===key?"Feito":ico("grip")+'<span class="org-tx"> Organizar</span>'}</button>`;
 function movsP(k){return DB.movimentos.filter(m=>!m.banco&&periodOf(m)===k)}
 function planOf(k){return DB.plano.find(p=>p.per===k)}
 const fontesSum=p=>Object.values((p&&p.fontes)||{}).reduce((s,v)=>s+(+v||0),0);
