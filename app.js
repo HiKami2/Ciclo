@@ -529,6 +529,24 @@ function logoGuardar(k,img,id){k=N0(k).trim().replace(/\s+/g," ");if(!k)return t
   const L=(DB.config.logos=meusLogos().slice());const i=id?L.findIndex(l=>l.id===id):L.findIndex(l=>N0(l.k)===k);
   const o={id:(i>=0&&L[i].id)||uid(),k,img:img||(i>=0?L[i].img:"")};if(!o.img)return toast("Escolhe uma imagem"),false;
   if(i>=0)L[i]=o;else L.push(o);if(L.length>200)L.splice(0,L.length-200);logosMudou();return true}
+/* lê um .zip sem dependências (stored ou deflate via DecompressionStream) e devolve [{nome,blob}] das imagens */
+async function zipImagens(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error("Zip inválido");const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+  const TIPO={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",svg:"image/svg+xml",webp:"image/webp",gif:"image/gif"};
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const met=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const nome=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;const ext=(nome.split(".").pop()||"").toLowerCase();if(!TIPO[ext]||/(^|\/)(__MACOSX|\.)/.test(nome))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);let dados=u8.slice(ds,ds+cs);
+    if(met===8){if(typeof DecompressionStream==="undefined")throw new Error("Este navegador não abre zips: descomprime e escolhe as imagens");dados=new Uint8Array(await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
+    else if(met!==0)continue;out.push({nome,blob:new Blob([dados],{type:TIPO[ext]})})}
+  return out}
+const logoNomePal=n=>N0(n.split("/").pop().replace(/\.[a-z0-9]+$/i,"")).replace(/[_]+/g," ").replace(/\s+/g," ").trim();
+async function logosImportar(files){let ok=0,mal=0;const itens=[];
+  for(const f of files){if(/\.zip$/i.test(f.name)||f.type==="application/zip"||f.type==="application/x-zip-compressed"){for(const z of await zipImagens(await f.arrayBuffer()))itens.push(z)}
+    else if(/^image\//.test(f.type))itens.push({nome:f.name,blob:f})}
+  for(const it of itens){const k=logoNomePal(it.nome);if(!k||/^desconhecido/.test(k)){mal++;continue}
+    try{const img=await logoLer(it.blob instanceof File?it.blob:new File([it.blob],it.nome,{type:it.blob.type}));if(logoGuardar(k,img))ok++;else mal++}catch(e){mal++}}
+  return {ok,mal}}
 function logoApagar(id){DB.config.logos=meusLogos().filter(l=>l.id!==id);logosMudou()}
 function avatarMini(c){return catIcon(c)}
 function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avMov(x)}
@@ -1283,10 +1301,12 @@ function vDefinicoes(){
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""} ${k==="estilo"?"cor-est":""}" data-cor-set="${k}" ${c1?`style="--c1:${c1};--c2:${c2}"`:""} title="${k==="estilo"?"A cor própria de cada estilo":n}"><i></i>${n}</button>`).join("")}</div>
     <label class="toggle" style="margin-top:6px"><input type="checkbox" id="marcasOn" ${marcasOn()?"checked":""}> Mostrar os logótipos das marcas (Netflix, Spotify, Lidl…) em vez do ícone da categoria</label>
     <div class="meus-l"><div class="lbl" style="font-weight:650;font-size:13px">Os teus logótipos <span class="muted" style="font-weight:400">· ${meusLogos().length||"nenhum"}</span></div>
-    ${meusLogos().map(l=>`<div class="ml-r"><div class="av ci marca img"><img src="${l.img}" alt=""></div><input type="text" class="ml-k" data-logo="${l.id}" maxlength="30" value="${esc(l.k)}" aria-label="Palavra"><button type="button" class="iconbtn" data-act="logotroca" data-id="${l.id}" title="Trocar imagem">${ico("edit")}</button><button type="button" class="iconbtn" data-act="logodel" data-id="${l.id}" title="Tirar">✕</button></div>`).join("")}
+    ${meusLogos().length>6&&!UI.logosAll?`<div class="ml-g">${meusLogos().map(l=>`<div class="av ci marca img" title="${esc(l.k)}"><img src="${l.img}" alt="${esc(l.k)}"></div>`).join("")}</div><button type="button" class="btn small" data-act="logosall" style="align-self:flex-start">Ver e editar os ${meusLogos().length}</button>`:""}
+    ${(meusLogos().length<=6||UI.logosAll)?meusLogos().map(l=>`<div class="ml-r"><div class="av ci marca img"><img src="${l.img}" alt=""></div><input type="text" class="ml-k" data-logo="${l.id}" maxlength="30" value="${esc(l.k)}" aria-label="Palavra"><button type="button" class="iconbtn" data-act="logotroca" data-id="${l.id}" title="Trocar imagem">${ico("edit")}</button><button type="button" class="iconbtn" data-act="logodel" data-id="${l.id}" title="Tirar">✕</button></div>`).join("")+(meusLogos().length>6?`<button type="button" class="btn small" data-act="logosall" style="align-self:flex-start">Mostrar menos</button>`:""):""}
     <div class="ml-n"><input type="text" id="mlNovoK" maxlength="30" placeholder="Palavra (ex.: galp)"><button type="button" class="btn small" data-act="logonovo">+ Imagem…</button></div>
     <input type="file" id="mlF" accept="image/*" hidden>
-    <div class="muted" style="font-size:12px">Para marcas sem logótipo (Galp, Pingo Doce, MEO…): escolhe uma imagem tua e a palavra a procurar na descrição. Também se escolhe ao tocar no ícone ao lado da Descrição de um movimento. Ficam nos teus dados encriptados, em todos os teus dispositivos.</div></div>
+    <button type="button" class="btn small" data-act="logoimp" style="align-self:flex-start">${ico("export")} Importar vários (zip ou imagens)…</button><input type="file" id="mlZ" accept="image/*,.zip,application/zip" multiple hidden>
+    <div class="muted" style="font-size:12px">Para marcas sem logótipo (Galp, Pingo Doce, MEO…): escolhe uma imagem tua e a palavra a procurar na descrição. Também se escolhe ao tocar no ícone ao lado da Descrição de um movimento. Ficam nos teus dados encriptados, em todos os teus dispositivos. Para pôr muitos de uma vez, "Importar vários" aceita um zip ou várias imagens: o nome de cada ficheiro é a palavra (ex.: <b>pingo doce.png</b>).</div></div>
     <div class="tam-box"><label class="lbl2" style="margin-top:4px">Tamanho no ecrã (PC)</label>
     <div class="seg full tam-seg" id="tamSeg">${[["auto","Automático"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"],["1.5","150%"]].map(([k,n])=>`<button type="button" data-zoom-set="${k}" class="${(localStorage.getItem("eciclo.zoom")||"auto")===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Automático ajusta tudo ao tamanho do ecrã de cada PC (letra, botões, espaços). No telemóvel fica sempre igual. Guardado só neste dispositivo.</div></div>
@@ -1472,6 +1492,8 @@ function bindView(){
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
   document.querySelectorAll("[data-tr-ano]").forEach(x=>x.addEventListener("change",()=>{const t=DB.config.transitar={...(DB.config.transitar||{})};t.anos={...(t.anos||{}),[x.dataset.trAno]:x.checked};changed();toast(x.checked?`Em ${x.dataset.trAno} o saldo passa de mês para mês ✔`:`Em ${x.dataset.trAno} o saldo não passa ✔`)}));
   document.querySelectorAll(".ml-k").forEach(i=>i.addEventListener("change",()=>{if(logoGuardar(i.value,null,i.dataset.logo)){changedQuiet();toast("Palavra mudada")}}));
+  on("#mlZ","change",async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;toast("A importar…");
+    try{const r=await logosImportar(fs);changed();toast(r.ok?`${r.ok} logótipo${r.ok>1?"s":""} importado${r.ok>1?"s":""}${r.mal?` · ${r.mal} ignorado${r.mal>1?"s":""}`:""}`:"Nenhuma imagem encontrada")}catch(err){toast(err.message)}});
   on("#mlF","change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const t=$("#mlF").dataset.id||"";
     try{const img=await logoLer(f);if(t){const l=meusLogos().find(x=>x.id===t);if(l&&logoGuardar(l.k,img,t)){changed();toast("Imagem trocada")}}
       else if(logoGuardar($("#mlNovoK").value,img)){changed();toast("Logótipo guardado")}}catch(err){toast(err.message)}});
@@ -1549,6 +1571,8 @@ document.addEventListener("click",async e=>{
     case"goalnew":openGoal(null,{plano:1});break;
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
     case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
+    case"logosall":{UI.logosAll=!UI.logosAll;render();break}
+    case"logoimp":{$("#mlZ").click();break}
     case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}
     case"logodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}logoApagar(t.dataset.id);changed();toast("Logótipo tirado");break}
     case"goalclear":{const n=editing.orig;if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar? (os depósitos ficam)";break}const g=DB.config.metas[n]||{};DB.config.metas[n]={...g,objetivo:null,fim:null,prazo:null};closeModal();changed();toast("Objetivo tirado");break}

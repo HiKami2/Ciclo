@@ -1495,3 +1495,5 @@ html .av.ci.marca.img img{width:100%;height:100%;object-fit:contain;display:bloc
 .meus-l .ml-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
 .meus-l .ml-r .av{width:34px;height:34px;border-radius:9px}
 .meus-l .ml-n{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.meus-l .ml-g{display:flex;flex-wrap:wrap;gap:6px}
+.meus-l .ml-g .av{width:32px;height:32px;border-radius:9px}
