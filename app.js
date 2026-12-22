@@ -561,11 +561,7 @@ function vMensal(){
       <div class="list ${UI.org==="var"?"org":""}" data-org="var">${UI.org==="var"?"":transRow}${UI.agrupar&&vari.length?grupos(vari):vari.length||!S.trans?list(ordSort([...vari].reverse(),false).slice(0,UI.org==="var"?999:15)):""}</div>
       ${vari.length?`<button type="button" class="ver-mais" data-act="vervar" data-per="${k}">${!UI.agrupar&&vari.length>15?`Ver as ${vari.length} variáveis em Movimentos`:"Ver em Movimentos"} ›</button>`:""}</div>
   </div>
-  ${(()=>{const ds=depsOf(k);if(!ds.length&&!contasList().length)return"";
-    if(!UI.depOpen)return `<button class="pline dep-line" data-act="depopen"><span>${ico("bank")} Depósitos em contas: <b>${eur(S.poup)}</b> <span class="muted">(${ds.length})</span></span><span class="muted" style="margin-left:auto">${ds.length?"ver ›":"depositar ›"}</span></button>`;
-    return `<div class="panel dep-panel"><h2>Depósitos em contas <span class="count">${ds.length} ${ds.length===1?"item":"itens"}</span><span class="tot" style="color:var(--blue)">${eur(S.poup)}</span><button class="btn small" data-act="depopen">Fechar</button></h2>
-      <div class="list">${ds.map(p=>depRowHTML(p,`sai do plafond`)).join("")||`<div class="empty">Sem depósitos neste mês.</div>`}</div>
-      ${contasList().length?`<div class="foot"><button class="btn small" data-act="depconta" data-per="${k}">${ico("bank")} Depositar</button></div>`:""}</div>`})()}`}
+`}
 
 /* ---------- Anual ---------- */
 function vAnual(){
