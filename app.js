@@ -505,7 +505,10 @@ function marcaDe(desc){if(!desc||!marcasOn())return null;if(MARCA_C.has(desc))re
   if(!MEUS_RX)MEUS_RX=meusLogos().filter(l=>l.k&&l.img).map(l=>[rxPal(l.k),{t:l.k,img:l.img,meu:l.id},l.k.length]).sort((a,b)=>b[2]-a[2]);
   if(!MARCA_RX)MARCA_RX=(window.MARCAS||[]).flatMap(b=>b.m.map(k=>[rxPal(k),b,k.length])).sort((a,b)=>b[2]-a[2]);
   const t=N0(desc);let r=null;for(const [rx,b] of MEUS_RX){if(rx.test(t)){r=b;break}}
-  if(!r)for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}MARCA_C.set(desc,r);return r}
+  if(!r)for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}
+  /* um logótipo teu com a palavra de uma marca do programa vale para todos os nomes dessa marca (ex.: "moeve" também em "Cepsa", "auchan" em "Minipreço", "cgd" em "Caixa Geral") */
+  if(r&&!r.meu&&r.m){const ks=new Set(r.m.map(k=>N0(k).trim()));const l=meusLogos().find(l=>l.img&&ks.has(N0(l.k).trim()));if(l)r={t:r.t,img:l.img,meu:l.id,m:r.m}}
+  MARCA_C.set(desc,r);return r}
 function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);
   if(b.img)return `<div class="av ci marca img" title="${esc(b.t)}"><img src="${b.img}" alt=""></div>`;
   const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
@@ -514,7 +517,7 @@ function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);
   return `<div class="av ci marca" style="${st}" title="${esc(b.t)}"><svg viewBox="${b.v||"0 0 24 24"}" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
 /* palavra proposta para um logótipo: a da marca reconhecida ou a primeira palavra "a sério" da descrição */
 const LOGO_STOP=new Set("compra compras pagamento pagto pag fatura factura mensalidade prestacao prest de da do das dos e a o em no na para com por trf tfi mb multibanco debito direto cartao lev levantamento".split(" "));
-function logoPalavra(desc){const b=marcaDe(desc);if(b&&b.m)return b.m[0];if(b&&b.meu)return b.t;
+function logoPalavra(desc){const b=marcaDe(desc);if(b&&b.meu){const l=meusLogos().find(x=>x.id===b.meu);if(l)return l.k}if(b&&b.m)return b.m[0];
   const w=N0(desc).replace(/[^a-z0-9&+.\s-]/g," ").split(/\s+/).filter(x=>x.length>=2&&!LOGO_STOP.has(x)&&!/^\d+$/.test(x));return w[0]||""}
 /* lê uma imagem e devolve um data: URL quadrado e pequeno (96 px, fundo branco, imagem inteira centrada) */
 function logoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma imagem"));
