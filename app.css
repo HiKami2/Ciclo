@@ -1531,3 +1531,15 @@ html .av.ci.marca.img.foto,.trf-av.foto{border-radius:50%!important}
 .tc.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.08)}
 .tc.on .ico,.tc.on>svg{color:var(--accent)}
 @media (max-width:420px){.tc-g{grid-template-columns:1fr}}
+.plb-calcb{margin-top:8px;align-self:flex-start}
+.plb-calc{margin-top:10px;padding:12px;border-radius:12px;border:1px dashed var(--line);display:flex;flex-direction:column;gap:10px}
+.plb-calc[hidden]{display:none}
+.cl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 10px}
+.cl-g .field{margin:0}
+.cl-ck{display:flex;flex-wrap:wrap;gap:4px 16px}
+.cl-r{display:grid;gap:4px;padding:10px;border-radius:10px;background:var(--soft)}
+.cl-r>div{display:flex;justify-content:space-between;font-size:13.5px}
+.cl-r .cl-liq{font-size:16px;color:var(--green)}
+.cl-a{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.cl-n{font-size:12px}
+.plb-calc [hidden]{display:none!important}

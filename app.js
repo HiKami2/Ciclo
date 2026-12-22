@@ -1225,6 +1225,18 @@ function rendEstado(k){if(!modOn("fontes"))return[];const p=planOf(k);if(!p)retu
   const add=(key,nome,v)=>{const dia=diaDe(key);if(!v||!dia)return;const d=recDate(k,dia);if(d)out.push({nome,v,d,entrou:d<=hoje})};
   for(const n of (DB.config.fontes||[])){const dt=(p.fontesDet||{})[n];add(n,n,dt?(+dt.salario||0)+(+dt.outros||0):(+(p.fontes||{})[n]||0))}
   add("",(DB.config.nome||"").trim()||"Tu",(+p.salario||0)+(+p.outros||0));return out.sort((a,b)=>a.d-b.d)}
+/* calculadora do líquido (função pública, Continente): bruto → CGA/SS 11% + ADSE 3,5% + retenção de IRS (tabela I) → líquido; subsídio de refeição por dia.
+   Fontes: Despacho n.º 233-A/2026 (tabelas de retenção 2026, Continente), Portaria n.º 51-B/2026/1 (subsídio de refeição 6,15 €), ADSE 3,5% (art. 46.º DL 118/83). Atualizar todos os anos. */
+const IRS_TAB={2026:{I:{dep:21.43,rows:[[920,0,0],[1042,.125,["k",2.6,1273.85]],[1108,.157,["k",1.35,1554.83]],[1154,.157,94.71],[1212,.212,158.18],[1819,.241,193.33],[2119,.311,320.66],[2499,.349,401.19],[3305,.3836,487.66],[5547,.3969,531.62],[20221,.4495,823.40],[Infinity,.4717,1272.31]]}}};
+const REF_DIA={2026:6.15};
+const anoTab=(T,y)=>{const ks=Object.keys(T).map(Number).sort((a,b)=>a-b);let r=ks[0];for(const k of ks)if(k<=y)r=k;return r};
+function irsRet(R,y,dep){const ay=anoTab(IRS_TAB,y),t=IRS_TAB[ay].I;if(R<=0)return{v:0,ano:ay};const row=t.rows.find(r=>R<=r[0]);const tx=row[1];
+  const pa=Array.isArray(row[2])?tx*row[2][1]*(row[2][2]-R):row[2];const v=Math.max(0,R*tx-pa-(tx>0?t.dep*(+dep||0):0));return{v:Math.round(v*100)/100,ano:ay,tx}}
+function calcLiq(c,y){const base=+c.base||0;let bruto=c.modo==="dia"?base*(+c.dias||0):base-(base/30)*(+c.faltas||0);bruto=Math.max(0,Math.round(bruto*100)/100);
+  const ss=c.ss===false?0:Math.round(bruto*.11*100)/100,adse=c.adse?Math.round(bruto*.035*100)/100:0;
+  const irs=c.irsModo==="manual"?{v:Math.round(bruto*(+c.irsTaxa||0)/100*100)/100,ano:null}:irsRet(bruto,y,c.dep);
+  const ref=Math.round((+c.refDia||0)*(+c.refDias||0)*100)/100;
+  return{bruto,ss,adse,irs:irs.v,ano:irs.ano,liq:Math.round((bruto-ss-adse-irs.v)*100)/100,ref}}
 function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={plan:k};const f2=v=>v?(+v).toFixed(2):"";
   const fon=modOn("fontes")?(DB.config.fontes||[]):[],det=p.fontesDet||{};
   const dOf=n=>det[n]||{salario:(p.fontes||{})[n]||0,outros:0,cartao:0};
@@ -1234,7 +1246,8 @@ function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={p
     <div class="two"><div class="field"><label>Salário</label><input type="number" inputmode="decimal" step="0.01" data-pl="sal" value="${f2(v.salario)}" placeholder="0,00"></div>
       <div class="field"><label>Outros (subsídios, extras)</label><input type="number" inputmode="decimal" step="0.01" data-pl="out" value="${f2(v.outros)}" placeholder="0,00"></div></div>
     <label class="toggle plb-c"><input type="checkbox" data-pl="tem" ${+v.cartao?"checked":""}> Recebe cartão refeição</label>
-    <div class="field plb-car" ${+v.cartao?"":"hidden"}><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" data-pl="car" value="${f2(v.cartao)}" placeholder="0,00"></div></div>`;
+    <div class="field plb-car" ${+v.cartao?"":"hidden"}><label>Cartão refeição</label><input type="number" inputmode="decimal" step="0.01" data-pl="car" value="${f2(v.cartao)}" placeholder="0,00"></div>
+    <button type="button" class="btn small plb-calcb">${ico("scale")} Calcular o líquido pelo bruto</button><div class="plb-calc" hidden></div></div>`;
   const eu=(DB.config.nome||"").trim(),euFonte=fon.some(n=>n.toLowerCase()===eu.toLowerCase()),geral=!fon.length||+p.salario||+p.outros||carG||(eu&&!euFonte);
   $("#modal").innerHTML=`<header>Rendimento · ${MESES[m-1]} ${y}<button class="iconbtn x" data-act="close">✕</button></header>
   <form class="body" id="planForm" autocomplete="off">
@@ -1245,6 +1258,40 @@ function openPlanMes(k){const p=planOf(k)||{};const [y,m]=perParts(k);editing={p
   <div class="actions"><button type="button" class="btn danger" id="plLimpar" style="margin-right:auto" title="Apaga todos os valores deste mês (só fica gravado ao carregar em Guardar)">Limpar</button><button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="plansave">Guardar</button></div>`;
   $("#modalBg").classList.add("open");const F=$("#planForm");F.addEventListener("submit",e=>{e.preventDefault();$("[data-act=plansave]").click()});
   $("#plLimpar").addEventListener("click",()=>{F.querySelectorAll("input").forEach(x=>{if(x.type==="checkbox")x.checked=false;else x.value=""});F.querySelectorAll(".plb-car").forEach(f=>f.hidden=true);toast("Valores limpos. Carrega em Guardar para confirmar.");const x=F.querySelector("[data-pl=sal]");x&&x.focus()});
+  /* calculadora por bloco */
+  const diasUteis=()=>{const [a,b]=periodRange(k);let n=0;for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const w=d.getDay();if(w&&w<6&&!ferSet.has(iso(d)))n++}return n};
+  F.querySelectorAll(".plb-calcb").forEach(btn=>btn.addEventListener("click",()=>{const B=btn.closest(".plb"),key=B.dataset.plb,box=B.querySelector(".plb-calc");if(!box.hidden){box.hidden=true;return}
+    const du=diasUteis(),cs=(DB.config.calcSal||{})[key]||{},md=((p.calcDet||{})[key])||{};
+    const c={modo:cs.modo||"mensal",base:md.base??cs.base??"",dias:md.dias??du,faltas:md.faltas??0,ss:cs.ss!==false,adse:cs.adse!==false,irsModo:cs.irsModo||"tab",irsTaxa:cs.irsTaxa??"",dep:cs.dep??0,refDia:cs.refDia??REF_DIA[anoTab(REF_DIA,y)],refDias:md.refDias??du,refCartao:cs.refCartao===true};
+    box.innerHTML=`<div class="cl-g">
+      <div class="field"><label>Como recebe</label><select data-c="modo"><option value="mensal" ${c.modo==="mensal"?"selected":""}>Ordenado mensal</option><option value="dia" ${c.modo==="dia"?"selected":""}>Por dia trabalhado</option></select></div>
+      <div class="field"><label data-c-lb="base">${c.modo==="dia"?"Valor por dia (bruto)":"Ordenado base (bruto)"}</label><input type="number" inputmode="decimal" step="0.01" data-c="base" value="${c.base}" placeholder="0,00"></div>
+      <div class="field" data-c-w="dias" ${c.modo==="dia"?"":"hidden"}><label>Dias trabalhados</label><input type="number" inputmode="numeric" min="0" max="31" data-c="dias" value="${c.dias}"></div>
+      <div class="field" data-c-w="faltas" ${c.modo==="dia"?"hidden":""}><label>Dias de falta descontados</label><input type="number" inputmode="numeric" min="0" max="30" data-c="faltas" value="${c.faltas}"></div>
+      <div class="field"><label>Dias com subsídio de refeição</label><input type="number" inputmode="numeric" min="0" max="31" data-c="refDias" value="${c.refDias}"></div>
+      <div class="field"><label>Subsídio de refeição por dia</label><input type="number" inputmode="decimal" step="0.01" data-c="refDia" value="${c.refDia}"></div>
+      <div class="field"><label>IRS (retenção)</label><select data-c="irsModo"><option value="tab" ${c.irsModo!=="manual"?"selected":""}>Tabela I (casados, 2 titulares)</option><option value="manual" ${c.irsModo==="manual"?"selected":""}>Taxa do recibo (%)</option></select></div>
+      <div class="field" data-c-w="dep" ${c.irsModo==="manual"?"hidden":""}><label>Dependentes</label><input type="number" inputmode="numeric" min="0" max="9" data-c="dep" value="${c.dep}"></div>
+      <div class="field" data-c-w="irsTaxa" ${c.irsModo==="manual"?"":"hidden"}><label>Taxa de IRS (%)</label><input type="number" inputmode="decimal" step="0.1" data-c="irsTaxa" value="${c.irsTaxa}"></div></div>
+      <div class="cl-ck"><label class="toggle"><input type="checkbox" data-c="ss" ${c.ss?"checked":""}> CGA / Segurança Social (11%)</label><label class="toggle"><input type="checkbox" data-c="adse" ${c.adse?"checked":""}> ADSE (3,5%)</label><label class="toggle"><input type="checkbox" data-c="refCartao" ${c.refCartao?"checked":""}> Refeição em cartão</label></div>
+      <div class="cl-r"></div>
+      <div class="cl-a"><span class="muted cl-n"></span><button type="button" class="btn small primary cl-usar">Usar estes valores</button></div>`;
+    box.hidden=false;
+    const ler=()=>{const o={...c};box.querySelectorAll("[data-c]").forEach(i=>{o[i.dataset.c]=i.type==="checkbox"?i.checked:i.value});return o};
+    const pinta=()=>{const o=ler();box.querySelector("[data-c-lb=base]").textContent=o.modo==="dia"?"Valor por dia (bruto)":"Ordenado base (bruto)";
+      box.querySelector("[data-c-w=dias]").hidden=o.modo!=="dia";box.querySelector("[data-c-w=faltas]").hidden=o.modo==="dia";box.querySelector("[data-c-w=dep]").hidden=o.irsModo==="manual";box.querySelector("[data-c-w=irsTaxa]").hidden=o.irsModo!=="manual";
+      const r=calcLiq(o,y);const ln=(t,v,c2)=>`<div><span>${t}</span><b ${c2?`class="${c2}"`:""}>${v}</b></div>`;
+      box.querySelector(".cl-r").innerHTML=ln("Bruto",eur(r.bruto))+(o.ss?ln("CGA / SS (11%)","− "+eur(r.ss)):"")+(o.adse?ln("ADSE (3,5%)","− "+eur(r.adse)):"")+ln("IRS"+(r.ano&&r.ano!==y?` (tabela ${r.ano})`:""),"− "+eur(r.irs))+ln("Líquido",eur(r.liq),"cl-liq")+ln("Subsídio de refeição"+(o.refCartao?" (cartão)":" (no ordenado)"),"+ "+eur(r.ref));
+      box.querySelector(".cl-n").textContent=r.ano&&r.ano!==y?`Ainda não há tabelas de ${y}: usa as de ${r.ano}.`:"Estimativa: confirma com o recibo.";return{o,r}};
+    let refMexeu=md.refDias!=null;box.querySelector("[data-c=refDias]").addEventListener("input",()=>{refMexeu=true});
+    box.addEventListener("input",e=>{const t2=e.target.dataset.c;if(!refMexeu&&(t2==="faltas"||t2==="dias"||t2==="modo")){const o=ler();box.querySelector("[data-c=refDias]").value=Math.max(0,o.modo==="dia"?(+o.dias||0):du-(+o.faltas||0))}});
+    box.addEventListener("input",pinta);box.addEventListener("change",pinta);pinta();
+    box.querySelector(".cl-usar").addEventListener("click",()=>{const {o,r}=pinta();
+      B.querySelector("[data-pl=sal]").value=(r.liq+(o.refCartao?0:r.ref)).toFixed(2);
+      const tem=B.querySelector("[data-pl=tem]"),car=B.querySelector("[data-pl=car]");if(o.refCartao&&r.ref){tem.checked=true;B.querySelector(".plb-car").hidden=false;car.value=r.ref.toFixed(2)}else if(!o.refCartao){tem.checked=false;B.querySelector(".plb-car").hidden=true;car.value=""}
+      DB.config.calcSal={...(DB.config.calcSal||{}),[key]:{modo:o.modo,base:+o.base||0,ss:!!o.ss,adse:!!o.adse,irsModo:o.irsModo,irsTaxa:+o.irsTaxa||0,dep:+o.dep||0,refDia:+o.refDia||0,refCartao:!!o.refCartao}};
+      editing.calcDet={...(editing.calcDet||{}),[key]:{base:+o.base||0,dias:+o.dias||0,faltas:+o.faltas||0,refDias:+o.refDias||0,bruto:r.bruto,liq:r.liq}};
+      box.hidden=true;toast("Valores postos. Carrega em Guardar.")})}));
   F.querySelectorAll("[data-pl=tem]").forEach(c=>c.addEventListener("change",()=>{const b=c.closest(".plb"),f=b.querySelector(".plb-car");f.hidden=!c.checked;if(c.checked)f.querySelector("input").focus();else f.querySelector("input").value=""}));
   setTimeout(()=>{const x=F.querySelector("[data-pl=sal]");x&&x.focus()},30)}
 function prestPanel(){if(!modOn("prest"))return"";
@@ -1623,6 +1670,7 @@ document.addEventListener("click",async e=>{
       if(!document.querySelector('#planForm .plb[data-plb=""]')){p.salario=0;p.outros=0}
       for(const n in p.fontes||{})if(!(n in fd)&&!document.querySelector(`#planForm .plb[data-plb="${CSS.escape(n)}"]`))fo[n]=p.fontes[n];
       if(Object.keys(fo).length)p.fontes=fo;else delete p.fontes;if(Object.keys(fd).length)p.fontesDet=fd;else delete p.fontesDet;
+      if(editing.calcDet)p.calcDet={...(p.calcDet||{}),...editing.calcDet};
       p.cartao=Math.round(carT*100)/100;p.notas=$("#plNot").value.trim();
       closeModal();changed();toast("Rendimento guardado");break}
     case"goalnew":openGoal(null,{plano:1});break;
