@@ -817,7 +817,7 @@ function vTransf(){
     const mx=mm?Math.max(1,...mm.map(x=>Math.max(x.e,x.r))):1;
     const grp=[];its.forEach(m=>{const d=m.data||"";const k=d.slice(0,7);const g=grp[grp.length-1];if(g&&g.k===k)g.it.push(m);else grp.push({k,it:[m]})});
     const runTxt=v=>v==null?"":v>0.004?`deves ${eur(v)}`:v<-0.004?`devem-te ${eur(-v)}`:"acertado";
-    return `<div class="panel trf-det"><h2><button type="button" class="tp-fotob" data-act="fotoset" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}" title="${fotoDe(sel.k)?"Trocar a fotografia":"Pôr uma fotografia"}">${pAv(sel.k,sel.p,hue(sel.k))}<span class="tp-cam">${ico("edit")}</span></button>${esc(sel.p)}${fotoDe(sel.k)?`<span class="tp-fact">${(DB.config.fotosOrig||{})[sel.k]?`<button type="button" class="btn small" data-act="fotoaj" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}">Adaptar</button>`:""}<button type="button" class="btn small" data-act="fotoset" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}">Trocar</button><button type="button" class="btn small tp-fdel" data-act="fotodel" data-k="${esc(sel.k)}">Tirar</button></span>`:""}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
+    return `<div class="panel trf-det"><h2><button type="button" class="tp-fotob" data-act="fotomenu" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}" data-h="${hue(sel.k)}" title="Fotografia">${pAv(sel.k,sel.p,hue(sel.k))}<span class="tp-cam">${ico("edit")}</span></button>${esc(sel.p)}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
       <div class="tp-stats"><div><span>Enviaste</span><b>${eur(sel.env)}</b></div><div><span>Recebeste</span><b style="color:var(--green)">${eur(sel.rec)}</b></div>${sel.temT?`<div><span>Balanço</span><b>${balTxt(sel)}</b></div>`:""}${sel.temA?`<div><span>${ico("dice")} Apostas</span><b class="${sel.apo>=0?"owed":"owe"}">${sel.apo>=0?"ganho ":"perda "}${eur(Math.abs(sel.apo))}</b></div>`:""}</div>
       ${mm?`<div class="trf-mes">${mm.map(x=>`<div title="${x.n}: enviado ${eur(x.e)} · recebido ${eur(x.r)}"><div class="bars"><i class="e" style="height:${(x.e/mx*100).toFixed(1)}%"></i><i class="r" style="height:${(x.r/mx*100).toFixed(1)}%"></i></div><span>${x.n}</span></div>`).join("")}</div>
         <div class="trf-leg"><span><i class="e"></i>Enviado</span><span><i class="r"></i>Recebido</span></div>`:""}
@@ -1624,9 +1624,14 @@ document.addEventListener("click",async e=>{
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
     case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
     case"logostodos":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Tirar os ${meusLogos().length}?`;break}DB.config.logos=[];logosMudou();UI.logosAll=false;changed();toast("Logótipos tirados");break}
-    case"fotoset":{const i=$("#fotoF");if(!i)break;const k=t.dataset.k,nome=t.dataset.n||"";i.onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)fotoEscolher(k,nome,f)};i.click();break}
-    case"fotoaj":{fotoEscolher(t.dataset.k,t.dataset.n||"",null);break}
-    case"fotodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const k=t.dataset.k;for(const c of ["fotos","fotosOrig","fotosAj"]){const F={...(DB.config[c]||{})};delete F[k];DB.config[c]=F}changed();toast("Fotografia tirada");break}
+    case"fotoset":{const i=$("#fotoF");if(!i)break;const k=t.dataset.k,nome=t.dataset.n||"";if(editing&&editing.fotomenu)closeModal();i.onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)fotoEscolher(k,nome,f)};i.click();break}
+    case"fotomenu":{const k=t.dataset.k,n=t.dataset.n||"",tem=!!fotoDe(k),orig=!!(DB.config.fotosOrig||{})[k];editing={fotomenu:1};
+      $("#modal").innerHTML=`<header>Fotografia · ${esc(n)}<button class="iconbtn x" data-act="close">✕</button></header>
+      <div class="body fm-b"><div class="fm-pv">${pAv(k,n,+t.dataset.h||0)}</div>${tem?"":`<div class="muted" style="text-align:center;font-size:13px">${esc(n)} ainda não tem fotografia.</div>`}</div>
+      <div class="actions fm-a">${tem?`${orig?`<button class="btn" data-act="fotoaj" data-k="${esc(k)}" data-n="${esc(n)}">${ico("edit")} Adaptar</button>`:""}<button class="btn" data-act="fotoset" data-k="${esc(k)}" data-n="${esc(n)}">Trocar</button><button class="btn danger" data-act="fotodel" data-k="${esc(k)}">Tirar</button>`:`<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="fotoset" data-k="${esc(k)}" data-n="${esc(n)}">Importar foto</button>`}</div>`;
+      $("#modalBg").classList.add("open");break}
+    case"fotoaj":{if(editing&&editing.fotomenu)closeModal();fotoEscolher(t.dataset.k,t.dataset.n||"",null);break}
+    case"fotodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const k=t.dataset.k;for(const c of ["fotos","fotosOrig","fotosAj"]){const F={...(DB.config[c]||{})};delete F[k];DB.config[c]=F}if(editing&&editing.fotomenu)closeModal();changed();toast("Fotografia tirada");break}
     case"logosall":{UI.logosAll=!UI.logosAll;render();break}
     case"logoimp":{$("#mlZ").click();break}
     case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}

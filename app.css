@@ -1519,3 +1519,7 @@ html .av.ci.marca.img.foto,.trf-av.foto{border-radius:50%!important}
 .crop-z{display:flex;align-items:center;gap:10px;width:min(280px,100%)}
 .crop-z input{flex:1}
 .crop-z span{font-weight:700;color:var(--muted);width:12px;text-align:center}
+.fm-b{display:flex!important;flex-direction:column;align-items:center;gap:10px}
+.fm-pv .trf-av{width:120px;height:120px;font-size:44px;border-radius:50%}
+.fm-a{justify-content:center!important}
+.fm-a .btn{white-space:nowrap}
