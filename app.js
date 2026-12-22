@@ -752,6 +752,40 @@ function fotoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(f
   im.onload=()=>{const S=128,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,l=Math.min(w,h);
     x.imageSmoothingQuality="high";x.drawImage(im,(w-l)/2,Math.max(0,(h-l)/2-(h>w?(h-l)*.15:0)),l,l,0,0,S,S);
     let u=c.toDataURL("image/webp",.82);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/jpeg",.85);ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
+/* fotografia original reduzida (máx. 640 px) para poder voltar a ajustar */
+function fotoOrig(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma fotografia"));
+  const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a fotografia"));fr.onload=()=>{const im=new Image();
+  im.onerror=()=>ko(new Error(/hei[cf]/i.test(file.type+file.name)?"Fotos HEIC do iPhone não abrem aqui: usa um print ou converte para JPEG":"Formato de imagem não suportado"));
+  im.onload=()=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,640/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+    const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,0,0,c.width,c.height);let u=c.toDataURL("image/webp",.8);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/jpeg",.82);ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
+/* janela para adaptar a fotografia: arrastar para mover, barra/roda/dois dedos para aproximar; devolve o recorte (160 px) */
+function fotoAjustar(src,nome,ini){return new Promise(res=>{editing={crop:1};const V=Math.min(260,window.innerWidth-80);
+  $("#modal").innerHTML=`<header>Adaptar a fotografia${nome?" · "+esc(nome):""}<button class="iconbtn x" data-act="close">✕</button></header>
+  <div class="body crop-b"><div class="crop-v" id="cropV" style="width:${V}px;height:${V}px"><img id="cropImg" alt="" draggable="false"></div>
+  <div class="crop-z"><span>−</span><input type="range" id="cropZ" min="1" max="4" step="0.01" value="1" aria-label="Aproximar"><span>+</span></div>
+  <div class="muted" style="font-size:12px;text-align:center">Arrasta a fotografia para a centrar e usa a barra (ou dois dedos) para aproximar.</div></div>
+  <div class="actions"><button class="btn" id="cropCanc">Cancelar</button><button class="btn primary" id="cropOk">Guardar</button></div>`;
+  $("#modalBg").classList.add("open");const img=$("#cropImg"),vp=$("#cropV"),zr=$("#cropZ");let W=1,H=1,s0=1,z=1,x=0,y=0;
+  const lim=()=>{const sw=W*s0*z,sh=H*s0*z;x=Math.min(0,Math.max(V-sw,x));y=Math.min(0,Math.max(V-sh,y))};
+  const pinta=()=>{lim();img.style.width=W*s0*z+"px";img.style.height=H*s0*z+"px";img.style.transform=`translate(${x}px,${y}px)`};
+  const zoomA=(nz,cx=V/2,cy=V/2)=>{nz=Math.min(4,Math.max(1,nz));const k=nz/z;x=cx-(cx-x)*k;y=cy-(cy-y)*k;z=nz;zr.value=z;pinta()};
+  img.onload=()=>{W=img.naturalWidth;H=img.naturalHeight;s0=V/Math.min(W,H);
+    if(ini&&ini.z){z=ini.z;x=ini.x*V;y=ini.y*V}else{x=(V-W*s0)/2;y=(V-H*s0)/2;if(H>W)y=Math.min(0,y+(H*s0-V)*.15)}zr.value=z;pinta()};img.src=src;
+  const pts=new Map();let d0=0,z0=1;
+  vp.addEventListener("pointerdown",e=>{vp.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a.x-b.x,a.y-b.y);z0=z}});
+  vp.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;
+    if(pts.size===1){x+=e.clientX-p.x;y+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;pinta()}
+    else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...pts.values()],r=vp.getBoundingClientRect();zoomA(z0*Math.hypot(a.x-b.x,a.y-b.y)/(d0||1),(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}});
+  const fim=e=>{pts.delete(e.pointerId)};vp.addEventListener("pointerup",fim);vp.addEventListener("pointercancel",fim);
+  vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect();zoomA(z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  zr.addEventListener("input",()=>zoomA(+zr.value));
+  $("#cropCanc").onclick=()=>{closeModal();res(null)};
+  $("#cropOk").onclick=()=>{const S=160,c=document.createElement("canvas");c.width=c.height=S;const cx=c.getContext("2d"),k=s0*z;cx.imageSmoothingQuality="high";
+    cx.drawImage(img,-x/k,-y/k,V/k,V/k,0,0,S,S);let u=c.toDataURL("image/webp",.85);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/jpeg",.88);
+    closeModal();res({img:u,aj:{z,x:x/V,y:y/V}})}})}
+async function fotoEscolher(k,nome,file){try{const o=file?await fotoOrig(file):((DB.config.fotosOrig||{})[k]||"");if(!o)return;
+  const r=await fotoAjustar(o,nome,file?null:(DB.config.fotosAj||{})[k]);if(!r)return;
+  DB.config.fotos={...(DB.config.fotos||{}),[k]:r.img};DB.config.fotosOrig={...(DB.config.fotosOrig||{}),[k]:o};DB.config.fotosAj={...(DB.config.fotosAj||{}),[k]:r.aj};changed();toast("Fotografia guardada")}catch(err){toast(err.message)}}
 function vTransf(){
   const f=UI.trf||(UI.trf={ano:perParts(curPeriod())[0],dir:"",q:"",sel:null});
   const ys=yearsAvail();
@@ -783,7 +817,7 @@ function vTransf(){
     const mx=mm?Math.max(1,...mm.map(x=>Math.max(x.e,x.r))):1;
     const grp=[];its.forEach(m=>{const d=m.data||"";const k=d.slice(0,7);const g=grp[grp.length-1];if(g&&g.k===k)g.it.push(m);else grp.push({k,it:[m]})});
     const runTxt=v=>v==null?"":v>0.004?`deves ${eur(v)}`:v<-0.004?`devem-te ${eur(-v)}`:"acertado";
-    return `<div class="panel trf-det"><h2><button type="button" class="tp-fotob" data-act="fotoset" data-k="${esc(sel.k)}" title="${fotoDe(sel.k)?"Trocar a fotografia":"Pôr uma fotografia"}">${pAv(sel.k,sel.p,hue(sel.k))}<span class="tp-cam">${ico("edit")}</span></button>${esc(sel.p)}${fotoDe(sel.k)?`<button type="button" class="btn small tp-fdel" data-act="fotodel" data-k="${esc(sel.k)}">Tirar foto</button>`:""}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
+    return `<div class="panel trf-det"><h2><button type="button" class="tp-fotob" data-act="fotoset" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}" title="${fotoDe(sel.k)?"Trocar a fotografia":"Pôr uma fotografia"}">${pAv(sel.k,sel.p,hue(sel.k))}<span class="tp-cam">${ico("edit")}</span></button>${esc(sel.p)}${fotoDe(sel.k)?`<span class="tp-fact">${(DB.config.fotosOrig||{})[sel.k]?`<button type="button" class="btn small" data-act="fotoaj" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}">Adaptar</button>`:""}<button type="button" class="btn small" data-act="fotoset" data-k="${esc(sel.k)}" data-n="${esc(sel.p)}">Trocar</button><button type="button" class="btn small tp-fdel" data-act="fotodel" data-k="${esc(sel.k)}">Tirar</button></span>`:""}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
       <div class="tp-stats"><div><span>Enviaste</span><b>${eur(sel.env)}</b></div><div><span>Recebeste</span><b style="color:var(--green)">${eur(sel.rec)}</b></div>${sel.temT?`<div><span>Balanço</span><b>${balTxt(sel)}</b></div>`:""}${sel.temA?`<div><span>${ico("dice")} Apostas</span><b class="${sel.apo>=0?"owed":"owe"}">${sel.apo>=0?"ganho ":"perda "}${eur(Math.abs(sel.apo))}</b></div>`:""}</div>
       ${mm?`<div class="trf-mes">${mm.map(x=>`<div title="${x.n}: enviado ${eur(x.e)} · recebido ${eur(x.r)}"><div class="bars"><i class="e" style="height:${(x.e/mx*100).toFixed(1)}%"></i><i class="r" style="height:${(x.r/mx*100).toFixed(1)}%"></i></div><span>${x.n}</span></div>`).join("")}</div>
         <div class="trf-leg"><span><i class="e"></i>Enviado</span><span><i class="r"></i>Recebido</span></div>`:""}
@@ -1590,9 +1624,9 @@ document.addEventListener("click",async e=>{
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
     case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
     case"logostodos":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Tirar os ${meusLogos().length}?`;break}DB.config.logos=[];logosMudou();UI.logosAll=false;changed();toast("Logótipos tirados");break}
-    case"fotoset":{const i=$("#fotoF");if(!i)break;i.dataset.k=t.dataset.k;i.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-      try{const u=await fotoLer(f);DB.config.fotos={...(DB.config.fotos||{}),[i.dataset.k]:u};changed();toast("Fotografia guardada")}catch(err){toast(err.message)}};i.click();break}
-    case"fotodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const F={...(DB.config.fotos||{})};delete F[t.dataset.k];DB.config.fotos=F;changed();toast("Fotografia tirada");break}
+    case"fotoset":{const i=$("#fotoF");if(!i)break;const k=t.dataset.k,nome=t.dataset.n||"";i.onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)fotoEscolher(k,nome,f)};i.click();break}
+    case"fotoaj":{fotoEscolher(t.dataset.k,t.dataset.n||"",null);break}
+    case"fotodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const k=t.dataset.k;for(const c of ["fotos","fotosOrig","fotosAj"]){const F={...(DB.config[c]||{})};delete F[k];DB.config[c]=F}changed();toast("Fotografia tirada");break}
     case"logosall":{UI.logosAll=!UI.logosAll;render();break}
     case"logoimp":{$("#mlZ").click();break}
     case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}

@@ -1509,4 +1509,13 @@ html .av.ci.marca.img.foto,.trf-av.foto{border-radius:50%!important}
 .tp-fotob .trf-av{width:40px;height:40px}
 .tp-cam{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel)}
 .tp-cam svg,.tp-cam .ico{width:10px;height:10px}
-.tp-fdel{margin-left:8px}
+.trf-det h2{flex-wrap:wrap}
+.tp-fact{display:flex;gap:6px;flex-wrap:wrap;order:9;flex-basis:100%;margin:8px 0 0 52px}
+.tp-fact .btn{min-height:30px;padding:5px 11px;font-size:12.5px}
+.crop-b{display:flex!important;flex-direction:column;align-items:center;gap:14px}
+.crop-v{margin:0 auto;flex:none;position:relative;overflow:hidden;border-radius:50%;background:#000;touch-action:none;cursor:grab;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.35);user-select:none}
+.crop-v:active{cursor:grabbing}
+.crop-v img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none}
+.crop-z{display:flex;align-items:center;gap:10px;width:min(280px,100%)}
+.crop-z input{flex:1}
+.crop-z span{font-weight:700;color:var(--muted);width:12px;text-align:center}
