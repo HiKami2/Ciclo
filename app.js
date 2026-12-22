@@ -518,9 +518,9 @@ function logoPalavra(desc){const b=marcaDe(desc);if(b&&b.m)return b.m[0];if(b&&b
   const w=N0(desc).replace(/[^a-z0-9&+.\s-]/g," ").split(/\s+/).filter(x=>x.length>=2&&!LOGO_STOP.has(x)&&!/^\d+$/.test(x));return w[0]||""}
 /* lê uma imagem e devolve um data: URL quadrado e pequeno (96 px, fundo branco, imagem inteira centrada) */
 function logoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma imagem"));
-  const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a imagem"));fr.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error("Formato de imagem não suportado"));
+  const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a imagem"));fr.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error(/hei[cf]/i.test(file.type+file.name)?"Fotos HEIC do iPhone não abrem aqui: usa um print ou converte para JPEG/PNG":"Formato de imagem não suportado"));
   im.onload=()=>{const S=96,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
-    const pad=6,k=Math.min((S-2*pad)/im.width,(S-2*pad)/im.height),w=im.width*k,h=im.height*k;x.imageSmoothingQuality="high";x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+    const iw=im.naturalWidth||im.width||S,ih=im.naturalHeight||im.height||S,pad=6,k=Math.min((S-2*pad)/iw,(S-2*pad)/ih),w=iw*k,h=ih*k;x.imageSmoothingQuality="high";x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
     let u=c.toDataURL("image/webp",.86);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/png");ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
 function logoGuardar(k,img,id){k=N0(k).trim().replace(/\s+/g," ");if(!k)return toast("Escreve a palavra a procurar na descrição"),false;
   const L=(DB.config.logos=meusLogos().slice());const i=id?L.findIndex(l=>l.id===id):L.findIndex(l=>N0(l.k)===k);
