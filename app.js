@@ -540,11 +540,13 @@ async function zipImagens(buf){const dv=new DataView(buf),u8=new Uint8Array(buf)
     if(met===8){if(typeof DecompressionStream==="undefined")throw new Error("Este navegador não abre zips: descomprime e escolhe as imagens");dados=new Uint8Array(await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
     else if(met!==0)continue;out.push({nome,blob:new Blob([dados],{type:TIPO[ext]})})}
   return out}
+/* nomes de ficheiro que não são palavras (descarregados da internet): ignorados ao importar */
+const LOGO_LIXO=/^(desconhecido|icon|image|imagem|img|logo|logos|download|untitled|sem titulo|screenshot|captura|whatsapp image)\b|^id(?=[a-z_-]*\d)[a-z0-9_-]{6,}|^id\S{2,}( \S+)? logos?$|\d{9,}|^[a-z0-9_-]{20,}$/;
 const logoNomePal=n=>N0(n.split("/").pop().replace(/\.[a-z0-9]+$/i,"")).replace(/[_]+/g," ").replace(/\s+/g," ").trim();
 async function logosImportar(files){let ok=0,mal=0;const itens=[];
   for(const f of files){if(/\.zip$/i.test(f.name)||f.type==="application/zip"||f.type==="application/x-zip-compressed"){for(const z of await zipImagens(await f.arrayBuffer()))itens.push(z)}
     else if(/^image\//.test(f.type))itens.push({nome:f.name,blob:f})}
-  for(const it of itens){const k=logoNomePal(it.nome);if(!k||/^desconhecido/.test(k)){mal++;continue}
+  for(const it of itens){const k=logoNomePal(it.nome);if(!k||LOGO_LIXO.test(k)){mal++;continue}
     try{const img=await logoLer(it.blob instanceof File?it.blob:new File([it.blob],it.nome,{type:it.blob.type}));if(logoGuardar(k,img))ok++;else mal++}catch(e){mal++}}
   return {ok,mal}}
 function logoApagar(id){DB.config.logos=meusLogos().filter(l=>l.id!==id);logosMudou()}
@@ -1302,7 +1304,7 @@ function vDefinicoes(){
     <label class="toggle" style="margin-top:6px"><input type="checkbox" id="marcasOn" ${marcasOn()?"checked":""}> Mostrar os logótipos das marcas (Netflix, Spotify, Lidl…) em vez do ícone da categoria</label>
     <div class="meus-l"><div class="lbl" style="font-weight:650;font-size:13px">Os teus logótipos <span class="muted" style="font-weight:400">· ${meusLogos().length||"nenhum"}</span></div>
     ${meusLogos().length>6&&!UI.logosAll?`<div class="ml-g">${meusLogos().map(l=>`<div class="av ci marca img" title="${esc(l.k)}"><img src="${l.img}" alt="${esc(l.k)}"></div>`).join("")}</div><button type="button" class="btn small" data-act="logosall" style="align-self:flex-start">Ver e editar os ${meusLogos().length}</button>`:""}
-    ${(meusLogos().length<=6||UI.logosAll)?meusLogos().map(l=>`<div class="ml-r"><div class="av ci marca img"><img src="${l.img}" alt=""></div><input type="text" class="ml-k" data-logo="${l.id}" maxlength="30" value="${esc(l.k)}" aria-label="Palavra"><button type="button" class="iconbtn" data-act="logotroca" data-id="${l.id}" title="Trocar imagem">${ico("edit")}</button><button type="button" class="iconbtn" data-act="logodel" data-id="${l.id}" title="Tirar">✕</button></div>`).join("")+(meusLogos().length>6?`<button type="button" class="btn small" data-act="logosall" style="align-self:flex-start">Mostrar menos</button>`:""):""}
+    ${(meusLogos().length<=6||UI.logosAll)?meusLogos().map(l=>`<div class="ml-r"><div class="av ci marca img"><img src="${l.img}" alt=""></div><input type="text" class="ml-k" data-logo="${l.id}" maxlength="30" value="${esc(l.k)}" aria-label="Palavra"><button type="button" class="iconbtn" data-act="logotroca" data-id="${l.id}" title="Trocar imagem">${ico("edit")}</button><button type="button" class="iconbtn" data-act="logodel" data-id="${l.id}" title="Tirar">✕</button></div>`).join("")+(meusLogos().length>6?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn small" data-act="logosall">Mostrar menos</button><button type="button" class="btn small danger" data-act="logostodos">Tirar todos</button></div>`:""):""}
     <div class="ml-n"><input type="text" id="mlNovoK" maxlength="30" placeholder="Palavra (ex.: galp)"><button type="button" class="btn small" data-act="logonovo">+ Imagem…</button></div>
     <input type="file" id="mlF" accept="image/*" hidden>
     <button type="button" class="btn small" data-act="logoimp" style="align-self:flex-start">${ico("export")} Importar vários (zip ou imagens)…</button><input type="file" id="mlZ" accept="image/*,.zip,application/zip" multiple hidden>
@@ -1571,6 +1573,7 @@ document.addEventListener("click",async e=>{
     case"goalnew":openGoal(null,{plano:1});break;
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
     case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
+    case"logostodos":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Tirar os ${meusLogos().length}?`;break}DB.config.logos=[];logosMudou();UI.logosAll=false;changed();toast("Logótipos tirados");break}
     case"logosall":{UI.logosAll=!UI.logosAll;render();break}
     case"logoimp":{$("#mlZ").click();break}
     case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}
