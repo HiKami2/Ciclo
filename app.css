@@ -1475,9 +1475,23 @@ html .av.ci.marca svg{width:55%;height:55%;fill:currentColor;stroke:none}
 [data-theme=dark] .av.marca[style*="--bc:#000000"],[data-theme=dark] .av.marca[style*="--bc:#111111"],[data-theme=dark] .av.marca[style*="--bc:#191C1F"],[data-theme=dark] .av.marca[style*="--bc:#181717"],[data-theme=dark] .av.marca[style*="--bc:#191919"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* editor: logótipo/ícone ao lado da descrição */
 .desc-w{position:relative}
-.desc-w #fDescAv{position:absolute;left:8px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex}
+.desc-w #fDescAv{position:absolute;left:8px;top:50%;transform:translateY(-50%);display:flex;padding:0;margin:0;border:0;background:none;cursor:pointer;border-radius:9px;z-index:1}
+.desc-w #fDescAv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .desc-w #fDescAv .av{width:30px;height:30px;border-radius:9px;font-size:14px}
 .desc-w #fDescAv .av svg,.desc-w #fDescAv .av .ico{width:16px;height:16px}
 .desc-w input{padding-left:48px!important;width:100%}
 html .av.ci.marca.sg b{font:800 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;color:var(--bf)}
 html .av.ci.marca.sg.l3 b{font-size:10px;letter-spacing:-.03em}
+html .av.ci.marca.img,html[data-estilo] .av.ci.marca.img{background:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important;overflow:hidden;padding:0}
+html .av.ci.marca.img img{width:100%;height:100%;object-fit:contain;display:block;filter:none}
+.logo-box{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.logo-box[hidden]{display:none}
+.logo-box .av{width:42px;height:42px;border-radius:11px}
+.logo-box .lb-f label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.logo-box .lb-f input{width:100%}
+.logo-box .lb-a{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.logo-box .btn,.meus-l .btn{white-space:nowrap}
+.meus-l{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.meus-l .ml-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.meus-l .ml-r .av{width:34px;height:34px;border-radius:9px}
+.meus-l .ml-n{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}

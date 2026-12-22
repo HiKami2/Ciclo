@@ -495,15 +495,38 @@ const catL=h=>h==null?50:(h>=35&&h<=175?39:50);
 const catIcon=c=>{const h=catHue(c);return `<span class="avm ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</span>`};
 function avatar(c){const h=catHue(c);return `<div class="av ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</div>`}
 /* logótipos das marcas (marcas.js): reconhecidas pela descrição; liga/desliga em Definições → Aspeto (eciclo.marcas) */
-const MARCA_C=new Map();let MARCA_RX=null;
+const MARCA_C=new Map();let MARCA_RX=null,MEUS_RX=null;
 const marcasOn=()=>{try{return localStorage.getItem("eciclo.marcas")!=="0"}catch(e){return true}};
-function marcaDe(desc){if(!desc||!window.MARCAS||!marcasOn())return null;if(MARCA_C.has(desc))return MARCA_C.get(desc);
-  if(!MARCA_RX)MARCA_RX=window.MARCAS.flatMap(b=>b.m.map(k=>[new RegExp("(^|[^a-z0-9])"+N0(k).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z0-9])"),b,k.length])).sort((a,b)=>b[2]-a[2]);
-  const t=N0(desc);let r=null;for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}MARCA_C.set(desc,r);return r}
-function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
+const rxPal=k=>new RegExp("(^|[^a-z0-9])"+N0(k).trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z0-9])");
+/* logótipos escolhidos pelo utilizador (DB.config.logos [{id,k,img}]): guardados nos dados encriptados, vencem os do programa */
+const meusLogos=()=>(DB&&DB.config&&DB.config.logos)||[];
+function logosMudou(){MARCA_C.clear();MEUS_RX=null}
+function marcaDe(desc){if(!desc||!marcasOn())return null;if(MARCA_C.has(desc))return MARCA_C.get(desc);
+  if(!MEUS_RX)MEUS_RX=meusLogos().filter(l=>l.k&&l.img).map(l=>[rxPal(l.k),{t:l.k,img:l.img,meu:l.id},l.k.length]).sort((a,b)=>b[2]-a[2]);
+  if(!MARCA_RX)MARCA_RX=(window.MARCAS||[]).flatMap(b=>b.m.map(k=>[rxPal(k),b,k.length])).sort((a,b)=>b[2]-a[2]);
+  const t=N0(desc);let r=null;for(const [rx,b] of MEUS_RX){if(rx.test(t)){r=b;break}}
+  if(!r)for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}MARCA_C.set(desc,r);return r}
+function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);
+  if(b.img)return `<div class="av ci marca img" title="${esc(b.t)}"><img src="${b.img}" alt=""></div>`;
+  const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
   const st=`--bc:#${c};--bf:${lum>.62?"#111":"#fff"}`;
   if(b.s)return `<div class="av ci marca sg${b.s.length>2?" l3":""}" style="${st}" title="${esc(b.t)}"><b>${esc(b.s)}</b></div>`;
-  return `<div class="av ci marca" style="${st}" title="${esc(b.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
+  return `<div class="av ci marca" style="${st}" title="${esc(b.t)}"><svg viewBox="${b.v||"0 0 24 24"}" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
+/* palavra proposta para um logótipo: a da marca reconhecida ou a primeira palavra "a sério" da descrição */
+const LOGO_STOP=new Set("compra compras pagamento pagto pag fatura factura mensalidade prestacao prest de da do das dos e a o em no na para com por trf tfi mb multibanco debito direto cartao lev levantamento".split(" "));
+function logoPalavra(desc){const b=marcaDe(desc);if(b&&b.m)return b.m[0];if(b&&b.meu)return b.t;
+  const w=N0(desc).replace(/[^a-z0-9&+.\s-]/g," ").split(/\s+/).filter(x=>x.length>=2&&!LOGO_STOP.has(x)&&!/^\d+$/.test(x));return w[0]||""}
+/* lê uma imagem e devolve um data: URL quadrado e pequeno (96 px, fundo branco, imagem inteira centrada) */
+function logoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma imagem"));
+  const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a imagem"));fr.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error("Formato de imagem não suportado"));
+  im.onload=()=>{const S=96,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
+    const pad=6,k=Math.min((S-2*pad)/im.width,(S-2*pad)/im.height),w=im.width*k,h=im.height*k;x.imageSmoothingQuality="high";x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+    let u=c.toDataURL("image/webp",.86);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/png");ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
+function logoGuardar(k,img,id){k=N0(k).trim().replace(/\s+/g," ");if(!k)return toast("Escreve a palavra a procurar na descrição"),false;
+  const L=(DB.config.logos=meusLogos().slice());const i=id?L.findIndex(l=>l.id===id):L.findIndex(l=>N0(l.k)===k);
+  const o={id:(i>=0&&L[i].id)||uid(),k,img:img||(i>=0?L[i].img:"")};if(!o.img)return toast("Escolhe uma imagem"),false;
+  if(i>=0)L[i]=o;else L.push(o);if(L.length>200)L.splice(0,L.length-200);logosMudou();return true}
+function logoApagar(id){DB.config.logos=meusLogos().filter(l=>l.id!==id);logosMudou()}
 function avatarMini(c){return catIcon(c)}
 function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avMov(x)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
@@ -1256,6 +1279,11 @@ function vDefinicoes(){
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""} ${k==="estilo"?"cor-est":""}" data-cor-set="${k}" ${c1?`style="--c1:${c1};--c2:${c2}"`:""} title="${k==="estilo"?"A cor própria de cada estilo":n}"><i></i>${n}</button>`).join("")}</div>
     <label class="toggle" style="margin-top:6px"><input type="checkbox" id="marcasOn" ${marcasOn()?"checked":""}> Mostrar os logótipos das marcas (Netflix, Spotify, Lidl…) em vez do ícone da categoria</label>
+    <div class="meus-l"><div class="lbl" style="font-weight:650;font-size:13px">Os teus logótipos <span class="muted" style="font-weight:400">· ${meusLogos().length||"nenhum"}</span></div>
+    ${meusLogos().map(l=>`<div class="ml-r"><div class="av ci marca img"><img src="${l.img}" alt=""></div><input type="text" class="ml-k" data-logo="${l.id}" maxlength="30" value="${esc(l.k)}" aria-label="Palavra"><button type="button" class="iconbtn" data-act="logotroca" data-id="${l.id}" title="Trocar imagem">${ico("edit")}</button><button type="button" class="iconbtn" data-act="logodel" data-id="${l.id}" title="Tirar">✕</button></div>`).join("")}
+    <div class="ml-n"><input type="text" id="mlNovoK" maxlength="30" placeholder="Palavra (ex.: galp)"><button type="button" class="btn small" data-act="logonovo">+ Imagem…</button></div>
+    <input type="file" id="mlF" accept="image/*" hidden>
+    <div class="muted" style="font-size:12px">Para marcas sem logótipo (Galp, Pingo Doce, MEO…): escolhe uma imagem tua e a palavra a procurar na descrição. Também se escolhe ao tocar no ícone ao lado da Descrição de um movimento. Ficam nos teus dados encriptados, em todos os teus dispositivos.</div></div>
     <div class="tam-box"><label class="lbl2" style="margin-top:4px">Tamanho no ecrã (PC)</label>
     <div class="seg full tam-seg" id="tamSeg">${[["auto","Automático"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"],["1.5","150%"]].map(([k,n])=>`<button type="button" data-zoom-set="${k}" class="${(localStorage.getItem("eciclo.zoom")||"auto")===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Automático ajusta tudo ao tamanho do ecrã de cada PC (letra, botões, espaços). No telemóvel fica sempre igual. Guardado só neste dispositivo.</div></div>
@@ -1289,7 +1317,7 @@ function openEditor(mv,preset={}){
   <form class="body" id="mvForm" autocomplete="off">
     <div class="seg full kind" id="kind"><button type="button" data-k="g" class="${rec?"":"on"}">− Gasto</button><button type="button" data-k="r" class="${rec?"on":""}">+ Recebido</button></div>
     <label class="amount"><input type="number" inputmode="decimal" step="0.01" min="0" id="fVal" value="${editing.valor==null?"":Math.abs(editing.valor)}" placeholder="0,00" aria-label="Valor"><span>€</span></label>
-    <div class="field"><label>Descrição</label><div class="desc-w"><span id="fDescAv">${avMov({desc:editing.desc||"",cat:editing.cat||""})}</span><input type="text" id="fDesc" placeholder="Ex.: Supermercado, Gasolina, Apple…" enterkeyhint="done" list="descList" value="${esc(editing.desc)}" required></div><datalist id="descList">${descs.map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div>
+    <div class="field"><label>Descrição</label><div class="desc-w"><button type="button" id="fDescAv" title="Escolher o logótipo">${avMov({desc:editing.desc||"",cat:editing.cat||""})}</button><input type="text" id="fDesc" placeholder="Ex.: Supermercado, Gasolina, Apple…" enterkeyhint="done" list="descList" value="${esc(editing.desc)}" required></div><datalist id="descList">${descs.map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div><input type="file" id="fLogoF" accept="image/*" hidden><div class="logo-box" id="logoBox" hidden></div>
     <div class="two"><div class="field"><label>Data</label><input type="date" id="fData" value="${editing.data||""}"></div>
       <div class="field"><label>Tipo</label><div class="seg full" id="tipoSeg"><button type="button" data-t="Fixa">Fixa</button><button type="button" data-t="Variável">Variável</button></div><input type="hidden" id="fTipo" value="${editing.tipo==="Fixa"?"Fixa":"Variável"}"></div></div>
     <div class="field"><label>Categoria</label><div class="catchips" id="catChips">${DB.config.categorias.map(c=>`<button type="button" data-c="${esc(c.nome)}">${catIcon(c.nome)} ${esc(c.nome)}</button>`).join("")}</div><input type="hidden" id="fCat" value="${esc(editing.cat||"")}"></div>
@@ -1326,8 +1354,22 @@ function openEditor(mv,preset={}){
     $("#catChips").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===$("#fCat").value))};sync();
   $("#tipoSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("#fTipo").value=b.dataset.t;sync()}});
   $("#catChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("#fCat").value=$("#fCat").value===b.dataset.c?"":b.dataset.c;sync()}});
-  const descAv=()=>{const a=$("#fDescAv");if(a)a.innerHTML=avMov({desc:$("#fDesc").value,cat:$("#fCat")?$("#fCat").value:""})};
-  $("#fDesc").addEventListener("input",descAv);$("#catChips").addEventListener("click",()=>setTimeout(descAv,0));
+  const descAv=()=>{if(logoImg)return;const a=$("#fDescAv");if(a)a.innerHTML=avMov({desc:$("#fDesc").value,cat:$("#fCat")?$("#fCat").value:""})};
+  let logoImg=null;
+  const logoBox=()=>{const bx=$("#logoBox"),d=$("#fDesc").value,b=marcaDe(d),meu=b&&b.meu?meusLogos().find(l=>l.id===b.meu):null;
+    if(!logoImg&&!meu){bx.hidden=true;return}const img=logoImg||meu.img;bx.hidden=false;
+    bx.innerHTML=`<div class="av ci marca img"><img src="${img}" alt=""></div><div class="lb-f"><label>Usar nas descrições com a palavra</label><input type="text" id="logoK" maxlength="30" value="${esc(meu&&!logoImg?meu.k:logoPalavra(d))}" placeholder="Ex.: galp"></div>
+    <div class="lb-a"><button type="button" class="btn small" id="logoTrocar">Trocar</button>${meu&&!logoImg?`<button type="button" class="btn small danger" id="logoTirar">Tirar</button>`:`<button type="button" class="btn small" id="logoCanc">Cancelar</button><button type="button" class="btn small primary" id="logoOk">Guardar</button>`}</div>`;
+    $("#logoTrocar").onclick=()=>$("#fLogoF").click();
+    if($("#logoTirar"))$("#logoTirar").onclick=()=>{logoApagar(meu.id);changedQuiet();logoImg=null;descAv();logoBox();toast("Logótipo tirado")};
+    if($("#logoCanc"))$("#logoCanc").onclick=()=>{logoImg=null;descAv();logoBox()};
+    if($("#logoOk"))$("#logoOk").onclick=()=>{if(logoGuardar($("#logoK").value,logoImg,meu&&meu.id)){changedQuiet();logoImg=null;descAv();logoBox();toast("Logótipo guardado")}};
+    if(meu&&!logoImg)$("#logoK").onchange=()=>{if(logoGuardar($("#logoK").value,null,meu.id)){changedQuiet();descAv()}}};
+  $("#fDescAv").addEventListener("click",()=>{const b=marcaDe($("#fDesc").value);if(b&&b.meu&&$("#logoBox").hidden&&!logoImg){logoBox();return}$("#fLogoF").click()});
+  $("#fLogoF").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+    try{logoImg=await logoLer(f);$("#fDescAv").innerHTML=`<div class="av ci marca img"><img src="${logoImg}" alt=""></div>`;logoBox();setTimeout(()=>{const k=$("#logoK");if(k&&!k.value)k.focus()},30)}catch(err){toast(err.message)}});
+  $("#fDesc").addEventListener("input",()=>{if(!logoImg)descAv()});
+  $("#catChips").addEventListener("click",()=>setTimeout(descAv,0));
   $("#fDesc").addEventListener("change",()=>{setTimeout(descAv,0);const last=sortedMovs().reverse().find(m=>m.desc===$("#fDesc").value);
     if(last&&isNew){$("#fCat").value=last.cat||"";$("#fTipo").value=last.tipo;sync();if(!$("#fVal").value&&last.valor!=null)$("#fVal").value=Math.abs(last.valor)}});
   $("#kind").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("#kind").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
@@ -1426,6 +1468,10 @@ function bindView(){
   on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
   document.querySelectorAll("[data-tr-ano]").forEach(x=>x.addEventListener("change",()=>{const t=DB.config.transitar={...(DB.config.transitar||{})};t.anos={...(t.anos||{}),[x.dataset.trAno]:x.checked};changed();toast(x.checked?`Em ${x.dataset.trAno} o saldo passa de mês para mês ✔`:`Em ${x.dataset.trAno} o saldo não passa ✔`)}));
+  document.querySelectorAll(".ml-k").forEach(i=>i.addEventListener("change",()=>{if(logoGuardar(i.value,null,i.dataset.logo)){changedQuiet();toast("Palavra mudada")}}));
+  on("#mlF","change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const t=$("#mlF").dataset.id||"";
+    try{const img=await logoLer(f);if(t){const l=meusLogos().find(x=>x.id===t);if(l&&logoGuardar(l.k,img,t)){changed();toast("Imagem trocada")}}
+      else if(logoGuardar($("#mlNovoK").value,img)){changed();toast("Logótipo guardado")}}catch(err){toast(err.message)}});
   on("#marcasOn","change",()=>{try{localStorage.setItem("eciclo.marcas",$("#marcasOn").checked?"1":"0")}catch(e){}MARCA_C.clear();render();toast($("#marcasOn").checked?"Logótipos das marcas ligados":"Logótipos das marcas desligados")});
   on("#trAno","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ano:$("#trAno").checked};changed();toast($("#trAno").checked?"O saldo de dezembro passa para janeiro ✔":"Cada ano começa do zero em janeiro ✔")});
   on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast("Guardado ✔")});
@@ -1499,6 +1545,9 @@ document.addEventListener("click",async e=>{
       closeModal();changed();toast("Rendimento guardado");break}
     case"goalnew":openGoal(null,{plano:1});break;
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
+    case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
+    case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}
+    case"logodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}logoApagar(t.dataset.id);changed();toast("Logótipo tirado");break}
     case"goalclear":{const n=editing.orig;if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar? (os depósitos ficam)";break}const g=DB.config.metas[n]||{};DB.config.metas[n]={...g,objetivo:null,fim:null,prazo:null};closeModal();changed();toast("Objetivo tirado");break}
     case"poupopen":UI.poupOpen=UI.poupOpen===t.dataset.d?null:t.dataset.d;render();break;
     case"agrupar":UI.agrupar=!UI.agrupar;UI.grpOpen=null;try{localStorage.setItem("eciclo.agrupar",UI.agrupar?"1":"")}catch(_){}render();break;
