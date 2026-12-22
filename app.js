@@ -522,8 +522,12 @@ function logoPalavra(desc){const b=marcaDe(desc);if(b&&b.meu){const l=meusLogos(
 /* lê uma imagem e devolve um data: URL quadrado e pequeno (96 px, fundo branco, imagem inteira centrada) */
 function logoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma imagem"));
   const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a imagem"));fr.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error(/hei[cf]/i.test(file.type+file.name)?"Fotos HEIC do iPhone não abrem aqui: usa um print ou converte para JPEG/PNG":"Formato de imagem não suportado"));
-  im.onload=()=>{const S=96,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
-    const iw=im.naturalWidth||im.width||S,ih=im.naturalHeight||im.height||S,pad=6,k=Math.min((S-2*pad)/iw,(S-2*pad)/ih),w=iw*k,h=ih*k;x.imageSmoothingQuality="high";x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+  im.onload=()=>{const S=96,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
+    const iw=im.naturalWidth||im.width||S,ih=im.naturalHeight||im.height||S;
+    /* cor do fundo = a do canto da própria imagem (transparente → branco), para não aparecer moldura branca */
+    let bg="#fff";try{const t=document.createElement("canvas");t.width=t.height=8;const tx=t.getContext("2d");tx.drawImage(im,0,0,iw,ih,0,0,8,8);const d=tx.getImageData(0,0,1,1).data;if(d[3]>200)bg=`rgb(${d[0]},${d[1]},${d[2]})`}catch(e){}
+    x.fillStyle=bg;x.fillRect(0,0,S,S);x.imageSmoothingQuality="high";
+    const quad=Math.abs(iw-ih)<=Math.max(iw,ih)*.04,pad=quad?0:6,k=Math.min((S-2*pad)/iw,(S-2*pad)/ih),w=iw*k,h=ih*k;x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
     let u=c.toDataURL("image/webp",.86);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/png");ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
 function logoGuardar(k,img,id){k=N0(k).trim().replace(/\s+/g," ");if(!k)return toast("Escreve a palavra a procurar na descrição"),false;
   const L=(DB.config.logos=meusLogos().slice());const i=id?L.findIndex(l=>l.id===id):L.findIndex(l=>N0(l.k)===k);

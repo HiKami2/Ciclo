@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=106`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=107`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -126,3 +126,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 85. Importar vários logótipos de uma vez (Definições → Aspeto → Os teus logótipos → "Importar vários (zip ou imagens)…", `#mlZ` múltiplo): aceita um .zip e/ou várias imagens; `zipImagens` lê o zip sem dependências (diretório central, stored ou deflate com `DecompressionStream('deflate-raw')`, ignora `__MACOSX` e ficheiros escondidos); a palavra é o nome do ficheiro (`logoNomePal`, sem extensão, `_` → espaço; os que começam por "desconhecido" são ignorados); `logosImportar` passa cada uma por `logoLer` + `logoGuardar` (a mesma palavra substitui a imagem). Com mais de 6 logótipos a secção mostra uma grelha de ícones e "Ver e editar os N" (`UI.logosAll`, `logosall`).
 86. Importar logótipos ignora nomes de ficheiro que não são palavras (`LOGO_LIXO`: "icon (3)", "logo", "download", "id239fzvci logos", nomes com 9+ algarismos, etc.); com mais de 6 logótipos, "Ver e editar" tem **Tirar todos** (`logostodos`, pede confirmação).
 87. HP reconhecida também só por "HP" (antes só "HP Store", "HP Instant", "Hewlett", "HP Inc").
+88. Logótipos do utilizador sem moldura branca: `logoLer` pinta o fundo com a cor do canto da própria imagem (transparente → branco) e, se a imagem for quadrada (±4%), ocupa o quadrado todo sem margem; `.av.marca.img` com fundo transparente, `object-fit:cover` e contorno fino na própria imagem. Logótipos já importados mantêm a moldura até serem importados de novo (a mesma palavra substitui).

@@ -1482,8 +1482,8 @@ html .av.ci.marca svg{width:55%;height:55%;fill:currentColor;stroke:none}
 .desc-w input{padding-left:48px!important;width:100%}
 html .av.ci.marca.sg b{font:800 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;color:var(--bf)}
 html .av.ci.marca.sg.l3 b{font-size:10px;letter-spacing:-.03em}
-html .av.ci.marca.img,html[data-estilo] .av.ci.marca.img{background:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important;overflow:hidden;padding:0}
-html .av.ci.marca.img img{width:100%;height:100%;object-fit:contain;display:block;filter:none}
+html .av.ci.marca.img,html[data-estilo] .av.ci.marca.img{background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden;padding:0}
+html .av.ci.marca.img img{width:100%;height:100%;object-fit:cover;display:block;filter:none;border-radius:inherit;outline:1px solid rgba(0,0,0,.07);outline-offset:-1px}
 .logo-box{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px}
 .logo-box[hidden]{display:none}
 .logo-box .av{width:42px;height:42px;border-radius:11px}
