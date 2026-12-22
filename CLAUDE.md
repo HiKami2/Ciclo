@@ -8,7 +8,7 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 - Fala e escreve sempre em **português de Portugal** (interface, mensagens de commit, respostas).
 - Commits curtos, no estilo "Área: o que mudou" (ex.: `Movimentos: ordenar pelos mais antigos`).
 - Sem build nem dependências: HTML/CSS/JS puros, ficheiros servidos tal como estão.
-- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=108`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
+- Ao alterar ficheiros, **sobe o número de versão `?v=N`** de todos os `<script>`/`<link>` em `index.html` (atualmente `v=109`) **e a constante `VERSAO` em `sw.js` para o mesmo número** — é assim que o botão Atualizar e a atualização automática detetam a versão nova.
 - Respeitar a CSP de `index.html`: só `connect-src https://api.github.com`, sem scripts externos nem inline.
 - Testar sempre no telemóvel (≤900px) e no PC, tema claro e escuro.
 
@@ -128,3 +128,4 @@ Publicada no GitHub Pages: `https://hikami2.github.io/ciclo/`. Este repositório
 87. HP reconhecida também só por "HP" (antes só "HP Store", "HP Instant", "Hewlett", "HP Inc").
 88. Logótipos do utilizador sem moldura branca: `logoLer` pinta o fundo com a cor do canto da própria imagem (transparente → branco) e, se a imagem for quadrada (±4%), ocupa o quadrado todo sem margem; `.av.marca.img` com fundo transparente, `object-fit:cover` e contorno fino na própria imagem. Logótipos já importados mantêm a moldura até serem importados de novo (a mesma palavra substitui).
 89. Contas com o logótipo do banco: os balões das Contas à ordem e investimento (incluindo a gerida) usam `bancoIc(nome)` → `marcaDe` do nome da conta (logótipos do programa ou do utilizador, ex.: "CGD", "Santander", "Revolut"); sem marca reconhecida fica a inicial colorida. Novas siglas de bancos/crédito: Banco Montepio, Banco CTT, Banco BiG, Banco Best, WiZink, Cofidis, Cetelem, Universo, Unicre (247 marcas).
+90. Fotografias das pessoas nas Transferências (`DB.config.fotos` {chave `pKey` da pessoa: data URL}, nos dados encriptados): no pormenor de uma pessoa, tocar no avatar (`.tp-fotob`, `fotoset`, `#fotoF`) escolhe uma foto (`fotoLer`: recorte quadrado ao centro, um pouco acima nas fotos ao alto, 128 px, WebP/JPEG); "Tirar foto" (`fotodel`, confirma). `pAv` mostra a foto redonda na lista e no pormenor; `avMov` mostra-a também nas linhas dos movimentos TFI dessa pessoa (Mensal, Movimentos, Contas).

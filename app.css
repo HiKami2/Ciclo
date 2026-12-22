@@ -1502,3 +1502,11 @@ html .av.ci.marca.img img{width:100%;height:100%;object-fit:cover;display:block;
 .conta-ic.lg .av svg{width:16px;height:16px}
 html .conta-ic.lg .av.ci.marca.sg b{font-size:10.5px}
 html .conta-ic.lg .av.ci.marca.sg.l3 b{font-size:8px}
+.trf-av.foto{background:none!important;overflow:hidden;padding:0}
+.trf-av.foto img,html .av.ci.marca.img.foto img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+html .av.ci.marca.img.foto,.trf-av.foto{border-radius:50%!important}
+.tp-fotob{position:relative;border:0;background:none;padding:0;margin-right:6px;cursor:pointer;display:inline-flex;border-radius:50%}
+.tp-fotob .trf-av{width:40px;height:40px}
+.tp-cam{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel)}
+.tp-cam svg,.tp-cam .ico{width:10px;height:10px}
+.tp-fdel{margin-left:8px}

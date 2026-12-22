@@ -509,7 +509,8 @@ function marcaDe(desc){if(!desc||!marcasOn())return null;if(MARCA_C.has(desc))re
   /* um logótipo teu com a palavra de uma marca do programa vale para todos os nomes dessa marca (ex.: "moeve" também em "Cepsa", "auchan" em "Minipreço", "cgd" em "Caixa Geral") */
   if(r&&!r.meu&&r.m){const ks=new Set(r.m.map(k=>N0(k).trim()));const l=meusLogos().find(l=>l.img&&ks.has(N0(l.k).trim()));if(l)r={t:r.t,img:l.img,meu:l.id,m:r.m}}
   MARCA_C.set(desc,r);return r}
-function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);
+function avMov(m){if(m&&m.id&&DB.config&&DB.config.fotos&&isTransf(m)){const f=fotoDe(pKey(m.pessoa||pessoaAuto(m)));if(f)return `<div class="av ci marca img foto"><img src="${f}" alt=""></div>`}
+  const b=marcaDe(m.desc);if(!b)return avatar(m.cat);
   if(b.img)return `<div class="av ci marca img" title="${esc(b.t)}"><img src="${b.img}" alt=""></div>`;
   const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
   const st=`--bc:#${c};--bf:${lum>.62?"#111":"#fff"}`;
@@ -742,6 +743,15 @@ function transfMovs(){const nomes={};const out=[];
   for(const m of DB.movimentos){if(typeof m.valor!=="number"||m.pausado||!isTransf(m))continue;
     const raw=m.pessoa||pessoaAuto(m);const k=pKey(raw);if(!nomes[k])nomes[k]=raw;out.push({m,p:nomes[k],k})}
   return out}
+/* fotos das pessoas das transferências (DB.config.fotos {chave da pessoa: data URL}), nos dados encriptados */
+const fotoDe=k=>((DB.config&&DB.config.fotos)||{})[k]||"";
+function pAv(k,p,h){const f=fotoDe(k);return f?`<span class="trf-av foto"><img src="${f}" alt=""></span>`:`<span class="trf-av" style="--h:${h}">${esc((p||"?").charAt(0))}</span>`}
+function fotoLer(file){return new Promise((ok,ko)=>{if(!file||!/^image\//.test(file.type))return ko(new Error("Escolhe uma fotografia"));
+  const fr=new FileReader();fr.onerror=()=>ko(new Error("Não deu para ler a fotografia"));fr.onload=()=>{const im=new Image();
+  im.onerror=()=>ko(new Error(/hei[cf]/i.test(file.type+file.name)?"Fotos HEIC do iPhone não abrem aqui: usa um print ou converte para JPEG":"Formato de imagem não suportado"));
+  im.onload=()=>{const S=128,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,l=Math.min(w,h);
+    x.imageSmoothingQuality="high";x.drawImage(im,(w-l)/2,Math.max(0,(h-l)/2-(h>w?(h-l)*.15:0)),l,l,0,0,S,S);
+    let u=c.toDataURL("image/webp",.82);if(!/^data:image\/webp/.test(u))u=c.toDataURL("image/jpeg",.85);ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
 function vTransf(){
   const f=UI.trf||(UI.trf={ano:perParts(curPeriod())[0],dir:"",q:"",sel:null});
   const ys=yearsAvail();
@@ -773,7 +783,7 @@ function vTransf(){
     const mx=mm?Math.max(1,...mm.map(x=>Math.max(x.e,x.r))):1;
     const grp=[];its.forEach(m=>{const d=m.data||"";const k=d.slice(0,7);const g=grp[grp.length-1];if(g&&g.k===k)g.it.push(m);else grp.push({k,it:[m]})});
     const runTxt=v=>v==null?"":v>0.004?`deves ${eur(v)}`:v<-0.004?`devem-te ${eur(-v)}`:"acertado";
-    return `<div class="panel trf-det"><h2><span class="trf-av" style="--h:${hue(sel.k)}">${esc(sel.p.charAt(0))}</span>${esc(sel.p)}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
+    return `<div class="panel trf-det"><h2><button type="button" class="tp-fotob" data-act="fotoset" data-k="${esc(sel.k)}" title="${fotoDe(sel.k)?"Trocar a fotografia":"Pôr uma fotografia"}">${pAv(sel.k,sel.p,hue(sel.k))}<span class="tp-cam">${ico("edit")}</span></button>${esc(sel.p)}${fotoDe(sel.k)?`<button type="button" class="btn small tp-fdel" data-act="fotodel" data-k="${esc(sel.k)}">Tirar foto</button>`:""}<span class="count">${sel.n} ${sel.n===1?"transferência":"transferências"}</span></h2>
       <div class="tp-stats"><div><span>Enviaste</span><b>${eur(sel.env)}</b></div><div><span>Recebeste</span><b style="color:var(--green)">${eur(sel.rec)}</b></div>${sel.temT?`<div><span>Balanço</span><b>${balTxt(sel)}</b></div>`:""}${sel.temA?`<div><span>${ico("dice")} Apostas</span><b class="${sel.apo>=0?"owed":"owe"}">${sel.apo>=0?"ganho ":"perda "}${eur(Math.abs(sel.apo))}</b></div>`:""}</div>
       ${mm?`<div class="trf-mes">${mm.map(x=>`<div title="${x.n}: enviado ${eur(x.e)} · recebido ${eur(x.r)}"><div class="bars"><i class="e" style="height:${(x.e/mx*100).toFixed(1)}%"></i><i class="r" style="height:${(x.r/mx*100).toFixed(1)}%"></i></div><span>${x.n}</span></div>`).join("")}</div>
         <div class="trf-leg"><span><i class="e"></i>Enviado</span><span><i class="r"></i>Recebido</span></div>`:""}
@@ -795,8 +805,8 @@ function vTransf(){
       <div class="tp-bl"><div class="tp-lv"><span>Enviado <b>${eur(T.env)}</b></span><span>Recebido <b class="owed">${eur(T.rec)}</b></span></div><div class="tp-bar"><i class="env" style="width:${pc(T.env,T.rec)}%"></i><i class="rec"></i></div></div>
     </div></div>`;
   return head+`<div class="trf-wrap"><div class="panel tp-l">${heroT}<div class="qf tp-qf">${QB.map(([k,t,n])=>`<button type="button" data-act="trbal" data-b="${k}" class="${(f.bal||"")===k?"on":""}">${t} <small>${n}</small></button>`).join("")}</div>
-    <div class="tp-list">${lst.map(x=>`<button type="button" class="tp-r ${x.k===f.sel?"on":""}" data-trsel="${esc(x.k)}"><span class="trf-av" style="--h:${hue(x.k)}">${esc(x.p.charAt(0))}</span>
-      <span class="tp-n"><b>${esc(x.p)}</b><small>${x.n} ${x.n===1?"transferência":"transferências"}${x.last?" · última "+fmtDs(x.last):""}</small></span><span class="tp-ps">${pill(x)}</span></button>`).join("")||`<div class="empty">Ninguém com estes filtros.</div>`}</div></div>${det}</div>`}
+    <div class="tp-list">${lst.map(x=>`<button type="button" class="tp-r ${x.k===f.sel?"on":""}" data-trsel="${esc(x.k)}">${pAv(x.k,x.p,hue(x.k))}
+      <span class="tp-n"><b>${esc(x.p)}</b><small>${x.n} ${x.n===1?"transferência":"transferências"}${x.last?" · última "+fmtDs(x.last):""}</small></span><span class="tp-ps">${pill(x)}</span></button>`).join("")||`<div class="empty">Ninguém com estes filtros.</div>`}</div></div>${det}</div><input type="file" id="fotoF" accept="image/*" hidden>`}
 
 function altTxt(u){if(!u)return"sem registo de alteração";const d=new Date(u);return "alterado a "+d.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}
 function depPassa(p,f){if(f.conta&&f.conta!==GER)return false;const [y,mm]=perParts(p.per);
@@ -1580,6 +1590,9 @@ document.addEventListener("click",async e=>{
     case"goaledit":openGoal(t.dataset.d,{plano:1});break;
     case"logonovo":{if(!N0($("#mlNovoK").value).trim()){toast("Escreve primeiro a palavra (ex.: galp)");$("#mlNovoK").focus();break}$("#mlF").dataset.id="";$("#mlF").click();break}
     case"logostodos":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Tirar os ${meusLogos().length}?`;break}DB.config.logos=[];logosMudou();UI.logosAll=false;changed();toast("Logótipos tirados");break}
+    case"fotoset":{const i=$("#fotoF");if(!i)break;i.dataset.k=t.dataset.k;i.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+      try{const u=await fotoLer(f);DB.config.fotos={...(DB.config.fotos||{}),[i.dataset.k]:u};changed();toast("Fotografia guardada")}catch(err){toast(err.message)}};i.click();break}
+    case"fotodel":{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent="Tirar?";break}const F={...(DB.config.fotos||{})};delete F[t.dataset.k];DB.config.fotos=F;changed();toast("Fotografia tirada");break}
     case"logosall":{UI.logosAll=!UI.logosAll;render();break}
     case"logoimp":{$("#mlZ").click();break}
     case"logotroca":{$("#mlF").dataset.id=t.dataset.id;$("#mlF").click();break}
