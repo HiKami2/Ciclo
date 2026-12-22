@@ -1497,3 +1497,8 @@ html .av.ci.marca.img img{width:100%;height:100%;object-fit:cover;display:block;
 .meus-l .ml-n{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .meus-l .ml-g{display:flex;flex-wrap:wrap;gap:6px}
 .meus-l .ml-g .av{width:32px;height:32px;border-radius:9px}
+.conta-ic.lg{background:none!important;padding:0}
+.conta-ic.lg .av{width:28px;height:28px;border-radius:9px;font-size:12px}
+.conta-ic.lg .av svg{width:16px;height:16px}
+html .conta-ic.lg .av.ci.marca.sg b{font-size:10.5px}
+html .conta-ic.lg .av.ci.marca.sg.l3 b{font-size:8px}

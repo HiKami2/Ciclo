@@ -999,9 +999,11 @@ function vContas(){const L=DB.config.bancos||[];const sum=t=>L.filter(b=>t==="pr
   ${bancoDet()}
   ${trfLista()}
   ${fundoPanel()}`}
+/* ícone de uma conta: logótipo do banco (do programa ou teu) ou a inicial */
+function bancoIc(nome){const n=(nome||"?").trim();return marcaDe(n)?`<span class="conta-ic lg">${avMov({desc:n,cat:""})}</span>`:`<span class="conta-ic">${esc(n.charAt(0).toUpperCase())}</span>`}
 function bancoQuadro(tipo){const L=(DB.config.bancos||[]).filter(b=>tipo==="prazo"?b.tipo==="prazo":b.tipo!=="prazo").map(b=>({...b,saldo:bSaldo(b)}));if(tipo!=="prazo")L.unshift({id:GER,nome:gerNome(),saldo:gerSaldo(),tipo:"ordem",ger:1});const tot=L.reduce((s,b)=>s+(+b.saldo||0),0);
   const card=b=>{const h=CONTA_HUE(b.nome||"?"),pc=tot>0?Math.max(0,(+b.saldo||0)/tot*100):0;
-    return `<div class="conta ${b.ger?"ger":""} ${UI.bancoSel===b.id?"sel":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h"><span class="conta-ic">${esc((b.nome||"?").trim().charAt(0).toUpperCase())}</span><div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}${b.refeicao?`<span class="chip ref-chip" title="Cartão refeição: recebe o subsídio no dia do ordenado e só serve para gastar">${ico("food")} refeição</span>`:""}</div>
+    return `<div class="conta ${b.ger?"ger":""} ${UI.bancoSel===b.id?"sel":""}" data-banco="${b.id}" style="--h:${h}"><div class="conta-h">${bancoIc(b.nome)}<div class="conta-n">${esc(b.nome||"Sem nome")}</div>${b.ger?`<span class="chip ger-chip" title="O saldo vem dos movimentos registados na app">gerida</span>`:""}${b.refeicao?`<span class="chip ref-chip" title="Cartão refeição: recebe o subsídio no dia do ordenado e só serve para gastar">${ico("food")} refeição</span>`:""}</div>
       <div class="conta-v ${(+b.saldo||0)<0?"neg":""}">${eur(+b.saldo||0)}</div><div class="conta-m">${tot>0?Math.round(pc)+"% do quadro":(tipo==="prazo"?"investimento":"conta à ordem")}</div>
       <div class="gbar"><i style="width:${pc.toFixed(1)}%"></i></div><div class="conta-m muted">${b.ger?"saldo dos teus movimentos":b.refeicao&&refProx(b).valor?`+ ${eur(refProx(b).valor)} a ${fmtDs(refProx(b).data)}`:b.data?"atualizado "+fmtDs(b.data):"sem data"}</div>${tipo==="prazo"&&+b.taxa?`<div class="conta-m jur">${ico("trend")} ${fmtPct(b.taxa)} · ≈ ${eur(jurosInfo(b.id).liq)}/ano</div>`:""}</div>`};
   const podeTrf=(DB.config.bancos||[]).length>=1;
