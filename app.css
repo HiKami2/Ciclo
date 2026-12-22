@@ -1468,3 +1468,4 @@ html,body{touch-action:manipulation}
 .list.org .row:not(.drag){transition:transform .12s}
 .list.org{outline:2px dashed rgba(var(--accent-rgb),.35);outline-offset:-2px;border-radius:var(--r-sm,10px)}
 @media (max-width:900px){.org-tx{display:none}.panel h2 .org-t:not(.on){padding:5px 8px}.panel h2:has(.org-t){flex-wrap:wrap;row-gap:6px}}
+.chip.trf{color:var(--blue);background:var(--blue-soft)}.row.trfv .v.in{color:var(--green)}.row.trfv .v.dep{color:var(--blue)}
