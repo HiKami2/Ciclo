@@ -1479,3 +1479,5 @@ html .av.ci.marca svg{width:55%;height:55%;fill:currentColor;stroke:none}
 .desc-w #fDescAv .av{width:30px;height:30px;border-radius:9px;font-size:14px}
 .desc-w #fDescAv .av svg,.desc-w #fDescAv .av .ico{width:16px;height:16px}
 .desc-w input{padding-left:48px!important;width:100%}
+html .av.ci.marca.sg b{font:800 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;color:var(--bf)}
+html .av.ci.marca.sg.l3 b{font-size:10px;letter-spacing:-.03em}

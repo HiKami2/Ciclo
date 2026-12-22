@@ -501,7 +501,9 @@ function marcaDe(desc){if(!desc||!window.MARCAS||!marcasOn())return null;if(MARC
   if(!MARCA_RX)MARCA_RX=window.MARCAS.flatMap(b=>b.m.map(k=>[new RegExp("(^|[^a-z0-9])"+N0(k).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z0-9])"),b,k.length])).sort((a,b)=>b[2]-a[2]);
   const t=N0(desc);let r=null;for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}MARCA_C.set(desc,r);return r}
 function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
-  return `<div class="av ci marca" style="--bc:#${c};--bf:${lum>.62?"#111":"#fff"}" title="${esc(b.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
+  const st=`--bc:#${c};--bf:${lum>.62?"#111":"#fff"}`;
+  if(b.s)return `<div class="av ci marca sg${b.s.length>2?" l3":""}" style="${st}" title="${esc(b.t)}"><b>${esc(b.s)}</b></div>`;
+  return `<div class="av ci marca" style="${st}" title="${esc(b.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
 function avatarMini(c){return catIcon(c)}
 function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avMov(x)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
