@@ -1473,3 +1473,9 @@ html,body{touch-action:manipulation}
 html .av.ci.marca,html[data-estilo] .av.ci.marca{background:var(--bc)!important;color:var(--bf)!important;border:0!important;box-shadow:none}
 html .av.ci.marca svg{width:55%;height:55%;fill:currentColor;stroke:none}
 [data-theme=dark] .av.marca[style*="--bc:#000000"],[data-theme=dark] .av.marca[style*="--bc:#111111"],[data-theme=dark] .av.marca[style*="--bc:#191C1F"],[data-theme=dark] .av.marca[style*="--bc:#181717"],[data-theme=dark] .av.marca[style*="--bc:#191919"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+/* editor: logótipo/ícone ao lado da descrição */
+.desc-w{position:relative}
+.desc-w #fDescAv{position:absolute;left:8px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex}
+.desc-w #fDescAv .av{width:30px;height:30px;border-radius:9px;font-size:14px}
+.desc-w #fDescAv .av svg,.desc-w #fDescAv .av .ico{width:16px;height:16px}
+.desc-w input{padding-left:48px!important;width:100%}

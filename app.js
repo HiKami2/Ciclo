@@ -1287,7 +1287,7 @@ function openEditor(mv,preset={}){
   <form class="body" id="mvForm" autocomplete="off">
     <div class="seg full kind" id="kind"><button type="button" data-k="g" class="${rec?"":"on"}">− Gasto</button><button type="button" data-k="r" class="${rec?"on":""}">+ Recebido</button></div>
     <label class="amount"><input type="number" inputmode="decimal" step="0.01" min="0" id="fVal" value="${editing.valor==null?"":Math.abs(editing.valor)}" placeholder="0,00" aria-label="Valor"><span>€</span></label>
-    <div class="field"><label>Descrição</label><input type="text" id="fDesc" placeholder="Ex.: Supermercado, Gasolina…" enterkeyhint="done" list="descList" value="${esc(editing.desc)}" required><datalist id="descList">${descs.map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div>
+    <div class="field"><label>Descrição</label><div class="desc-w"><span id="fDescAv">${avMov({desc:editing.desc||"",cat:editing.cat||""})}</span><input type="text" id="fDesc" placeholder="Ex.: Supermercado, Gasolina, Apple…" enterkeyhint="done" list="descList" value="${esc(editing.desc)}" required></div><datalist id="descList">${descs.map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div>
     <div class="two"><div class="field"><label>Data</label><input type="date" id="fData" value="${editing.data||""}"></div>
       <div class="field"><label>Tipo</label><div class="seg full" id="tipoSeg"><button type="button" data-t="Fixa">Fixa</button><button type="button" data-t="Variável">Variável</button></div><input type="hidden" id="fTipo" value="${editing.tipo==="Fixa"?"Fixa":"Variável"}"></div></div>
     <div class="field"><label>Categoria</label><div class="catchips" id="catChips">${DB.config.categorias.map(c=>`<button type="button" data-c="${esc(c.nome)}">${catIcon(c.nome)} ${esc(c.nome)}</button>`).join("")}</div><input type="hidden" id="fCat" value="${esc(editing.cat||"")}"></div>
@@ -1324,7 +1324,9 @@ function openEditor(mv,preset={}){
     $("#catChips").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===$("#fCat").value))};sync();
   $("#tipoSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("#fTipo").value=b.dataset.t;sync()}});
   $("#catChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("#fCat").value=$("#fCat").value===b.dataset.c?"":b.dataset.c;sync()}});
-  $("#fDesc").addEventListener("change",()=>{const last=sortedMovs().reverse().find(m=>m.desc===$("#fDesc").value);
+  const descAv=()=>{const a=$("#fDescAv");if(a)a.innerHTML=avMov({desc:$("#fDesc").value,cat:$("#fCat")?$("#fCat").value:""})};
+  $("#fDesc").addEventListener("input",descAv);$("#catChips").addEventListener("click",()=>setTimeout(descAv,0));
+  $("#fDesc").addEventListener("change",()=>{setTimeout(descAv,0);const last=sortedMovs().reverse().find(m=>m.desc===$("#fDesc").value);
     if(last&&isNew){$("#fCat").value=last.cat||"";$("#fTipo").value=last.tipo;sync();if(!$("#fVal").value&&last.valor!=null)$("#fVal").value=Math.abs(last.valor)}});
   $("#kind").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("#kind").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
   $("#mvForm").addEventListener("submit",e=>{e.preventDefault();saveEditor()});
