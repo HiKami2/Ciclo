@@ -1469,3 +1469,7 @@ html,body{touch-action:manipulation}
 .list.org{outline:2px dashed rgba(var(--accent-rgb),.35);outline-offset:-2px;border-radius:var(--r-sm,10px)}
 @media (max-width:900px){.org-tx{display:none}.panel h2 .org-t:not(.on){padding:5px 8px}.panel h2:has(.org-t){flex-wrap:wrap;row-gap:6px}}
 .chip.trf{color:var(--blue);background:var(--blue-soft)}.row.trfv .v.in{color:var(--green)}.row.trfv .v.dep{color:var(--blue)}
+/* logótipos das marcas */
+html .av.ci.marca,html[data-estilo] .av.ci.marca{background:var(--bc)!important;color:var(--bf)!important;border:0!important;box-shadow:none}
+html .av.ci.marca svg{width:55%;height:55%;fill:currentColor;stroke:none}
+[data-theme=dark] .av.marca[style*="--bc:#000000"],[data-theme=dark] .av.marca[style*="--bc:#111111"],[data-theme=dark] .av.marca[style*="--bc:#191C1F"],[data-theme=dark] .av.marca[style*="--bc:#181717"],[data-theme=dark] .av.marca[style*="--bc:#191919"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}

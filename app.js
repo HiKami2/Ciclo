@@ -494,8 +494,16 @@ const CAT_HUE={"Subscrições":265,"Carro":215,"Combustível":30,"Casa":160,"Res
 const catL=h=>h==null?50:(h>=35&&h<=175?39:50);
 const catIcon=c=>{const h=catHue(c);return `<span class="avm ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</span>`};
 function avatar(c){const h=catHue(c);return `<div class="av ci${h==null?" nohue":""}" style="--ch:${h??220};--cl:${catL(h)}%">${ico(catIco(c))}</div>`}
+/* logótipos das marcas (marcas.js): reconhecidas pela descrição; liga/desliga em Definições → Aspeto (eciclo.marcas) */
+const MARCA_C=new Map();let MARCA_RX=null;
+const marcasOn=()=>{try{return localStorage.getItem("eciclo.marcas")!=="0"}catch(e){return true}};
+function marcaDe(desc){if(!desc||!window.MARCAS||!marcasOn())return null;if(MARCA_C.has(desc))return MARCA_C.get(desc);
+  if(!MARCA_RX)MARCA_RX=window.MARCAS.flatMap(b=>b.m.map(k=>[new RegExp("(^|[^a-z0-9])"+N0(k).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z0-9])"),b,k.length])).sort((a,b)=>b[2]-a[2]);
+  const t=N0(desc);let r=null;for(const [rx,b] of MARCA_RX){if(rx.test(t)){r=b;break}}MARCA_C.set(desc,r);return r}
+function avMov(m){const b=marcaDe(m.desc);if(!b)return avatar(m.cat);const c=b.c,n=parseInt(c,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
+  return `<div class="av ci marca" style="--bc:#${c};--bf:${lum>.62?"#111":"#fff"}" title="${esc(b.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.p}"/></svg></div>`}
 function avatarMini(c){return catIcon(c)}
-function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avatar(x.cat)}
+function rowHTML(x,meta){if(x.banco)meta=`<span class="bkbadge">${ico("bank")} ${esc(bancoNome(x.banco))}</span> `+meta;if(x.prest)meta=`<span class="pbadge">${ico("card")} ${x.prest.n}/${x.prest.total}</span> `+meta;const s=status(x);return `<div class="row ${x.pausado?"paus":""}" data-edit="${x.id}" title="${esc((x.cat||"Sem categoria")+" · "+s.txt)}">${avMov(x)}
   <div class="txt"><div class="d">${esc(x.desc)}</div><div class="m">${meta}</div></div>
   <div class="rt"><div class="v ${x.valor<0?"in":""}">${x.valor==null?"—":(x.valor<0?"+ "+eur(-x.valor):eur(x.valor))}</div>${stIcon(s)}</div></div>`}
 /* estado em ícone (linhas compactas) */
@@ -772,7 +780,7 @@ function movLinha(m,comData,ord){const p=periodOf(m),[y,mm]=p?perParts(p):[0,0];
   const meta=[comData?fmtDs(m.data):"",catDif?esc(catDif):"",m.tipo==="Fixa"?"fixa":"",ajus,ord==="alt"?altTxt(m.u):""].filter(Boolean).join(" · ");
   if(window.innerWidth<=700)return rowHTML(m,meta);
   const s=status(m);
-  return `<div class="mrow ${m.pausado?"paus":""}" data-edit="${m.id}">${avatar(m.cat)}
+  return `<div class="mrow ${m.pausado?"paus":""}" data-edit="${m.id}">${avMov(m)}
     <div class="mr-d"><div class="d">${esc(m.desc)}${m.banco?` <span class="bkbadge">${ico("bank")} ${esc(bancoNome(m.banco))}</span>`:""}${m.prest?` <span class="pbadge">${ico("card")} ${m.prest.n}/${m.prest.total}</span>`:""}</div>${meta?`<div class="m">${meta}</div>`:""}</div>
     <span class="mr-s" title="${s.txt}">${stIcon(s)}</span>
     <b class="mr-v ${m.valor<0?"in":""}">${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)}</b></div>`}
@@ -1245,6 +1253,7 @@ function vDefinicoes(){
     ${["neon","retro"].includes(getEstilo())?`<div class="muted" style="font-size:12px">O estilo ${getEstilo()==="neon"?"Futurista é sempre escuro":"Retro é sempre claro"}: o modo claro/escuro não se aplica.</div>`:""}
     <div class="lbl" style="font-weight:650;font-size:13px;margin-top:6px">Cor</div>
     <div class="cores">${CORES.map(([k,n,c1,c2])=>`<button type="button" class="cor ${getCor()===k?"on":""} ${k==="estilo"?"cor-est":""}" data-cor-set="${k}" ${c1?`style="--c1:${c1};--c2:${c2}"`:""} title="${k==="estilo"?"A cor própria de cada estilo":n}"><i></i>${n}</button>`).join("")}</div>
+    <label class="toggle" style="margin-top:6px"><input type="checkbox" id="marcasOn" ${marcasOn()?"checked":""}> Mostrar os logótipos das marcas (Netflix, Spotify, Lidl…) em vez do ícone da categoria</label>
     <div class="tam-box"><label class="lbl2" style="margin-top:4px">Tamanho no ecrã (PC)</label>
     <div class="seg full tam-seg" id="tamSeg">${[["auto","Automático"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"],["1.5","150%"]].map(([k,n])=>`<button type="button" data-zoom-set="${k}" class="${(localStorage.getItem("eciclo.zoom")||"auto")===k?"on":""}">${n}</button>`).join("")}</div>
     <div class="muted" style="font-size:12px">Automático ajusta tudo ao tamanho do ecrã de cada PC (letra, botões, espaços). No telemóvel fica sempre igual. Guardado só neste dispositivo.</div></div>
@@ -1413,6 +1422,7 @@ function bindView(){
   on("#cfgNome","change",e=>{DB.config.nome=e.target.value.trim().slice(0,24);changed();toast(DB.config.nome?"Olá, "+DB.config.nome+"!":"Nome apagado")});
   on("#trOn","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast($("#trOn")&&DB.config.transitar.ativo?"Saldo transitado ligado":"Saldo transitado desligado")});
   document.querySelectorAll("[data-tr-ano]").forEach(x=>x.addEventListener("change",()=>{const t=DB.config.transitar={...(DB.config.transitar||{})};t.anos={...(t.anos||{}),[x.dataset.trAno]:x.checked};changed();toast(x.checked?`Em ${x.dataset.trAno} o saldo passa de mês para mês ✔`:`Em ${x.dataset.trAno} o saldo não passa ✔`)}));
+  on("#marcasOn","change",()=>{try{localStorage.setItem("eciclo.marcas",$("#marcasOn").checked?"1":"0")}catch(e){}MARCA_C.clear();render();toast($("#marcasOn").checked?"Logótipos das marcas ligados":"Logótipos das marcas desligados")});
   on("#trAno","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ano:$("#trAno").checked};changed();toast($("#trAno").checked?"O saldo de dezembro passa para janeiro ✔":"Cada ano começa do zero em janeiro ✔")});
   on("#trNeg","change",()=>{DB.config.transitar={...(DB.config.transitar||{}),ativo:$("#trOn").checked,desde:trCfg().desde,negativo:$("#trNeg").checked,ano:$("#trAno")?$("#trAno").checked:trCfg().ano};changed();toast("Guardado ✔")});
   on("#trAnoSel","change",e=>{UI.trf.ano=e.target.value==="todos"?"todos":+e.target.value;render()});
@@ -1872,7 +1882,7 @@ const vibra=(ms=12)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 })();
 function menuRapido(id){const m=DB.movimentos.find(x=>x.id===id);if(!m)return;const s=status(m).k,L=(DB.config.bancos||[]).filter(b=>b.tipo!=="prazo");editing={rapido:id};
   const pagar=s==="pend"?`<button class="mr-o" data-act="rpago">${stIcon({k:"pago",txt:""})}<span>Marcar como pago hoje</span></button>`:"";
-  $("#modal").innerHTML=`<header><span class="mr-h">${avatar(m.cat)}<span><b>${esc(m.desc)}</b><small>${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)} · ${m.data?fmtDs(m.data):"sem data"}${m.banco?" · "+esc(bancoNome(m.banco)):""}</small></span></span><button class="iconbtn x" data-act="close">✕</button></header>
+  $("#modal").innerHTML=`<header><span class="mr-h">${avMov(m)}<span><b>${esc(m.desc)}</b><small>${m.valor==null?"—":m.valor<0?"+ "+eur(-m.valor):eur(m.valor)} · ${m.data?fmtDs(m.data):"sem data"}${m.banco?" · "+esc(bancoNome(m.banco)):""}</small></span></span><button class="iconbtn x" data-act="close">✕</button></header>
   <div class="body mr-b">
     ${pagar}
     <button class="mr-o" data-act="rpaus">${stIcon({k:"paus",txt:""})}<span>${m.pausado?"Retomar (voltar a contar)":"Pausar (não conta nos gastos)"}</span></button>
