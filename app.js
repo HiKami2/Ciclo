@@ -187,7 +187,13 @@ function exportCSV(){
 
 /* ================= Regras ================= */
 let ferSet=new Set();
-function refreshFer(){ferSet=new Set(DB.config.feriados)}
+function refreshFer(){ferSet=new Set(DB.config.feriados);repararFixas()}
+/* v116: fixas criadas para os meses seguintes ficaram sem data quando o dia caía fora do período; dá-lhes o dia das outras */
+function repararFixas(){if(!DB||!DB.movimentos)return;const desde=Date.parse("2026-12-30");let n=0;
+  for(const x of DB.movimentos){if(x.tipo!=="Fixa"||x.data||!x.ajuste||x.prest||!(x.u>=desde))continue;
+    const irm=DB.movimentos.find(y=>y!==x&&y.tipo==="Fixa"&&y.data&&!y.prest&&N0(y.desc)===N0(x.desc)&&(y.cat||"")===(x.cat||""));if(!irm)continue;
+    const d=diaNoPeriodo(x.ajuste,+irm.data.slice(8,10),null);if(!d)continue;x.data=d;if(periodOfDate(parseISO(d))===x.ajuste)x.ajuste=null;n++}
+  if(n)setTimeout(()=>changed(),0)}
 function payday(y,m){ // m 1..12 → dia do ordenado ou, se não for útil, o dia útil seguinte (mês de calendário: sempre o dia 1)
   if(DB.config.mesCalendario)return new Date(y,m-1,1);
   const last=new Date(y,m,0).getDate();let d=new Date(y,m-1,Math.min(DB.config.diaOrdenado,last));
@@ -1566,7 +1572,11 @@ function fixaPergunta(o,m,seg){editing={...editing,_fx:{o,m,ids:seg.map(x=>x.id)
     <div class="muted" style="font-size:13px">Esta fixa também está em ${ms.length} ${ms.length===1?"mês seguinte":"meses seguintes"} (${lst}). Os meses anteriores não mudam, e o que já está pago continua pago.</div></div>
   <div class="actions fx-act"><button class="btn" data-act="fxeste">Só este mês</button><button class="btn primary" data-act="fxseg">Este e os seguintes</button></div>`}
 /* data com o dia d dentro do período k (o período atravessa dois meses de calendário) */
-function diaNoPeriodo(k,d,fallback){const [a,b]=periodRange(k);for(const base of [a,b]){const y=base.getFullYear(),m=base.getMonth(),last=new Date(y,m+1,0).getDate();const t=new Date(y,m,Math.min(d,last));if(t>=a&&t<=b)return iso(t)}return fallback}
+function diaNoPeriodo(k,d,fallback){const [a,b]=periodRange(k);if(!a||!b)return fallback;let best=null,dist=Infinity;
+  for(const base of [a,b]){const y=base.getFullYear(),m=base.getMonth(),last=new Date(y,m+1,0).getDate();const t=new Date(y,m,Math.min(d,last));if(t>=a&&t<=b)return iso(t);
+    /* o dia cai fora do período (ex.: o ordenado passou para o dia útil seguinte): usa o dia do período mais próximo */
+    const c=t<a?a:b,dd=Math.abs(t-c);if(dd<dist){dist=dd;best=c}}
+  return best?iso(best):fallback}
 function fixaAplica(todos){const {o,m,ids}=editing._fx;const i=DB.movimentos.findIndex(x=>x.id===o.id);if(i>=0)DB.movimentos[i]=m;
   let n=0;if(todos){const dia=d=>d?+d.slice(8,10):null,dNovo=dia(m.data),mudaDia=m.data&&dia(o.data)!==dNovo;
     for(const x of DB.movimentos){if(!ids.includes(x.id))continue;
