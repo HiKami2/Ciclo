@@ -1532,8 +1532,28 @@ function saveEditor(){
   if(i>=0){const o=DB.movimentos[i],seg=fixaSeg(o);const dia=d=>d?+d.slice(8,10):null;
     const mud=o.tipo==="Fixa"&&m.tipo==="Fixa"&&seg.length&&(o.valor!==m.valor||dia(o.data)!==dia(m.data)||o.desc!==m.desc||o.cat!==m.cat);
     if(mud){fixaPergunta(o,m,seg);return}}
+  if(i<0&&m.tipo==="Fixa"&&!m.prest&&periodOf(m)){fixaNova(m);return}
   if(i>=0)DB.movimentos[i]=m;else DB.movimentos.push(m);
   closeModal();changed();toast("Guardado ✔")}
+/* fixa nova: só neste mês ou também nos meses seguintes (até dezembro ou mais um ano) */
+function fixaNovaMeses(m,ate){const p=periodOf(m),d=N0(m.desc),out=[];let k=addMonths(p,1);
+  while(k<=ate){if(!DB.movimentos.some(x=>x.tipo==="Fixa"&&!x.prest&&N0(x.desc)===d&&(x.cat||"")===(m.cat||"")&&periodOf(x)===k))out.push(k);k=addMonths(k,1)}return out}
+function fixaNova(m){const p=periodOf(m),[y,mm]=perParts(p);editing={...editing,_fn:m};
+  const opts=[];if(mm<12)opts.push([perKey(y,12),"até dezembro de "+y]);opts.push([perKey(y+1,12),"até dezembro de "+(y+1)]);
+  const nome=k=>{const [a,b]=perParts(k);return MES3[b-1]+" "+a};
+  $("#modal").innerHTML=`<header>Nova despesa fixa<button class="iconbtn x" data-act="close">✕</button></header>
+  <div class="body"><div style="font-size:14.5px"><b>${esc(m.desc)}</b>${m.valor!=null?" · "+eur(Math.abs(m.valor)):""} em ${nome(p)}</div>
+    <div class="field"><label>Pôr também nos meses seguintes</label><select id="fnAte">${opts.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></div>
+    <div class="muted" style="font-size:13px" id="fnInfo"></div></div>
+  <div class="actions fx-act"><button class="btn" data-act="fnso">Só este mês</button><button class="btn primary" data-act="fnseg">Este e os seguintes</button></div>`;
+  const inf=()=>{const ks=fixaNovaMeses(m,$("#fnAte").value);$("#fnInfo").textContent=ks.length?`Fica em mais ${ks.length} ${ks.length===1?"mês":"meses"} (${nome(ks[0])}${ks.length>1?" a "+nome(ks[ks.length-1]):""}), no mesmo dia. Os meses que já a têm não mudam.`:"Já está em todos esses meses."};
+  $("#fnAte").addEventListener("change",inf);inf()}
+function fixaNovaAplica(todos){const m=editing._fn;DB.movimentos.push(m);let n=0;
+  if(todos){const dd=m.data?+m.data.slice(8,10):null;
+    for(const k of fixaNovaMeses(m,$("#fnAte").value)){const nm={...m,id:uid()};delete nm.u;
+      if(dd){nm.data=diaNoPeriodo(k,dd,null);nm.ajuste=null;if(!nm.data){nm.data=null;nm.ajuste=k}}else nm.ajuste=k;
+      DB.movimentos.push(nm);n++}}
+  closeModal();changed();toast(todos&&n?`Guardado neste mês e em mais ${n} ✔`:"Guardado ✔")}
 /* fixas: a mesma despesa nos meses seguintes (mesma descrição e categoria, tipo Fixa, sem prestações) */
 function fixaSeg(o){if(!o||o.tipo!=="Fixa"||o.prest)return[];const p=periodOf(o);if(!p)return[];const d=N0(o.desc);
   return DB.movimentos.filter(x=>x.id!==o.id&&x.tipo==="Fixa"&&!x.prest&&N0(x.desc)===d&&(x.cat||"")===(o.cat||"")&&(periodOf(x)||"")>p)}
@@ -1782,6 +1802,8 @@ document.addEventListener("click",async e=>{
     case"delgoal":{const n=editing.orig;if(DB.poupancas.some(p=>p.destino===n)){toast("Há depósitos nesta conta: remove-os primeiro no Plano");break}
       if(DB.contaMovs.some(c=>c.conta===n)){toast("Há gastos registados nesta conta: apaga-os primeiro");break}
       if(t.dataset.confirm){DB.config.destinos=DB.config.destinos.filter(d=>d!==n);delete DB.config.metas[n];closeModal();changed();toast("Conta apagada")}else{t.dataset.confirm="1";t.textContent="Confirmar apagar"}break}
+    case"fnso":fixaNovaAplica(false);break;
+    case"fnseg":fixaNovaAplica(true);break;
     case"fxeste":fixaAplica(false);break;
     case"fxseg":fixaAplica(true);break;
     case"delseg":{const o=DB.movimentos.find(x=>x.id===editing.id);const seg=fixaSeg(o);
